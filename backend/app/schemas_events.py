@@ -25,6 +25,7 @@ def new_code(length: int = 6) -> str:
 
 TICKET_ID_RE = re.compile(r"[a-z0-9_-]{1,20}")
 MAX_TICKET_TYPES = 20
+MAX_ORDER_QTY = 50  # tổng số vé tối đa trong 1 lần đăng ký (chặn 1 người giữ hết chỗ)
 
 
 class TicketType(BaseModel):
@@ -39,6 +40,22 @@ class TicketType(BaseModel):
         if not v:
             raise ValueError("Vui lòng nhập tên hạng vé.")
         return v
+
+
+class OrderLine(BaseModel):
+    """1 dòng khách chọn trên form: hạng vé nào, mấy vé. Tên và giá do máy chủ tự lấy."""
+
+    id: str = Field(max_length=20)
+    qty: int
+
+
+class OrderItem(BaseModel):
+    """1 dòng vé đã lưu trong đơn."""
+
+    id: str
+    name: str
+    price: int
+    qty: int
 
 
 # ------------------------------------------------------------------ sự kiện (admin)
@@ -250,7 +267,8 @@ class RegisterIn(BaseModel):
     email: Email
     company: Line = Field("", max_length=200)
     position: Line = Field("", max_length=120)
-    ticket_id: str = Field("", max_length=20)  # hạng vé khách tích chọn; kiểm tra theo sự kiện khi lưu
+    # vé khách tích chọn; hạng vé còn hay không thì kiểm tra theo sự kiện khi lưu
+    items: list[OrderLine] = Field(default_factory=list, validate_default=True)
     needs: str = Field("", max_length=5000)
     profile_file: UploadFile | None = None
 
@@ -273,6 +291,19 @@ class RegisterIn(BaseModel):
     def _email_required(cls, v):
         if not str(v or "").strip():
             raise ValueError("Vui lòng nhập email.")
+        return v
+
+    @field_validator("items")
+    @classmethod
+    def _items(cls, v: list[OrderLine]) -> list[OrderLine]:
+        if not v:
+            raise ValueError("Vui lòng chọn ít nhất 1 vé.")
+        if len(v) > MAX_TICKET_TYPES or len({x.id for x in v}) != len(v):
+            raise ValueError("Danh sách vé không hợp lệ, vui lòng tải lại trang.")
+        if any(x.qty < 1 for x in v):
+            raise ValueError("Số lượng mỗi loại vé phải từ 1 trở lên.")
+        if sum(x.qty for x in v) > MAX_ORDER_QTY:
+            raise ValueError(f"Mỗi lần đăng ký tối đa {MAX_ORDER_QTY} vé. Cần nhiều hơn, vui lòng liên hệ ban tổ chức.")
         return v
 
     @field_validator("needs")
@@ -313,8 +344,9 @@ class RegistrationOut(Out):
     email: str
     company: str
     position: str
-    ticket_id: str
-    ticket_name: str
+    items: list[OrderItem]
+    quantity: int
+    ticket_summary: str
     needs: str
     amount: int
     profile_filename: str

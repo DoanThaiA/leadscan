@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Icon, Skeleton } from "@/components/admin/ui";
+import { OrderLines } from "@/components/events/OrderLines";
 import { api, errMsg } from "@/lib/admin/api";
 import { fmtDateTime } from "@/lib/admin/format";
 import { REG_STATUS, REG_STATUS_CLASS, fmtVnd, type EventRegistration } from "@/lib/events";
@@ -124,10 +125,21 @@ export default function CheckInPage() {
 
           <div style={{ fontSize: 22, fontWeight: 700, margin: "4px 0 2px" }}>{r.full_name}</div>
           <div className="muted" style={{ marginBottom: 14 }}>{[r.position, r.company].filter(Boolean).join(" — ") || "—"}</div>
+          {r.quantity > 1 && !cancelled ? (
+            <div className="adm-alert warn" style={{ marginBottom: 14, fontSize: 15 }}>
+              Đơn gồm <b>{r.quantity} vé</b> dùng chung 1 mã. Xác nhận đã đến áp dụng cho cả đơn, hãy đếm số người trước khi bấm.
+            </div>
+          ) : null}
           <dl className="adm-dl">
             <div><dt>Sự kiện</dt><dd>{r.event_title}</dd></div>
             <div><dt>Mã đăng ký</dt><dd className="mono">{r.code}</dd></div>
-            <div><dt>Hạng vé</dt><dd>{r.ticket_name || "—"} · {fmtVnd(r.amount)}</dd></div>
+            <div>
+              <dt>Vé ({r.quantity})</dt>
+              <dd style={{ display: "grid", gap: 6 }}>
+                <OrderLines items={r.items} />
+                <div>Tổng {fmtVnd(r.amount)}</div>
+              </dd>
+            </div>
             <div><dt>Trạng thái</dt><dd><span className={`adm-badge ${REG_STATUS_CLASS[r.status] ?? ""}`}>{REG_STATUS[r.status] ?? r.status}</span></dd></div>
             <div><dt>Điện thoại</dt><dd><a href={`tel:${r.phone}`}>{r.phone}</a></dd></div>
           </dl>

@@ -28,6 +28,11 @@ def tickets(member: int, guest: int) -> list[dict]:
     ]
 
 
+def order(**qty: int) -> list[dict]:
+    """order(member=2, guest=1) → danh sách vé form gửi lên."""
+    return [{"id": k, "qty": n} for k, n in qty.items()]
+
+
 def event(**over) -> dict:
     d = {
         "title": "Business Matching CLB CEO1989 × Coolmate",
@@ -63,7 +68,7 @@ def registration(**over) -> dict:
         "email": "Binh@Gmail.com",
         "company": "Công ty TNHH Minh An",
         "position": "Giám đốc",
-        "ticket_id": "member",
+        "items": order(member=1),
         "needs": "Cung cấp vải dệt kim cho Coolmate, muốn mua đồng phục.",
         "website_url": "",
         "elapsed_ms": 8000,
@@ -150,9 +155,10 @@ def test_admin_tu_tao_hang_ve_va_khach_dang_ky_theo_gia_do(admin, client):
 
     afternoon = types[2]["id"]
     # trình duyệt gửi kèm số tiền cũng bị bỏ qua: phí lấy theo hạng vé trên máy chủ
-    d = client.post(f"/api/events/{e['slug']}/register", json=registration(ticket_id=afternoon, amount=1)).json()
-    assert d["amount"] == 300000 and d["ticket_name"] == "Vé buổi chiều" and "300000" in d["payment"]["qr_payload"]
-    assert admin.get(REGS, params={"q": "buổi chiều"}).json()["items"][0]["ticket_id"] == afternoon
+    chosen = [{"id": afternoon, "qty": 1, "price": 1}]
+    d = client.post(f"/api/events/{e['slug']}/register", json=registration(items=chosen, amount=1)).json()
+    assert d["amount"] == 300000 and d["ticket_summary"] == "1 × Vé buổi chiều" and "300000" in d["payment"]["qr_payload"]
+    assert admin.get(REGS, params={"q": "buổi chiều"}).json()["items"][0]["items"][0]["id"] == afternoon
 
 
 def test_sua_hoac_xoa_hang_ve_khong_doi_dang_ky_da_nhan(admin, client):
@@ -164,18 +170,87 @@ def test_sua_hoac_xoa_hang_ve_khong_doi_dang_ky_da_nhan(admin, client):
     assert r.json()["ticket_types"][0]["id"] == "guest"  # đổi tên / giá vẫn giữ id
 
     state = client.get(f"/api/events/registrations/{d['code']}").json()
-    assert state["ticket_name"] == "Thành viên CLB" and state["amount"] == 500000
+    assert state["ticket_summary"] == "1 × Thành viên CLB" and state["amount"] == 500000
 
     # hạng đã xoá thì không đăng ký được nữa
     gone = client.post(f"/api/events/{e['slug']}/register", json=registration(email="m@x.vn"))
-    assert gone.status_code == 422 and "ticket_id" in gone.json()["fields"]
+    assert gone.status_code == 422 and "items" in gone.json()["fields"]
 
 
-@pytest.mark.parametrize("ticket_id", ["", "khong-co"])
-def test_phai_chon_hang_ve_co_that(admin, client, ticket_id):
+@pytest.mark.parametrize(
+    "items",
+    [
+        [],
+        [{"id": "khong-co", "qty": 1}],
+        [{"id": "member", "qty": 1}, {"id": "khong-co", "qty": 1}],
+        [{"id": "member", "qty": 0}],
+        [{"id": "member", "qty": -2}],
+        [{"id": "member", "qty": 1.5}],
+        [{"id": "member", "qty": 1}, {"id": "member", "qty": 1}],
+        [{"id": "member", "qty": 30}, {"id": "guest", "qty": 21}],
+    ],
+)
+def test_don_ve_khong_hop_le_bi_tu_choi(admin, client, items):
     e = make_event(admin)
-    r = client.post(f"/api/events/{e['slug']}/register", json=registration(ticket_id=ticket_id))
-    assert r.status_code == 422 and "ticket_id" in r.json()["fields"]
+    r = client.post(f"/api/events/{e['slug']}/register", json=registration(items=items))
+    assert r.status_code == 422 and "items" in r.json()["fields"], r.text
+    with dbmod.new_session() as db:
+        assert db.query(EventRegistration).count() == 0
+
+
+def test_thieu_danh_sach_ve_bi_tu_choi(admin, client):
+    e = make_event(admin)
+    body = registration()
+    del body["items"]
+    r = client.post(f"/api/events/{e['slug']}/register", json=body)
+    assert r.status_code == 422 and r.json()["fields"]["items"] == "Vui lòng chọn ít nhất 1 vé."
+
+
+def test_mua_nhieu_loai_ve_voi_so_luong(admin, client):
+    e = make_event(admin, ticket_total=100)
+    r = client.post(f"/api/events/{e['slug']}/register", json=registration(items=order(guest=3, member=2)))
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["amount"] == 2 * 500000 + 3 * 600000 and d["quantity"] == 5
+    # theo thứ tự hạng vé của sự kiện, không theo thứ tự trình duyệt gửi
+    assert d["ticket_summary"] == "2 × Thành viên CLB, 3 × Khách mời ngoài CLB"
+    assert d["items"][0] == {"id": "member", "name": "Thành viên CLB", "price": 500000, "qty": 2}
+    assert "2800000" in d["payment"]["qr_payload"]
+
+    # số chỗ tính theo số vé, không theo số đơn
+    t = client.get(f"/api/events/{e['slug']}").json()["tickets"]
+    assert t["registered"] == 5 and t["remaining"] == 95
+    lst = admin.get(REGS).json()
+    assert lst["total"] == 1 and lst["tickets"] == 5
+    admin.patch(f"{REGS}/{lst['items'][0]['id']}", json={"status": "cancelled"})
+    assert admin.get(REGS).json()["tickets"] == 0
+    assert client.get(f"/api/events/{e['slug']}").json()["tickets"]["remaining"] == 100
+
+
+@respx.mock
+def test_ocr_doi_soat_theo_tong_tien_cua_don(admin, client, r2, ocr_key):
+    e = make_event(admin)
+    d = client.post(f"/api/events/{e['slug']}/register", json=registration(items=order(member=3))).json()
+    respx.post(OCR_URL).mock(return_value=ocr_reply(f"500.000 VND {d['code']}"))  # mới chuyển tiền 1 vé
+    url = f"/api/events/registrations/{d['code']}/proof"
+    assert client.post(url, json={"image": b64(PNG, "a.png")}).json()["status"] == "review"
+    respx.post(OCR_URL).mock(return_value=ocr_reply(f"1.500.000 VND {d['code']}"))
+    assert client.post(url, json={"image": b64(PNG, "b.png")}).json()["status"] == "paid"
+
+
+def test_khong_dat_qua_so_ve_con_lai(admin, client):
+    e = make_event(admin, ticket_total=5, tickets_sold=2)
+    url = f"/api/events/{e['slug']}/register"
+    r = client.post(url, json=registration(items=order(member=2, guest=2)))
+    assert r.status_code == 422 and "Chỉ còn 3 vé" in r.json()["fields"]["items"]
+    assert client.post(url, json=registration(items=order(member=2, guest=1))).status_code == 200
+    assert client.get(f"/api/events/{e['slug']}").json()["tickets"]["sold_out"] is True
+
+
+def test_tong_tien_qua_lon_bi_tu_choi(admin, client):
+    e = make_event(admin, ticket_types=tickets(1_000_000_000, 0))
+    r = client.post(f"/api/events/{e['slug']}/register", json=registration(items=order(member=3)))
+    assert r.status_code == 422 and "items" in r.json()["fields"]
 
 
 @pytest.mark.parametrize(
@@ -212,7 +287,7 @@ def test_dang_ky_tra_ve_ma_va_qr_vietqr(admin, client):
     assert qr.startswith("000201") and "12010001234567" in qr and "500000" in qr and d["code"] in qr
 
     # khách mời ngoài CLB đóng mức phí khác
-    g = client.post(f"/api/events/{e['slug']}/register", json=registration(ticket_id="guest", email="k@x.vn")).json()
+    g = client.post(f"/api/events/{e['slug']}/register", json=registration(items=order(guest=1), email="k@x.vn")).json()
     assert g["amount"] == 600000
 
 
@@ -604,6 +679,21 @@ def test_mien_phi_khong_gui_them_email_xac_nhan(admin, client, mail):
     _register(client, e["slug"])
     r = _reg()
     assert r.status == "paid" and r.confirm_sent_at and len(_guest(route)) == 1
+
+
+@respx.mock
+def test_email_ghi_du_tung_loai_ve(admin, client, mail):
+    import json
+
+    route = respx.post(RESEND).respond(200, json={"id": "e1"})
+    e = make_event(admin)
+    client.post(f"/api/events/{e['slug']}/register", json=registration(items=order(member=2, guest=1)))
+    for m in (json.loads(c.request.content) for c in route.calls):
+        assert "2 × Thành viên CLB: 1.000.000" in m["text"] and "1 × Khách mời ngoài CLB: 600.000" in m["text"]
+    rid = admin.get(REGS).json()["items"][0]["id"]
+    admin.patch(f"{REGS}/{rid}", json={"status": "paid"})
+    paid = json.loads(route.calls[-1].request.content)
+    assert "dùng chung cho cả 3 vé" in paid["text"] and "dùng chung cho cả 3 vé" in paid["html"]
 
 
 # ------------------------------------------------------------------ mã QR check-in

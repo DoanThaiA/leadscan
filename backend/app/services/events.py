@@ -13,6 +13,7 @@ from app.models_events import Event, EventRegistration
 from app.services.vietqr import build_payload
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+MAX_AMOUNT = 2_000_000_000  # cột amount là số nguyên 32-bit
 
 
 def today_vn():
@@ -25,11 +26,11 @@ def is_open(e: Event) -> bool:
 
 
 def web_counts(db: Session, event_ids: list[int]) -> dict[int, int]:
-    """Số đăng ký trên web chưa huỷ của từng sự kiện (giữ chỗ kể cả khi chưa thanh toán)."""
+    """Số vé đặt trên web của các đơn chưa huỷ, theo từng sự kiện (giữ chỗ kể cả khi chưa thanh toán)."""
     if not event_ids:
         return {}
     rows = db.execute(
-        select(EventRegistration.event_id, func.count())
+        select(EventRegistration.event_id, func.sum(EventRegistration.quantity))
         .where(EventRegistration.event_id.in_(event_ids), EventRegistration.status != "cancelled")
         .group_by(EventRegistration.event_id)
     ).all()
@@ -60,9 +61,20 @@ def public_tickets(t: dict) -> dict:
     return {k: t[k] for k in ("total", "registered", "remaining", "sold_out")}
 
 
-def find_ticket(e: Event, ticket_id: str) -> dict | None:
-    """Hạng vé của sự kiện theo id; None nếu không có (chưa chọn, hoặc ban tổ chức đã xoá)."""
-    return next((t for t in e.ticket_types or [] if t["id"] == ticket_id), None)
+def order_items(e: Event, lines) -> list[dict] | None:
+    """Dòng vé của đơn theo thứ tự hạng vé của sự kiện; tên và giá lấy trên máy chủ.
+    None nếu khách chọn hạng không còn (ban tổ chức đã xoá)."""
+    wanted = {x.id: x.qty for x in lines}
+    items = [
+        {"id": t["id"], "name": t["name"], "price": int(t["price"]), "qty": wanted[t["id"]]}
+        for t in e.ticket_types or []
+        if t["id"] in wanted
+    ]
+    return items if len(items) == len(wanted) else None
+
+
+def ticket_summary(items: list[dict]) -> str:
+    return ", ".join(f"{x['qty']} × {x['name']}" for x in items)
 
 
 def bank_of(e: Event, cfg: Settings | None = None) -> dict:
@@ -140,8 +152,9 @@ def public_state(e: Event, r: EventRegistration, cfg: Settings | None = None) ->
         "code": r.code,
         "status": r.status,
         "amount": r.amount,
-        "ticket_id": r.ticket_id,
-        "ticket_name": r.ticket_name,
+        "items": r.items,
+        "quantity": r.quantity,
+        "ticket_summary": r.ticket_summary,
         "full_name": r.full_name,
         "email": mask_email(r.email),
         "has_profile": bool(r.profile_key),

@@ -560,6 +560,11 @@ def _profile_line(cfg: Settings, r) -> str:
     return f"{r.profile_filename} ({_size(r.profile_size)}) — {where}"
 
 
+def _ticket_lines(r, indent: str) -> list[str]:
+    """Từng loại vé trong đơn: "2 × Vé CLB: 1.000.000đ"."""
+    return [f"{indent}- {x['qty']} × {x['name']}: {_vnd(x['price'] * x['qty'])}" for x in r.items or []]
+
+
 def _reg_lines(cfg: Settings, r) -> list[str]:
     from app.models_events import EVENT_REG_STATUSES
 
@@ -574,7 +579,8 @@ def _reg_lines(cfg: Settings, r) -> list[str]:
         f"Số điện thoại     : {r.phone}",
         f"Email             : {r.email}",
         f"Doanh nghiệp      : {r.company or '—'}{f' — {r.position}' if r.position else ''}",
-        f"Hạng vé           : {r.ticket_name or '—'}",
+        f"Số vé             : {r.quantity}",
+        *_ticket_lines(r, "    "),
         f"Phí tham dự       : {_vnd(r.amount)}",
         f"Trạng thái        : {EVENT_REG_STATUSES.get(r.status, r.status)}",
         f"Profile đính kèm  : {_profile_line(cfg, r)}",
@@ -642,17 +648,20 @@ def send_event_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
         f"Ban tổ chức đã nhận đăng ký tham dự sự kiện “{r.event_title}”.",
         "",
         f"  • Mã đăng ký      : {r.code}",
-        f"  • Hạng vé         : {r.ticket_name or '—'}",
+        f"  • Số vé           : {r.quantity}",
+        *_ticket_lines(r, "      "),
         f"  • Phí tham dự     : {_vnd(r.amount)}",
         "",
     ]
     qr = ev.checkin_qr_url(r.code, r.site, cfg) if paid else ""
+    shared = f"Mã này dùng chung cho cả {r.quantity} vé trong đơn." if r.quantity > 1 else ""
     if paid:
         head.append("Đăng ký của bạn đã được xác nhận. Hẹn gặp bạn tại sự kiện!")
         qr_text = [
             "",
             "MÃ QR CHECK-IN: khi đến sự kiện, vui lòng đưa mã QR trong email này cho lễ tân quét",
             f"(hoặc đọc mã đăng ký {r.code}). Ảnh mã QR: {qr}",
+            *([shared] if shared else []),
         ]
     else:
         p = payment or {}
@@ -683,7 +692,8 @@ def send_event_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
             f'<img src="{ml.esc(qr)}" alt="Mã QR check-in {ml.esc(r.code)}" width="220" height="220" '
             'style="display:block;margin:0 auto;width:220px;height:220px;border:0">'
             f'<div style="margin-top:10px;font-size:20px;font-weight:700;letter-spacing:.12em;color:{ml.INK}">{ml.esc(r.code)}</div>'
-            f'<div style="margin-top:6px;font-size:13px;color:{ml.MUTED}">Đưa mã này cho lễ tân quét khi đến sự kiện</div></div>'
+            f'<div style="margin-top:6px;font-size:13px;color:{ml.MUTED}">Đưa mã này cho lễ tân quét khi đến sự kiện'
+            f'{"<br>" + ml.esc(shared) if shared else ""}</div></div>'
         )
         inner = ml.text_to_html("\n".join(head)) + block + ml.text_to_html("\n".join(tail))
         html = ml.wrap(subject, inner, preheader=f"Mã QR check-in sự kiện {r.event_title}", cfg=cfg)

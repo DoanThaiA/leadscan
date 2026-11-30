@@ -154,8 +154,8 @@ export function EventForm({
               {input("ticket_total", "Tổng số vé (người)", { placeholder: "100 — để trống = không giới hạn" })}
               {input("tickets_sold", "Vé đã bán ngoài form", { placeholder: "0" })}
               <p className="muted" style={{ fontSize: 12.5, gridColumn: "1 / -1" }}>
-                “Vé đã bán ngoài form” là vé bạn bán trực tiếp (chuyển khoản riêng, bán tại CLB…). Đã đăng ký = số này + đăng ký trên web chưa huỷ
-                {initial?.tickets ? <> (hiện <b>{initial.tickets.web}</b> đăng ký trên web → tổng <b>{initial.tickets.registered}</b>{initial.tickets.remaining !== null ? <>, còn <b>{initial.tickets.remaining}</b> chỗ</> : null})</> : null}.
+                “Vé đã bán ngoài form” là vé bạn bán trực tiếp (chuyển khoản riêng, bán tại CLB…). Đã đăng ký = số này + số vé đặt trên web của các đơn chưa huỷ
+                {initial?.tickets ? <> (hiện <b>{initial.tickets.web}</b> vé đặt trên web → tổng <b>{initial.tickets.registered}</b>{initial.tickets.remaining !== null ? <>, còn <b>{initial.tickets.remaining}</b> chỗ</> : null})</> : null}.
               </p>
             </div>
           </section>
@@ -164,7 +164,7 @@ export function EventForm({
             <div className="hd">
               <div>
                 <h2>Hạng vé &amp; phí tham dự</h2>
-                <p className="muted" style={{ fontSize: 12.5 }}>Mỗi hạng là 1 ô để khách tích chọn trên form đăng ký, theo đúng thứ tự dưới đây. Giá 0 = miễn phí, bỏ qua bước thanh toán. Sửa hay xoá hạng vé không đổi đăng ký đã nhận.</p>
+                <p className="muted" style={{ fontSize: 12.5 }}>Trên form đăng ký khách tích được nhiều hạng và chọn số lượng từng hạng; hạng vé hiện đúng thứ tự dưới đây. Giá 0 = miễn phí, bỏ qua bước thanh toán. Sửa hay xoá hạng vé không đổi đăng ký đã nhận.</p>
               </div>
             </div>
             <div className="bd adm-form">

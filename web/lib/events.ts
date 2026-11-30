@@ -53,6 +53,15 @@ export interface TicketType {
 }
 
 export const MAX_TICKET_TYPES = 20;
+export const MAX_ORDER_QTY = 50; // tổng số vé tối đa 1 lần đăng ký (khớp backend/app/schemas_events.py)
+
+/** 1 dòng vé đã đặt trong đơn: tên và giá chụp lại lúc đăng ký */
+export interface OrderItem {
+  id: string;
+  name: string;
+  price: number;
+  qty: number;
+}
 
 export interface EventCard {
   slug: string;
@@ -135,8 +144,9 @@ export interface RegistrationState {
   code: string;
   status: string;
   amount: number;
-  ticket_id: string;
-  ticket_name: string;
+  items: OrderItem[];
+  quantity: number; // tổng số vé của đơn
+  ticket_summary: string; // "2 × Vé CLB, 1 × Vé buổi chiều"
   full_name: string;
   email: string;
   has_profile: boolean;
@@ -160,8 +170,9 @@ export interface EventRegistration {
   email: string;
   company: string;
   position: string;
-  ticket_id: string;
-  ticket_name: string;
+  items: OrderItem[];
+  quantity: number;
+  ticket_summary: string;
   needs: string;
   amount: number;
   profile_filename: string;

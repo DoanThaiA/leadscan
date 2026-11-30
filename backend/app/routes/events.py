@@ -180,17 +180,21 @@ def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg
             return _fail(404, "Không tìm thấy sự kiện.")
         if not ev.is_open(e):
             return _fail(410, "Sự kiện đã ngừng nhận đăng ký.")
-        if ev.stats_for(db, e)["sold_out"]:
+        stats = ev.stats_for(db, e)
+        if stats["sold_out"]:
             return _fail(410, "Sự kiện đã hết vé. Vui lòng liên hệ ban tổ chức nếu muốn vào danh sách chờ.")
         if rate_limited(db, rl_key, cfg.event_rate_limit_per_hour, timedelta(hours=1)):
             return _fail(429, "Bạn đã gửi quá nhiều đăng ký. Vui lòng thử lại sau ít phút.")
 
-        ticket = ev.find_ticket(e, form.ticket_id)
-        if not ticket:
-            msg = "Hạng vé này không còn, vui lòng tải lại trang và chọn lại." if form.ticket_id else "Vui lòng chọn hạng vé."
-            return _fail(422, msg, {"ticket_id": msg})
-
-        amount = int(ticket["price"])  # giá lấy từ máy chủ, không nhận số tiền do trình duyệt gửi lên
+        items = ev.order_items(e, form.items)
+        if items is None:
+            return _bad_order("Có hạng vé không còn, vui lòng tải lại trang và chọn lại.")
+        quantity = sum(x["qty"] for x in items)
+        if stats["remaining"] is not None and quantity > stats["remaining"]:
+            return _bad_order(f"Chỉ còn {stats['remaining']} vé, bạn đang chọn {quantity}. Vui lòng giảm số lượng.")
+        amount = sum(x["price"] * x["qty"] for x in items)  # giá lấy từ máy chủ, không nhận số tiền do trình duyệt gửi lên
+        if amount > ev.MAX_AMOUNT:
+            return _bad_order("Tổng tiền vượt mức đăng ký trực tuyến, vui lòng liên hệ ban tổ chức.")
         r = EventRegistration(
             event_id=e.id,
             event_title=e.title,
@@ -202,8 +206,9 @@ def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg
             email=form.email,
             company=form.company,
             position=form.position,
-            ticket_id=ticket["id"],
-            ticket_name=ticket["name"],
+            items=items,
+            quantity=quantity,
+            ticket_summary=ev.ticket_summary(items),
             needs=form.needs,
             amount=amount,
             ocr_status="none",
@@ -229,6 +234,10 @@ def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg
             raise
         db.refresh(r)
         return r.id, ev.public_state(e, r, cfg)
+
+
+def _bad_order(message: str) -> JSONResponse:
+    return _fail(422, message, {"items": message})
 
 
 def _free_code(db: Session) -> str:

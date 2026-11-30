@@ -3,11 +3,13 @@
 import QRCode from "qrcode";
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
-import { type EventPublic, type RegistrationState, fmtPrice, fmtSize, fmtVnd } from "@/lib/events";
+import { MAX_ORDER_QTY, type EventPublic, type RegistrationState, fmtPrice, fmtSize, fmtVnd } from "@/lib/events";
+
+import { OrderLines } from "./OrderLines";
 
 type Errors = Record<string, string>;
 
-const FIELDS = ["full_name", "phone", "email", "company", "position", "ticket_id", "needs", "profile_file", "agree"];
+const FIELDS = ["full_name", "phone", "email", "company", "position", "items", "needs", "profile_file", "agree"];
 const NEEDS_MAX = 5000;
 const PDF_EXT = /\.pdf$/i;
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
@@ -117,8 +119,10 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
   const [banner, setBanner] = useState("");
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  // Chỉ có 1 hạng vé thì tích sẵn; nhiều hạng thì để khách tự tích, tránh chọn nhầm mức giá
-  const [ticketId, setTicketId] = useState(() => (e.ticket_types.length === 1 ? e.ticket_types[0].id : ""));
+  // Vé đã tích: id → số lượng (chữ, để xoá đi gõ lại được). Chỉ có 1 hạng vé thì tích sẵn 1 vé.
+  const [chosen, setChosen] = useState<Record<string, string>>((): Record<string, string> =>
+    e.ticket_types.length === 1 ? { [e.ticket_types[0].id]: "1" } : {},
+  );
   const [needsLen, setNeedsLen] = useState(0);
   const maxMb = e.profile_max_mb || 20;
 
@@ -171,7 +175,8 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
     if (!/^(0|\+84)\d{9,10}$/.test(val("phone").replace(/[\s.\-()]/g, ""))) er.phone = "Số điện thoại chưa đúng định dạng.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email"))) er.email = "Email chưa đúng định dạng.";
     if (val("needs").length < 10) er.needs = "Vui lòng mô tả nhu cầu xúc tiến hợp tác (ít nhất 10 ký tự).";
-    if (!val("ticket_id")) er.ticket_id = "Vui lòng chọn hạng vé.";
+    if (!lines.length) er.items = "Vui lòng tích chọn ít nhất 1 vé.";
+    else if (lines.some((x) => x.qty < 1)) er.items = "Vui lòng nhập số lượng vé.";
     if (fd.get("agree") === null) er.agree = "Bạn cần đồng ý để ban tổ chức xử lý thông tin đăng ký.";
     if (showErrors(er)) return;
 
@@ -183,7 +188,7 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
         email: val("email"),
         company: val("company"),
         position: val("position"),
-        ticket_id: val("ticket_id"),
+        items: lines.map(({ id, qty }) => ({ id, qty })),
         needs: val("needs"),
         profile_file: file ? { name: file.name, data: await readAsDataUrl(file) } : null,
         website_url: val("website_url"),
@@ -214,9 +219,32 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
 
   const err = (n: string) => (errors[n] ? <span className="err show" id={`${n}-err`}>{errors[n]}</span> : null);
   const aria = (n: string) => ({ "aria-invalid": Boolean(errors[n]), "aria-describedby": errors[n] ? `${n}-err` : undefined });
-  const picked = e.ticket_types.find((t) => t.id === ticketId);
-  const fee = picked?.price ?? 0;
+  const lines = e.ticket_types.filter((t) => t.id in chosen).map((t) => ({ ...t, qty: Number(chosen[t.id]) }));
+  const count = lines.reduce((n, x) => n + x.qty, 0);
+  const fee = lines.reduce((n, x) => n + x.price * x.qty, 0);
   const allFree = e.ticket_types.every((t) => t.price === 0);
+  // số vé tối đa đơn này đặt được: giới hạn mỗi lần đăng ký, và số chỗ còn lại (máy chủ kiểm tra lại khi gửi)
+  const left = e.tickets?.remaining ?? null;
+  const maxOrder = left === null ? MAX_ORDER_QTY : Math.min(MAX_ORDER_QTY, left);
+
+  function choose(next: (cur: Record<string, string>) => Record<string, string>) {
+    setChosen(next);
+    setErrors(({ items: _, ...rest }) => rest);
+  }
+
+  const toggle = (id: string, on: boolean) =>
+    choose((cur) => {
+      if (on) return { ...cur, [id]: "1" };
+      const { [id]: _, ...rest } = cur;
+      return rest;
+    });
+
+  const setQty = (id: string, raw: string) =>
+    choose((cur) => {
+      const others = Object.entries(cur).reduce((n, [k, v]) => (k === id ? n : n + Number(v)), 0);
+      const typed = Number(raw.replace(/\D/g, ""));
+      return { ...cur, [id]: typed ? String(Math.min(typed, Math.max(maxOrder - others, 1))) : "" };
+    });
 
   return (
     <form ref={formRef} onSubmit={onSubmit} onInput={clearError} noValidate>
@@ -251,21 +279,55 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
           {err("position")}
         </div>
 
-        <div className="fld full" role="radiogroup" aria-labelledby="ev-ticket-lbl" {...aria("ticket_id")}>
-          <span className="lbl" id="ev-ticket-lbl">Hạng vé <span className="req">*</span></span>
-          <div className="ev-radios">
-            {e.ticket_types.map((t) => (
-              <label key={t.id} className={ticketId === t.id ? "ev-radio on" : "ev-radio"}>
-                <input type="radio" name="ticket_id" value={t.id} checked={ticketId === t.id} onChange={() => setTicketId(t.id)} />
-                <span>
-                  <b>{t.name}</b>
-                  <small>{t.price > 0 ? `${fmtPrice(t.price)}/người` : "Miễn phí"}</small>
-                  {t.note ? <em>{t.note}</em> : null}
-                </span>
-              </label>
-            ))}
-          </div>
-          {err("ticket_id")}
+        <div className="fld full" role="group" aria-labelledby="ev-ticket-lbl" aria-describedby={errors.items ? "items-err" : "ev-ticket-hint"}>
+          <span className="lbl" id="ev-ticket-lbl">Chọn vé <span className="req">*</span></span>
+          <span className="hint" id="ev-ticket-hint">Tích được nhiều loại vé, mỗi loại chọn số lượng.</span>
+          <ul className={errors.items ? "ev-tickets bad" : "ev-tickets"}>
+            {e.ticket_types.map((t) => {
+              const on = t.id in chosen;
+              const qty = Number(chosen[t.id] ?? 0);
+              return (
+                <li key={t.id} className={on ? "ev-ticket on" : "ev-ticket"}>
+                  <label className="ev-ticket-pick">
+                    <input type="checkbox" name="items" value={t.id} checked={on} disabled={!on && count >= maxOrder} onChange={(ev) => toggle(t.id, ev.target.checked)} />
+                    <span>
+                      <b>{t.name}</b>
+                      <small>{t.price > 0 ? `${fmtPrice(t.price)}/vé` : "Miễn phí"}</small>
+                      {t.note ? <em>{t.note}</em> : null}
+                    </span>
+                  </label>
+                  {on ? (
+                    <div className="ev-qty">
+                      <button type="button" onClick={() => setQty(t.id, String(qty - 1))} disabled={qty <= 1} aria-label={`Bớt 1 ${t.name}`}>−</button>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        name="items_qty"
+                        value={chosen[t.id]}
+                        maxLength={2}
+                        onChange={(ev) => setQty(t.id, ev.target.value)}
+                        onBlur={() => { if (!chosen[t.id]) setQty(t.id, "1"); }}
+                        aria-label={`Số lượng ${t.name}`}
+                      />
+                      <button type="button" onClick={() => setQty(t.id, String(qty + 1))} disabled={count >= maxOrder} aria-label={`Thêm 1 ${t.name}`}>+</button>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          {count > 0 ? (
+            <div className="ev-total" role="status">
+              <span>Tổng cộng: <b>{count}</b> vé</span>
+              <b>{fmtPrice(fee)}</b>
+            </div>
+          ) : null}
+          {count > 0 && count >= maxOrder ? (
+            <span className="hint">
+              {maxOrder < MAX_ORDER_QTY ? `Sự kiện chỉ còn ${maxOrder} vé.` : `Mỗi lần đăng ký tối đa ${MAX_ORDER_QTY} vé. Cần nhiều hơn, vui lòng liên hệ ban tổ chức.`}
+            </span>
+          ) : null}
+          {err("items")}
         </div>
 
         <div className="fld full">
@@ -322,11 +384,11 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
         <small>
           {allFree
             ? "Sự kiện này không thu phí tham dự."
-            : !picked
-              ? "Chọn hạng vé để xem phí tham dự."
+            : !lines.length
+              ? "Tích chọn vé để xem số tiền."
               : fee > 0
                 ? "Bước tiếp theo: quét mã QR để chuyển phí tham dự."
-                : "Hạng vé này miễn phí, không cần chuyển khoản."}
+                : "Vé bạn chọn miễn phí, không cần chuyển khoản."}
         </small>
       </div>
     </form>
@@ -441,6 +503,7 @@ function PayPanel({
           Cảm ơn <b>{reg.full_name}</b>. Đăng ký <b>{reg.code}</b> cho sự kiện <b>{e.title}</b> đã được ghi nhận
           {reg.amount > 0 ? <> và hệ thống đã đối soát đủ <b>{fmtVnd(reg.amount)}</b></> : null}. Thông tin xác nhận đã gửi tới <b>{reg.email}</b>.
         </p>
+        <div className="ev-order"><OrderLines items={reg.items} /></div>
         <p className="ev-step-note">Hẹn gặp bạn tại {e.venue || "sự kiện"}{e.address ? ` – ${e.address}` : ""}.</p>
         <button type="button" className="btn btn-outline" onClick={onReset}>Đăng ký thêm người khác</button>
       </div>
@@ -455,11 +518,11 @@ function PayPanel({
         <div>
           <h3 className="cr-form-title">{waiting ? "Ban tổ chức đang đối soát" : "Chuyển khoản phí tham dự"}</h3>
           <p className="cr-form-sub">
-            Mã đăng ký của bạn: <b className="ev-code">{reg.code}</b> · {reg.ticket_name} ·{" "}
-            <b>{fmtVnd(reg.amount)}</b>
+            Mã đăng ký của bạn: <b className="ev-code">{reg.code}</b> · {reg.quantity} vé · <b>{fmtVnd(reg.amount)}</b>
           </p>
         </div>
       </div>
+      <div className="ev-order"><OrderLines items={reg.items} /></div>
 
       {banner ? <div className="form-alert show" role="alert">{banner}</div> : null}
       {waiting ? (

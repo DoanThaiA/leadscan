@@ -67,7 +67,7 @@ class Event(Base):
     deadline: Mapped[date | None] = mapped_column(Date)  # hạn đăng ký (hết ngày này tự đóng form)
     ticket_total: Mapped[int | None] = mapped_column(Integer)  # tổng số vé / chỗ (trống = không giới hạn)
     # Vé ban tổ chức đã bán ngoài form (chuyển khoản riêng, bán tại CLB…), nhập tay.
-    # Đã đăng ký hiển thị = tickets_sold + số đăng ký trên web chưa huỷ (services/events.ticket_stats).
+    # Đã đăng ký hiển thị = tickets_sold + số vé đặt trên web của các đơn chưa huỷ (services/events.ticket_stats).
     tickets_sold: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     cover_image: Mapped[str] = mapped_column(String(500), default="")  # ảnh bìa / poster
@@ -118,12 +118,14 @@ class EventRegistration(Base):
     email: Mapped[str] = mapped_column(String(150))
     company: Mapped[str] = mapped_column(String(200), default="")
     position: Mapped[str] = mapped_column(String(120), default="")
-    # Hạng vé đã chọn. Tên và phí được chụp lại lúc đăng ký → sửa / xoá hạng vé không đổi đăng ký đã nhận.
-    ticket_id: Mapped[str] = mapped_column(String(20), default="")
-    ticket_name: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    # Vé đã đặt trong đơn: [{"id": "member", "name": "Thành viên CLB", "price": 500000, "qty": 2}, …]
+    # Tên và giá chụp lại lúc đăng ký → sửa / xoá hạng vé không đổi đăng ký đã nhận.
+    items: Mapped[list] = mapped_column(JSON, default=list)
+    quantity: Mapped[int] = mapped_column(Integer, default=1, server_default="1")  # tổng số vé (= số người) của đơn
+    ticket_summary: Mapped[str] = mapped_column(Text, default="", server_default="")  # "2 × Vé CLB, 1 × Vé chiều"
     needs: Mapped[str] = mapped_column(Text, default="")  # nhu cầu xúc tiến hợp tác
 
-    amount: Mapped[int] = mapped_column(Integer, default=0)  # phí phải nộp (VND)
+    amount: Mapped[int] = mapped_column(Integer, default=0)  # tổng phí phải nộp của cả đơn (VND)
 
     # Profile doanh nghiệp (PDF) khách đính kèm — R2, thư mục SUKIEN/profile/
     profile_key: Mapped[str] = mapped_column(String(400), default="")

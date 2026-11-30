@@ -14,17 +14,29 @@
 .ev-steps li.done{color:var(--green)}
 .ev-steps li.done .n{background:#DCFCE7;color:var(--green)}
 
-/* Tích chọn hạng vé */
-.ev-radios{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-.ev-radio{position:relative;display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid #D5DADF;border-radius:10px;background:#fff;cursor:pointer;transition:.15s}
-.ev-radio:hover{border-color:#B8BFC6}
-.ev-radio.on{border-color:var(--blue);background:var(--blue-50)}
-.ev-radio input{accent-color:var(--blue);width:17px;height:17px;flex:none}
-.ev-radio b{display:block;color:var(--ink);font-size:14.5px;font-weight:600}
-.ev-radio small{color:var(--muted);font-size:13px}
-.ev-radio.on small{color:var(--blue);font-weight:600}
-.ev-radio>span{min-width:0;overflow-wrap:anywhere}
-.ev-radio em{display:block;margin-top:2px;font-style:normal;font-size:12.5px;line-height:1.45;color:var(--soft)}
+/* Tích chọn vé + số lượng */
+.ev-tickets{list-style:none;display:grid;gap:10px;margin-top:2px}
+.ev-ticket{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:4px 14px 4px 0;border:1.5px solid #D5DADF;border-radius:10px;background:#fff;transition:.15s}
+.ev-ticket:hover{border-color:#B8BFC6}
+.ev-ticket.on{border-color:var(--blue);background:var(--blue-50)}
+.ev-tickets.bad .ev-ticket{border-color:#DC2626}
+.ev-ticket-pick{flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:12px;padding:9px 0 9px 14px;cursor:pointer}
+.ev-ticket-pick input{accent-color:var(--blue);width:19px;height:19px;flex:none}
+.ev-ticket-pick input:disabled,.ev-ticket-pick input:disabled+span{cursor:not-allowed;opacity:.55}
+.ev-ticket-pick>span{min-width:0;overflow-wrap:anywhere}
+.ev-ticket-pick b{display:block;color:var(--ink);font-size:14.5px;font-weight:600}
+.ev-ticket-pick small{display:block;color:var(--muted);font-size:13px}
+.ev-ticket.on small{color:var(--blue);font-weight:600}
+.ev-ticket-pick em{display:block;margin-top:2px;font-style:normal;font-size:12.5px;line-height:1.45;color:var(--soft)}
+.ev-qty{display:flex;align-items:center;margin:0 0 6px auto}
+.ev-qty button{width:40px;height:40px;border:1px solid #C7CDD3;background:#fff;color:var(--ink);font-family:inherit;font-size:19px;font-weight:600;line-height:1;cursor:pointer}
+.ev-qty button:first-child{border-radius:8px 0 0 8px}
+.ev-qty button:last-child{border-radius:0 8px 8px 0}
+.ev-qty button:disabled{color:#B8BFC6;cursor:not-allowed}
+.ev-ticket .ev-qty input[type=text]{width:56px;min-height:40px;height:40px;padding:0;border-width:1px 0;border-radius:0;text-align:center;font-weight:600}
+.ev-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:4px;padding:12px 14px;border-radius:10px;background:#F4F6F8;color:var(--ink);font-size:14.5px}
+.ev-total>b{font-size:19px;color:var(--blue)}
+.ev-order{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#FBFCFD;font-size:14px;color:var(--ink);text-align:left}
 
 /* Khối thanh toán */
 .ev-pay-hd{margin-bottom:6px}

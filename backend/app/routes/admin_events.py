@@ -274,13 +274,14 @@ def list_registrations(
                 EventRegistration.phone.ilike(like),
                 EventRegistration.company.ilike(like),
                 EventRegistration.code.ilike(like),
-                EventRegistration.ticket_name.ilike(like),
+                EventRegistration.ticket_summary.ilike(like),
                 EventRegistration.event_title.ilike(like),
             )
         )
     sub = stmt.subquery()
     counts = dict(db.execute(select(sub.c.status, func.count()).group_by(sub.c.status)).all())
     revenue = db.scalar(select(func.sum(sub.c.amount)).where(sub.c.status == "paid")) or 0
+    tickets = db.scalar(select(func.sum(sub.c.quantity)).where(sub.c.status != "cancelled")) or 0
     if status:
         stmt = stmt.where(EventRegistration.status == status)
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
@@ -295,6 +296,7 @@ def list_registrations(
         "page_size": page_size,
         "counts": counts,
         "revenue": int(revenue),
+        "tickets": int(tickets),  # số vé của các đơn chưa huỷ
         "items": [_reg_out(r) for r in rows],
     }
 
