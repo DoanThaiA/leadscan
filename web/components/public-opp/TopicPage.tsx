@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import PublicOppCard from "@/components/public-opp/OppCard";
 import type { PublicOppList } from "@/lib/public-opps";
-import { breadcrumbLd, ldJson, orgRef, SITE_URL } from "@/lib/seo";
+import { breadcrumbLd, ldJson, OPP_OG_IMAGE, orgRef, SITE_URL } from "@/lib/seo";
 
 /**
  * Khung chung cho trang đích SEO "cơ hội theo chủ đề" (ngành /co-hoi/nganh/…, khu vực /co-hoi/khu-vuc/…):
@@ -12,8 +12,6 @@ import { breadcrumbLd, ldJson, orgRef, SITE_URL } from "@/lib/seo";
 export const TOPIC_PAGE_SIZE = 24;
 export const pageOf = (sp: Record<string, string | undefined>) => Math.max(1, Number(sp.trang) || 1);
 
-const OG = { url: "/brand/leadscan-og.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "LeadScan B2B" };
-
 export function topicMetadata(o: { base: string; page: number; data: PublicOppList | null; title: string; description: string }): Metadata {
   const path = `${o.base}${o.page > 1 ? `?trang=${o.page}` : ""}`;
   const title = o.page > 1 ? `${o.title} – trang ${o.page}` : o.title;
@@ -22,8 +20,8 @@ export function topicMetadata(o: { base: string; page: number; data: PublicOppLi
     alternates: { canonical: path },
     // Chủ đề chưa có cơ hội nào: không cho Google lập chỉ mục trang mỏng, nhưng vẫn đi theo link
     robots: o.data && o.data.total === 0 ? { index: false, follow: true } : undefined,
-    openGraph: { type: "website", locale: "vi_VN", siteName: "LeadScan B2B", url: path, title, description: o.description, images: [OG] },
-    twitter: { card: "summary_large_image", title, description: o.description, images: [OG.url] },
+    openGraph: { type: "website", locale: "vi_VN", siteName: "LeadScan B2B", url: path, title, description: o.description, images: [OPP_OG_IMAGE] },
+    twitter: { card: "summary_large_image", title, description: o.description, images: [OPP_OG_IMAGE] },
   };
 }
 

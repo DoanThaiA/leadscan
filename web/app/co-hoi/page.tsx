@@ -5,6 +5,7 @@ import PublicOppCard from "@/components/public-opp/OppCard";
 import { AREA_PAGES, areaByName } from "@/lib/areas";
 import { INDUSTRY_PAGES, industryByName, industryHref } from "@/lib/industries";
 import { fetchPublicOpps } from "@/lib/public-opps";
+import { OPP_OG_IMAGE } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,8 @@ export const metadata: Metadata = {
   description: DESC,
   alternates: { canonical: "/co-hoi" },
   openGraph: { type: "website", locale: "vi_VN", siteName: "LeadScan B2B", url: "/co-hoi", title: TITLE, description: DESC,
-    images: [{ url: "/brand/leadscan-og.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "LeadScan B2B" }] },
+    images: [OPP_OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: [OPP_OG_IMAGE] },
 };
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };

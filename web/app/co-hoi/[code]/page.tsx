@@ -8,7 +8,7 @@ import PublicOppCard, { OppBadges, SlotBar } from "@/components/public-opp/OppCa
 import { areaForProvince } from "@/lib/areas";
 import { industryHref } from "@/lib/industries";
 import { fetchPublicOpp, fmtDay, vnd } from "@/lib/public-opps";
-import { breadcrumbLd, ldJson } from "@/lib/seo";
+import { breadcrumbLd, ldJson, OPP_OG_IMAGE } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `/co-hoi/${o.code}` },
     robots: o.status === "published" ? undefined : { index: false },
     openGraph: { type: "website", locale: "vi_VN", siteName: "LeadScan B2B", url: `/co-hoi/${o.code}`, title, description,
-      images: [{ url: "/brand/leadscan-og.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "LeadScan B2B" }] },
-    twitter: { card: "summary_large_image", title, description, images: ["/brand/leadscan-og.jpg"] },
+      images: [OPP_OG_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [OPP_OG_IMAGE] },
   };
 }
 

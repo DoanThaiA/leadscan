@@ -3,6 +3,20 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://leadscan.net").replace(/\/$/, "");
 export const SITE_NAME = "LeadScan";
 
+/**
+ * Ảnh xem trước khi gửi link cơ hội (Zalo, Facebook, Messenger…): banner khuyến mãi, chỉ dùng cho leadscan.net
+ * (cổng c89 / epc không có trang cơ hội). Bản gốc 1280×720 ở leadscan-og-co-hoi-goc.jpg; bản này thu về cao 630
+ * rồi nới 2 mép bên cho đủ 1200×630 nên không cắt mất chữ / logo. Đổi banner → đặt TÊN TỆP MỚI để Zalo / Facebook
+ * không dùng ảnh đã lưu đệm. Đường dẫn tương đối: metadataBase (layout gốc) ghép thành URL tuyệt đối theo SITE_URL.
+ */
+export const OPP_OG_IMAGE = {
+  url: "/brand/leadscan-og-co-hoi.jpg",
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: "LeadScan – Đăng ký miễn phí, nhận ngay 89.000 điểm với mã CHAOMUNG",
+};
+
 const ORG_ID = `${SITE_URL}/#organization`;
 const SITE_ID = `${SITE_URL}/#website`;
 
