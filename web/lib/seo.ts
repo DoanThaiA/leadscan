@@ -5,13 +5,14 @@ export const SITE_NAME = "LeadScan";
 
 /**
  * Ảnh xem trước khi gửi link cơ hội (Zalo, Facebook, Messenger…): banner khuyến mãi, chỉ dùng cho leadscan.net
- * (cổng c89 / epc không có trang cơ hội). Bản gốc 1672×941 ở leadscan-og-co-hoi-goc.jpg; bản này cắt bớt dải nền
- * trên / dưới (cao 878, từ y=23) rồi thu về 1200×630, giữ đủ chữ và logo. Đổi banner khi ảnh cũ đã lên production →
- * đặt TÊN TỆP MỚI để Zalo / Facebook không dùng ảnh đã lưu đệm. Đường dẫn tương đối: metadataBase (layout gốc) ghép
+ * (cổng c89 / epc không có trang cơ hội). Bản gốc 1400×700 ở leadscan-og-co-hoi-goc.jpg; bản này thu về 1200×600 rồi
+ * nới 15px ở mép trên và dưới cho đủ 1200×630: KHÔNG cắt gì của ảnh gốc, nơi nào hiện khung 2:1 thì chỉ mất phần nới.
+ * Đổi banner khi ảnh cũ đã lên production → đặt TÊN TỆP MỚI để Zalo / Facebook không dùng ảnh đã lưu đệm (tệp cũ
+ * leadscan-og-co-hoi.jpg giữ lại cho các thẻ xem trước đã gửi). Đường dẫn tương đối: metadataBase (layout gốc) ghép
  * thành URL tuyệt đối theo SITE_URL.
  */
 export const OPP_OG_IMAGE = {
-  url: "/brand/leadscan-og-co-hoi.jpg",
+  url: "/brand/leadscan-og-co-hoi-2.jpg",
   width: 1200,
   height: 630,
   type: "image/jpeg",
