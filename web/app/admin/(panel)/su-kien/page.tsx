@@ -10,7 +10,7 @@ import { useAdminBrand } from "@/components/sites/SiteContext";
 import { Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fmtDateTime, fmtNum } from "@/lib/admin/format";
-import { EVENT_STATUS, EVENT_STATUS_CLASS, fmtDay, fmtVnd, parseLocal, type EventAdminListItem, type EventsMeta } from "@/lib/events";
+import { EVENT_STATUS, EVENT_STATUS_CLASS, fmtDay, parseLocal, priceRange, type EventAdminListItem, type EventsMeta } from "@/lib/events";
 
 interface Resp {
   items: EventAdminListItem[];
@@ -106,7 +106,8 @@ export default function EventsAdminPage() {
                       <td><span className={`adm-badge ${EVENT_STATUS_CLASS[e.status] ?? ""}`}>{EVENT_STATUS[e.status] ?? e.status}</span></td>
                       <td style={{ whiteSpace: "nowrap" }}>{when ? `${when.date}${when.time ? ` ${when.time}` : ""}` : <span className="muted">—</span>}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{e.deadline ? fmtDay(e.deadline) : <span className="muted">Không hạn</span>}</td>
-                      <td style={{ whiteSpace: "nowrap" }}>{e.fee_member || e.fee_guest ? `${fmtVnd(e.fee_member)} / ${fmtVnd(e.fee_guest)}` : <span className="muted">Miễn phí</span>}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{e.ticket_types.some((t) => t.price > 0) ? priceRange(e.ticket_types) : <span className="muted">Miễn phí</span>}
+                        {e.ticket_types.length > 1 ? <div className="sub">{e.ticket_types.length} hạng vé</div> : null}</td>
                       <td style={{ whiteSpace: "nowrap" }}>
                         {e.tickets ? (
                           <>

@@ -14,7 +14,7 @@
 .ev-steps li.done{color:var(--green)}
 .ev-steps li.done .n{background:#DCFCE7;color:var(--green)}
 
-/* Chọn hình thức tham dự */
+/* Tích chọn hạng vé */
 .ev-radios{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .ev-radio{position:relative;display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid #D5DADF;border-radius:10px;background:#fff;cursor:pointer;transition:.15s}
 .ev-radio:hover{border-color:#B8BFC6}
@@ -23,6 +23,8 @@
 .ev-radio b{display:block;color:var(--ink);font-size:14.5px;font-weight:600}
 .ev-radio small{color:var(--muted);font-size:13px}
 .ev-radio.on small{color:var(--blue);font-weight:600}
+.ev-radio>span{min-width:0;overflow-wrap:anywhere}
+.ev-radio em{display:block;margin-top:2px;font-style:normal;font-size:12.5px;line-height:1.45;color:var(--soft)}
 
 /* Khối thanh toán */
 .ev-pay-hd{margin-bottom:6px}

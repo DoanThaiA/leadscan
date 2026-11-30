@@ -20,9 +20,6 @@ from app.db import Base, utcnow
 
 EVENT_STATUSES = {"draft": "Bản nháp", "published": "Đang mở", "closed": "Đã đóng"}
 
-# Loại người tham dự → quyết định mức phí
-ATTENDEE_TYPES = {"member": "Thành viên CLB", "guest": "Khách mời ngoài CLB"}
-
 EVENT_REG_STATUSES = {
     "new": "Chờ thanh toán",
     "review": "Chờ đối soát",
@@ -82,9 +79,10 @@ class Event(Base):
     matching: Mapped[str] = mapped_column(Text, default="")  # kết nối giao thương / nhu cầu hai bên
     notes: Mapped[str] = mapped_column(Text, default="")  # lưu ý, quyền lợi, liên hệ
 
-    # Phí tham dự (VND). 0 = miễn phí cho nhóm đó → bỏ qua bước thanh toán.
-    fee_member: Mapped[int] = mapped_column(Integer, default=0)
-    fee_guest: Mapped[int] = mapped_column(Integer, default=0)
+    # Hạng vé do ban tổ chức tự tạo, đúng thứ tự hiện trên form đăng ký:
+    # [{"id": "member", "name": "Thành viên CLB", "price": 500000, "note": ""}, …]
+    # price tính bằng VND; 0 = miễn phí → bỏ qua bước thanh toán. id giữ nguyên khi đổi tên / giá.
+    ticket_types: Mapped[list] = mapped_column(JSON, default=list)
     fee_note: Mapped[str] = mapped_column(String(300), default="")
 
     # Tài khoản nhận phí để sinh VietQR (trống = lấy tài khoản thu chung trong cấu hình)
@@ -120,7 +118,9 @@ class EventRegistration(Base):
     email: Mapped[str] = mapped_column(String(150))
     company: Mapped[str] = mapped_column(String(200), default="")
     position: Mapped[str] = mapped_column(String(120), default="")
-    attendee_type: Mapped[str] = mapped_column(String(10), default="member")
+    # Hạng vé đã chọn. Tên và phí được chụp lại lúc đăng ký → sửa / xoá hạng vé không đổi đăng ký đã nhận.
+    ticket_id: Mapped[str] = mapped_column(String(20), default="")
+    ticket_name: Mapped[str] = mapped_column(String(100), default="", server_default="")
     needs: Mapped[str] = mapped_column(Text, default="")  # nhu cầu xúc tiến hợp tác
 
     amount: Mapped[int] = mapped_column(Integer, default=0)  # phí phải nộp (VND)

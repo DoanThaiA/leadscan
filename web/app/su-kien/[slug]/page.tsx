@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Fragment } from "react";
 
 import { RichText } from "@/components/careers/RichText";
 import RegisterFlow from "@/components/events/RegisterFlow";
 import { TicketChip, TicketMeter } from "@/components/events/TicketMeter";
-import { EVENT_SECTIONS, daysLeft, fmtDay, fmtRange, fmtVnd, parseLocal, type EventPublic } from "@/lib/events";
+import { EVENT_SECTIONS, daysLeft, fmtDay, fmtPrice, fmtRange, parseLocal, priceRange, type EventPublic } from "@/lib/events";
 import { fetchEvent, fetchEvents } from "@/lib/events-server";
 import { currentSite } from "@/lib/site-server";
 import { ldJson } from "@/lib/seo";
@@ -43,20 +43,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Dữ liệu có cấu trúc cho Google (thẻ sự kiện trong kết quả tìm kiếm) */
 function eventLd(e: EventPublic, base: string, host: string) {
-  const offers = [
-    ["Thành viên CLB", e.fee_member],
-    ["Khách mời ngoài CLB", e.fee_guest],
-  ]
-    .filter(([, v]) => typeof v === "number")
-    .map(([name, price]) => ({
-      "@type": "Offer",
-      name,
-      price: String(price),
-      priceCurrency: "VND",
-      availability: e.tickets?.sold_out ? "https://schema.org/SoldOut" : e.is_open ? "https://schema.org/InStock" : "https://schema.org/Discontinued",
-      url: `${base}/su-kien/${e.slug}`,
-      ...(e.deadline ? { validThrough: `${e.deadline}T23:59:59+07:00` } : {}),
-    }));
+  const offers = e.ticket_types.map(({ name, price }) => ({
+    "@type": "Offer",
+    name,
+    price: String(price),
+    priceCurrency: "VND",
+    availability: e.tickets?.sold_out ? "https://schema.org/SoldOut" : e.is_open ? "https://schema.org/InStock" : "https://schema.org/Discontinued",
+    url: `${base}/su-kien/${e.slug}`,
+    ...(e.deadline ? { validThrough: `${e.deadline}T23:59:59+07:00` } : {}),
+  }));
   return {
     "@context": "https://schema.org",
     "@type": "BusinessEvent",
@@ -95,8 +90,7 @@ export default async function EventDetailPage({ params }: Props) {
       ["i-map", "Địa điểm", [e.venue, e.address].filter(Boolean).join(" – ")],
       ["i-users", "Chủ trì", e.host],
       ["i-factory", "Chủ nhà", e.partner],
-      ["i-ticket", "Phí thành viên CLB", e.fee_member > 0 ? `${fmtVnd(e.fee_member)}/người` : "Miễn phí"],
-      ["i-ticket", "Phí khách mời ngoài CLB", e.fee_guest > 0 ? `${fmtVnd(e.fee_guest)}/người` : "Miễn phí"],
+      ...e.ticket_types.map((t) => ["i-ticket", t.name, t.price > 0 ? `${fmtPrice(t.price)}/người` : "Miễn phí"]),
       ["i-clipboard", "Hạn đăng ký", e.deadline ? `${fmtDay(e.deadline)}${left !== null && left >= 0 && e.is_open ? ` (còn ${left} ngày)` : ""}` : ""],
       ["i-phone", "Đầu mối liên hệ", [e.contact_name, e.contact_phone].filter(Boolean).join(" – ")],
     ] as [string, string, string][]
@@ -123,8 +117,17 @@ export default async function EventDetailPage({ params }: Props) {
           <p className="cr-salary">
             <svg className="icon"><use href="#i-ticket" /></svg>
             <span>
-              Phí tham dự: <b>{e.fee_member > 0 ? fmtVnd(e.fee_member) : "Miễn phí"}</b> (thành viên CLB) ·{" "}
-              <b>{e.fee_guest > 0 ? fmtVnd(e.fee_guest) : "Miễn phí"}</b> (khách mời ngoài CLB)
+              {/* nhiều hạng vé → chỉ nêu khoảng giá; danh sách đủ ở "Thông tin chung" và form đăng ký */}
+              {e.ticket_types.length > 3 ? (
+                <>Phí tham dự: <b>{priceRange(e.ticket_types)}</b> ({e.ticket_types.length} hạng vé)</>
+              ) : (
+                <>
+                  Phí tham dự:{" "}
+                  {e.ticket_types.map((t, i) => (
+                    <Fragment key={t.id}>{i ? " · " : ""}<b>{fmtPrice(t.price)}</b> ({t.name})</Fragment>
+                  ))}
+                </>
+              )}
               {e.fee_note ? <><br />{e.fee_note}</> : null}
             </span>
           </p>
@@ -173,8 +176,8 @@ export default async function EventDetailPage({ params }: Props) {
             <div className="cr-info">
               <h3>Thông tin chung</h3>
               <dl>
-                {info.map(([ic, label, value]) => (
-                  <div key={label}>
+                {info.map(([ic, label, value], i) => (
+                  <div key={i}>
                     <dt><svg className="icon"><use href={`#${ic}`} /></svg>{label}</dt>
                     <dd>{value}</dd>
                   </div>

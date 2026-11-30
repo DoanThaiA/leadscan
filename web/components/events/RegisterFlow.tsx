@@ -3,17 +3,11 @@
 import QRCode from "qrcode";
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  ATTENDEE_TYPES,
-  type EventPublic,
-  type RegistrationState,
-  fmtSize,
-  fmtVnd,
-} from "@/lib/events";
+import { type EventPublic, type RegistrationState, fmtPrice, fmtSize, fmtVnd } from "@/lib/events";
 
 type Errors = Record<string, string>;
 
-const FIELDS = ["full_name", "phone", "email", "company", "position", "attendee_type", "needs", "profile_file", "agree"];
+const FIELDS = ["full_name", "phone", "email", "company", "position", "ticket_id", "needs", "profile_file", "agree"];
 const NEEDS_MAX = 5000;
 const PDF_EXT = /\.pdf$/i;
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
@@ -123,7 +117,8 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
   const [banner, setBanner] = useState("");
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [kind, setKind] = useState("member");
+  // Chỉ có 1 hạng vé thì tích sẵn; nhiều hạng thì để khách tự tích, tránh chọn nhầm mức giá
+  const [ticketId, setTicketId] = useState(() => (e.ticket_types.length === 1 ? e.ticket_types[0].id : ""));
   const [needsLen, setNeedsLen] = useState(0);
   const maxMb = e.profile_max_mb || 20;
 
@@ -134,7 +129,9 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
   function showErrors(er: Errors) {
     setErrors(er);
     const first = FIELDS.find((n) => er[n]);
-    const el = first ? (formRef.current?.elements.namedItem(first === "profile_file" ? "needs" : first) as HTMLElement | null) : null;
+    const found = first ? formRef.current?.elements.namedItem(first === "profile_file" ? "needs" : first) : null;
+    // nhóm ô tích (nhiều input cùng tên) trả về RadioNodeList → cuộn tới ô đầu tiên
+    const el = (found instanceof RadioNodeList ? found[0] : found) as HTMLElement | null | undefined;
     if (el) {
       el.scrollIntoView({ block: "center", behavior: "smooth" });
       setTimeout(() => el.focus({ preventScroll: true }), 250);
@@ -174,6 +171,7 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
     if (!/^(0|\+84)\d{9,10}$/.test(val("phone").replace(/[\s.\-()]/g, ""))) er.phone = "Số điện thoại chưa đúng định dạng.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email"))) er.email = "Email chưa đúng định dạng.";
     if (val("needs").length < 10) er.needs = "Vui lòng mô tả nhu cầu xúc tiến hợp tác (ít nhất 10 ký tự).";
+    if (!val("ticket_id")) er.ticket_id = "Vui lòng chọn hạng vé.";
     if (fd.get("agree") === null) er.agree = "Bạn cần đồng ý để ban tổ chức xử lý thông tin đăng ký.";
     if (showErrors(er)) return;
 
@@ -185,7 +183,7 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
         email: val("email"),
         company: val("company"),
         position: val("position"),
-        attendee_type: val("attendee_type") || "member",
+        ticket_id: val("ticket_id"),
         needs: val("needs"),
         profile_file: file ? { name: file.name, data: await readAsDataUrl(file) } : null,
         website_url: val("website_url"),
@@ -216,7 +214,9 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
 
   const err = (n: string) => (errors[n] ? <span className="err show" id={`${n}-err`}>{errors[n]}</span> : null);
   const aria = (n: string) => ({ "aria-invalid": Boolean(errors[n]), "aria-describedby": errors[n] ? `${n}-err` : undefined });
-  const fee = kind === "guest" ? e.fee_guest : e.fee_member;
+  const picked = e.ticket_types.find((t) => t.id === ticketId);
+  const fee = picked?.price ?? 0;
+  const allFree = e.ticket_types.every((t) => t.price === 0);
 
   return (
     <form ref={formRef} onSubmit={onSubmit} onInput={clearError} noValidate>
@@ -251,20 +251,21 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
           {err("position")}
         </div>
 
-        <div className="fld full">
-          <span className="lbl">Hình thức tham dự <span className="req">*</span></span>
+        <div className="fld full" role="radiogroup" aria-labelledby="ev-ticket-lbl" {...aria("ticket_id")}>
+          <span className="lbl" id="ev-ticket-lbl">Hạng vé <span className="req">*</span></span>
           <div className="ev-radios">
-            {Object.entries(ATTENDEE_TYPES).map(([k, label]) => (
-              <label key={k} className={kind === k ? "ev-radio on" : "ev-radio"}>
-                <input type="radio" name="attendee_type" value={k} checked={kind === k} onChange={() => setKind(k)} />
+            {e.ticket_types.map((t) => (
+              <label key={t.id} className={ticketId === t.id ? "ev-radio on" : "ev-radio"}>
+                <input type="radio" name="ticket_id" value={t.id} checked={ticketId === t.id} onChange={() => setTicketId(t.id)} />
                 <span>
-                  <b>{label}</b>
-                  <small>{fmtVnd(k === "guest" ? e.fee_guest : e.fee_member)}/người</small>
+                  <b>{t.name}</b>
+                  <small>{t.price > 0 ? `${fmtPrice(t.price)}/người` : "Miễn phí"}</small>
+                  {t.note ? <em>{t.note}</em> : null}
                 </span>
               </label>
             ))}
           </div>
-          {err("attendee_type")}
+          {err("ticket_id")}
         </div>
 
         <div className="fld full">
@@ -318,7 +319,15 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
           <span className="spin" aria-hidden="true" />
           {busy ? "Đang gửi…" : fee > 0 ? `Đăng ký và lấy mã QR · ${fmtVnd(fee)}` : "Gửi đăng ký"}
         </button>
-        <small>{fee > 0 ? "Bước tiếp theo: quét mã QR để chuyển phí tham dự." : "Sự kiện này không thu phí tham dự."}</small>
+        <small>
+          {allFree
+            ? "Sự kiện này không thu phí tham dự."
+            : !picked
+              ? "Chọn hạng vé để xem phí tham dự."
+              : fee > 0
+                ? "Bước tiếp theo: quét mã QR để chuyển phí tham dự."
+                : "Hạng vé này miễn phí, không cần chuyển khoản."}
+        </small>
       </div>
     </form>
   );
@@ -446,7 +455,7 @@ function PayPanel({
         <div>
           <h3 className="cr-form-title">{waiting ? "Ban tổ chức đang đối soát" : "Chuyển khoản phí tham dự"}</h3>
           <p className="cr-form-sub">
-            Mã đăng ký của bạn: <b className="ev-code">{reg.code}</b> · {ATTENDEE_TYPES[reg.attendee_type] ?? reg.attendee_type} ·{" "}
+            Mã đăng ký của bạn: <b className="ev-code">{reg.code}</b> · {reg.ticket_name} ·{" "}
             <b>{fmtVnd(reg.amount)}</b>
           </p>
         </div>

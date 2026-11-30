@@ -21,6 +21,13 @@ PDF = b"%PDF-1.4\n% profile\n%%EOF"
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 
 
+def tickets(member: int, guest: int) -> list[dict]:
+    return [
+        {"id": "member", "name": "Thành viên CLB", "price": member},
+        {"id": "guest", "name": "Khách mời ngoài CLB", "price": guest},
+    ]
+
+
 def event(**over) -> dict:
     d = {
         "title": "Business Matching CLB CEO1989 × Coolmate",
@@ -37,8 +44,7 @@ def event(**over) -> dict:
         "intro": "## Tinh thần\n- Chia sẻ thật",
         "agenda": "- 14:30 đón khách",
         "matching": "## Coolmate cần\n- Xưởng may",
-        "fee_member": 500000,
-        "fee_guest": 600000,
+        "ticket_types": tickets(500000, 600000),
         "bank_bin": "970418",
         "bank_name": "BIDV",
         "account_no": "12010001234567",
@@ -57,7 +63,7 @@ def registration(**over) -> dict:
         "email": "Binh@Gmail.com",
         "company": "Công ty TNHH Minh An",
         "position": "Giám đốc",
-        "attendee_type": "member",
+        "ticket_id": "member",
         "needs": "Cung cấp vải dệt kim cho Coolmate, muốn mua đồng phục.",
         "website_url": "",
         "elapsed_ms": 8000,
@@ -106,7 +112,7 @@ def test_admin_tao_su_kien_va_trang_cong_khai(admin, client):
     pub = client.get(f"/api/events/{e['slug']}")
     assert pub.status_code == 200
     d = pub.json()
-    assert d["is_open"] is True and d["fee_guest"] == 600000 and d["payment_ready"] is True
+    assert d["is_open"] is True and d["ticket_types"][1]["price"] == 600000 and d["payment_ready"] is True
     assert "bank_bin" not in d and "notify_email" not in d  # không lộ cấu hình thu tiền
 
     lst = client.get("/api/events").json()["items"]
@@ -126,6 +132,72 @@ def test_het_han_dang_ky_thi_khong_nhan_dang_ky(admin, client):
     assert r.status_code == 410
 
 
+# ------------------------------------------------------------------ hạng vé tự tạo
+
+
+def test_admin_tu_tao_hang_ve_va_khach_dang_ky_theo_gia_do(admin, client):
+    e = make_event(
+        admin,
+        ticket_types=[
+            {"name": "  Vé người  CLB ", "price": 500000},
+            {"name": "Vé người ngoài", "price": 700000},
+            {"name": "Vé buổi chiều", "price": 300000, "note": "14:00 – 17:00"},
+        ],
+    )
+    types = client.get(f"/api/events/{e['slug']}").json()["ticket_types"]
+    assert [(t["name"], t["price"]) for t in types] == [("Vé người CLB", 500000), ("Vé người ngoài", 700000), ("Vé buổi chiều", 300000)]
+    assert len({t["id"] for t in types}) == 3 and types[2]["note"] == "14:00 – 17:00"
+
+    afternoon = types[2]["id"]
+    # trình duyệt gửi kèm số tiền cũng bị bỏ qua: phí lấy theo hạng vé trên máy chủ
+    d = client.post(f"/api/events/{e['slug']}/register", json=registration(ticket_id=afternoon, amount=1)).json()
+    assert d["amount"] == 300000 and d["ticket_name"] == "Vé buổi chiều" and "300000" in d["payment"]["qr_payload"]
+    assert admin.get(REGS, params={"q": "buổi chiều"}).json()["items"][0]["ticket_id"] == afternoon
+
+
+def test_sua_hoac_xoa_hang_ve_khong_doi_dang_ky_da_nhan(admin, client):
+    e = make_event(admin)
+    d = _register(client, e["slug"])
+    new_types = [{"id": "guest", "name": "Vé người ngoài", "price": 900000}, {"name": "Vé buổi chiều", "price": 0}]
+    r = admin.put(f"{EVENTS}/{e['id']}", json=event(ticket_types=new_types))
+    assert r.status_code == 200, r.text
+    assert r.json()["ticket_types"][0]["id"] == "guest"  # đổi tên / giá vẫn giữ id
+
+    state = client.get(f"/api/events/registrations/{d['code']}").json()
+    assert state["ticket_name"] == "Thành viên CLB" and state["amount"] == 500000
+
+    # hạng đã xoá thì không đăng ký được nữa
+    gone = client.post(f"/api/events/{e['slug']}/register", json=registration(email="m@x.vn"))
+    assert gone.status_code == 422 and "ticket_id" in gone.json()["fields"]
+
+
+@pytest.mark.parametrize("ticket_id", ["", "khong-co"])
+def test_phai_chon_hang_ve_co_that(admin, client, ticket_id):
+    e = make_event(admin)
+    r = client.post(f"/api/events/{e['slug']}/register", json=registration(ticket_id=ticket_id))
+    assert r.status_code == 422 and "ticket_id" in r.json()["fields"]
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("ticket_types", []),
+        ("ticket_types", [{"name": "Vé A", "price": 1}, {"name": "vé a", "price": 2}]),
+        ("ticket_types.0.name", [{"name": "  ", "price": 1}]),
+        ("ticket_types.0.price", [{"name": "Vé", "price": -1}]),
+    ],
+)
+def test_hang_ve_khong_hop_le_bi_tu_choi(admin, field, value):
+    r = admin.post(EVENTS, json=event(ticket_types=value))
+    assert r.status_code == 422 and field in r.json()["fields"], r.text
+
+
+def test_thieu_hang_ve_thi_khong_luu(admin):
+    body = event()
+    del body["ticket_types"]  # trang quản trị bản cũ còn mở không được lỡ tay xoá hạng vé
+    assert admin.post(EVENTS, json=body).status_code == 422
+
+
 # ------------------------------------------------------------------ đăng ký + QR
 
 
@@ -140,7 +212,7 @@ def test_dang_ky_tra_ve_ma_va_qr_vietqr(admin, client):
     assert qr.startswith("000201") and "12010001234567" in qr and "500000" in qr and d["code"] in qr
 
     # khách mời ngoài CLB đóng mức phí khác
-    g = client.post(f"/api/events/{e['slug']}/register", json=registration(attendee_type="guest", email="k@x.vn")).json()
+    g = client.post(f"/api/events/{e['slug']}/register", json=registration(ticket_id="guest", email="k@x.vn")).json()
     assert g["amount"] == 600000
 
 
@@ -153,7 +225,7 @@ def test_dang_ky_thieu_nhu_cau_bao_loi_tung_o(admin, client):
 
 
 def test_mien_phi_thi_xac_nhan_luon(admin, client):
-    e = make_event(admin, fee_member=0, fee_guest=0)
+    e = make_event(admin, ticket_types=tickets(0, 0))
     d = client.post(f"/api/events/{e['slug']}/register", json=registration()).json()
     assert d["status"] == "paid" and d["payment"]["qr_payload"] == ""
 
@@ -311,7 +383,7 @@ def test_danh_sach_su_kien_cua_admin_dem_dang_ky(admin, client):
     e = make_event(admin)
     _register(client, e["slug"])
     row = admin.get(EVENTS).json()["items"][0]
-    assert row["registrations"] == 1 and row["paid"] == 0 and row["fee_member"] == 500000
+    assert row["registrations"] == 1 and row["paid"] == 0 and row["ticket_types"][0]["price"] == 500000
 
 
 def test_khach_khong_vao_duoc_api_quan_tri(client):
@@ -528,7 +600,7 @@ def test_ocr_tu_xac_nhan_bao_ca_hai_ben(admin, client, r2, ocr_key, mail):
 @respx.mock
 def test_mien_phi_khong_gui_them_email_xac_nhan(admin, client, mail):
     route = respx.post(RESEND).respond(200, json={"id": "e1"})
-    e = make_event(admin, fee_member=0)
+    e = make_event(admin, ticket_types=tickets(0, 600000))
     _register(client, e["slug"])
     r = _reg()
     assert r.status == "paid" and r.confirm_sent_at and len(_guest(route)) == 1

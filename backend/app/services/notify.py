@@ -561,7 +561,7 @@ def _profile_line(cfg: Settings, r) -> str:
 
 
 def _reg_lines(cfg: Settings, r) -> list[str]:
-    from app.models_events import ATTENDEE_TYPES, EVENT_REG_STATUSES
+    from app.models_events import EVENT_REG_STATUSES
 
     from app import sites
 
@@ -574,7 +574,7 @@ def _reg_lines(cfg: Settings, r) -> list[str]:
         f"Số điện thoại     : {r.phone}",
         f"Email             : {r.email}",
         f"Doanh nghiệp      : {r.company or '—'}{f' — {r.position}' if r.position else ''}",
-        f"Hình thức tham dự : {ATTENDEE_TYPES.get(r.attendee_type, r.attendee_type)}",
+        f"Hạng vé           : {r.ticket_name or '—'}",
         f"Phí tham dự       : {_vnd(r.amount)}",
         f"Trạng thái        : {EVENT_REG_STATUSES.get(r.status, r.status)}",
         f"Profile đính kèm  : {_profile_line(cfg, r)}",
@@ -633,7 +633,6 @@ def send_event_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
 
     Đã thanh toán (hoặc miễn phí) → kèm mã QR check-in để lễ tân quét khi khách đến sự kiện."""
     from app import sites
-    from app.models_events import ATTENDEE_TYPES
     from app.services import events as ev, mail_layout as ml
 
     paid = r.status == "paid"
@@ -643,7 +642,7 @@ def send_event_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
         f"Ban tổ chức đã nhận đăng ký tham dự sự kiện “{r.event_title}”.",
         "",
         f"  • Mã đăng ký      : {r.code}",
-        f"  • Hình thức tham dự: {ATTENDEE_TYPES.get(r.attendee_type, r.attendee_type)}",
+        f"  • Hạng vé         : {r.ticket_name or '—'}",
         f"  • Phí tham dự     : {_vnd(r.amount)}",
         "",
     ]

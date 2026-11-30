@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg } from "@/lib/admin/api";
 import { fmtDateTime } from "@/lib/admin/format";
-import { ATTENDEE_TYPES, REG_STATUS, REG_STATUS_CLASS, fmtVnd, type EventRegistration } from "@/lib/events";
+import { REG_STATUS, REG_STATUS_CLASS, fmtVnd, type EventRegistration } from "@/lib/events";
 
 /**
  * Check-in tại sự kiện. Khách đưa mã QR trong email xác nhận; lễ tân quét bằng camera điện thoại
@@ -127,7 +127,7 @@ export default function CheckInPage() {
           <dl className="adm-dl">
             <div><dt>Sự kiện</dt><dd>{r.event_title}</dd></div>
             <div><dt>Mã đăng ký</dt><dd className="mono">{r.code}</dd></div>
-            <div><dt>Hình thức</dt><dd>{ATTENDEE_TYPES[r.attendee_type] ?? r.attendee_type} · {fmtVnd(r.amount)}</dd></div>
+            <div><dt>Hạng vé</dt><dd>{r.ticket_name || "—"} · {fmtVnd(r.amount)}</dd></div>
             <div><dt>Trạng thái</dt><dd><span className={`adm-badge ${REG_STATUS_CLASS[r.status] ?? ""}`}>{REG_STATUS[r.status] ?? r.status}</span></dd></div>
             <div><dt>Điện thoại</dt><dd><a href={`tel:${r.phone}`}>{r.phone}</a></dd></div>
           </dl>

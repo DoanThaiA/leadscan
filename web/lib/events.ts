@@ -3,8 +3,6 @@
 export const EVENT_STATUS: Record<string, string> = { draft: "Bản nháp", published: "Đang mở", closed: "Đã đóng" };
 export const EVENT_STATUS_CLASS: Record<string, string> = { draft: "s-suspended", published: "s-active", closed: "s-rejected" };
 
-export const ATTENDEE_TYPES: Record<string, string> = { member: "Thành viên CLB", guest: "Khách mời ngoài CLB" };
-
 export const REG_STATUS: Record<string, string> = {
   new: "Chờ thanh toán",
   review: "Chờ đối soát",
@@ -46,6 +44,16 @@ export interface TicketStats {
   sold_out: boolean;
 }
 
+/** Hạng vé do ban tổ chức tự tạo; price tính bằng VND, 0 = miễn phí */
+export interface TicketType {
+  id: string;
+  name: string;
+  price: number;
+  note: string;
+}
+
+export const MAX_TICKET_TYPES = 20;
+
 export interface EventCard {
   slug: string;
   title: string;
@@ -58,8 +66,7 @@ export interface EventCard {
   address: string;
   deadline: string | null; // YYYY-MM-DD
   cover_image: string;
-  fee_member: number;
-  fee_guest: number;
+  ticket_types: TicketType[];
   published_at: string | null;
   tickets?: TicketStats;
 }
@@ -105,8 +112,7 @@ export interface EventAdminListItem {
   venue: string;
   starts_at: string | null;
   deadline: string | null;
-  fee_member: number;
-  fee_guest: number;
+  ticket_types: TicketType[];
   registrations: number;
   paid: number;
   tickets?: TicketStats & { web: number; offline: number };
@@ -129,7 +135,8 @@ export interface RegistrationState {
   code: string;
   status: string;
   amount: number;
-  attendee_type: string;
+  ticket_id: string;
+  ticket_name: string;
   full_name: string;
   email: string;
   has_profile: boolean;
@@ -153,7 +160,8 @@ export interface EventRegistration {
   email: string;
   company: string;
   position: string;
-  attendee_type: string;
+  ticket_id: string;
+  ticket_name: string;
   needs: string;
   amount: number;
   profile_filename: string;
@@ -213,6 +221,17 @@ export function eventPublicUrl(meta: EventsMeta | null, site: string, slug: stri
 }
 
 export const fmtVnd = (n: number) => `${(n || 0).toLocaleString("vi-VN")}đ`;
+
+export const fmtPrice = (n: number) => (n > 0 ? fmtVnd(n) : "Miễn phí");
+
+/** Khoảng giá của các hạng vé: "Miễn phí" · "500.000đ" · "300.000đ – 600.000đ" · "Miễn phí – 600.000đ" */
+export function priceRange(types: TicketType[] | undefined): string {
+  const prices = (types ?? []).map((t) => t.price);
+  if (!prices.length) return "Miễn phí";
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  return min === max ? fmtPrice(min) : `${fmtPrice(min)} – ${fmtPrice(max)}`;
+}
 
 /** "2026-12-31" → "31/12/2026" */
 export function fmtDay(d: string | null | undefined): string {

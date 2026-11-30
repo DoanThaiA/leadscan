@@ -185,7 +185,12 @@ def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg
         if rate_limited(db, rl_key, cfg.event_rate_limit_per_hour, timedelta(hours=1)):
             return _fail(429, "Bạn đã gửi quá nhiều đăng ký. Vui lòng thử lại sau ít phút.")
 
-        amount = ev.fee_for(e, form.attendee_type)
+        ticket = ev.find_ticket(e, form.ticket_id)
+        if not ticket:
+            msg = "Hạng vé này không còn, vui lòng tải lại trang và chọn lại." if form.ticket_id else "Vui lòng chọn hạng vé."
+            return _fail(422, msg, {"ticket_id": msg})
+
+        amount = int(ticket["price"])  # giá lấy từ máy chủ, không nhận số tiền do trình duyệt gửi lên
         r = EventRegistration(
             event_id=e.id,
             event_title=e.title,
@@ -197,7 +202,8 @@ def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg
             email=form.email,
             company=form.company,
             position=form.position,
-            attendee_type=form.attendee_type,
+            ticket_id=ticket["id"],
+            ticket_name=ticket["name"],
             needs=form.needs,
             amount=amount,
             ocr_status="none",

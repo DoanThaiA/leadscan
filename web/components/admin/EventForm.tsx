@@ -7,13 +7,14 @@ import { errFields, errMsg } from "@/lib/admin/api";
 import { EVENT_SECTIONS, EVENT_STATUS, type EventAdmin, type EventSectionKey, type EventsMeta } from "@/lib/events";
 
 import { CoverImageField } from "./CoverImageField";
+import { TicketTypesField, ticketBody, ticketRows } from "./TicketTypesField";
 import { Field, Icon } from "./ui";
 
 type Values = Record<string, string>;
 
 const TEXT_KEYS = [
   "site", "title", "slug", "status", "subtitle", "summary", "host", "partner", "starts_at", "ends_at", "venue", "address",
-  "deadline", "ticket_total", "tickets_sold", "cover_image", "banner_image", "fee_member", "fee_guest", "fee_note",
+  "deadline", "ticket_total", "tickets_sold", "cover_image", "banner_image", "fee_note",
   "bank_bin", "bank_name", "account_no", "account_name", "contact_name", "contact_phone", "notify_email",
   ...EVENT_SECTIONS.map(([k]) => k),
 ] as const;
@@ -39,8 +40,6 @@ function initialValues(e?: EventAdmin): Values {
   v.ends_at = toLocalInput(e?.ends_at);
   v.status ||= "draft";
   v.site ||= "leadscan";
-  v.fee_member ||= "0";
-  v.fee_guest ||= "0";
   v.tickets_sold ||= "0";
   return v;
 }
@@ -59,6 +58,7 @@ export function EventForm({
   submitLabel: string;
 }) {
   const [v, setV] = useState<Values>(() => initialValues(initial));
+  const [tickets, setTickets] = useState(() => ticketRows(initial?.ticket_types));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,8 +79,7 @@ export function EventForm({
       deadline: v.deadline || null,
       ticket_total: digits(v.ticket_total) ? Number(digits(v.ticket_total)) : null,
       tickets_sold: Number(digits(v.tickets_sold) || 0),
-      fee_member: Number(digits(v.fee_member) || 0),
-      fee_guest: Number(digits(v.fee_guest) || 0),
+      ticket_types: ticketBody(tickets),
     };
     setBusy(true);
     setErrors({});
@@ -147,7 +146,7 @@ export function EventForm({
           <section className="adm-card">
             <div className="hd">
               <div>
-                <h2>Vé tham dự</h2>
+                <h2>Số lượng vé</h2>
                 <p className="muted" style={{ fontSize: 12.5 }}>Trang sự kiện hiện Tổng người tham dự · Đã đăng ký · Còn lại. Hết chỗ thì tự đóng form.</p>
               </div>
             </div>
@@ -162,10 +161,22 @@ export function EventForm({
           </section>
 
           <section className="adm-card">
-            <div className="hd"><div><h2>Phí tham dự</h2><p className="muted" style={{ fontSize: 12.5 }}>Để 0 = miễn phí, hệ thống bỏ qua bước thanh toán</p></div></div>
+            <div className="hd">
+              <div>
+                <h2>Hạng vé &amp; phí tham dự</h2>
+                <p className="muted" style={{ fontSize: 12.5 }}>Mỗi hạng là 1 ô để khách tích chọn trên form đăng ký, theo đúng thứ tự dưới đây. Giá 0 = miễn phí, bỏ qua bước thanh toán. Sửa hay xoá hạng vé không đổi đăng ký đã nhận.</p>
+              </div>
+            </div>
             <div className="bd adm-form">
-              {input("fee_member", "Phí thành viên CLB (đ)", { placeholder: "500000" })}
-              {input("fee_guest", "Phí khách mời ngoài CLB (đ)", { placeholder: "600000" })}
+              <TicketTypesField
+                rows={tickets}
+                errors={errors}
+                onChange={(rows) => {
+                  setTickets(rows);
+                  // lỗi gắn theo số dòng → thêm / xoá / đổi chỗ là xoá hết lỗi của hạng vé
+                  setErrors((er) => Object.fromEntries(Object.entries(er).filter(([k]) => !k.startsWith("ticket_types"))));
+                }}
+              />
               {input("fee_note", "Ghi chú về phí", { full: true, max: 300, placeholder: "VD: Đóng phí trước ngày 01/12 để ban tổ chức chốt danh sách." })}
             </div>
           </section>

@@ -23,7 +23,7 @@ from app.auth import current_user, require_admin
 from app.config import get_settings
 from app.db import get_db, utcnow
 from app.models import AdminUser
-from app.models_events import ATTENDEE_TYPES, EVENT_REG_STATUSES, EVENT_STATUSES, OCR_STATUSES, Event, EventRegistration
+from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, OCR_STATUSES, Event, EventRegistration
 from app.schemas_events import EventIn, EventOut, RegistrationAdminIn, RegistrationOut
 from app.schemas_jobs import CoverInitIn
 from app.schemas_jobs import slugify
@@ -128,7 +128,6 @@ def meta(request: Request, user: AdminUser = Depends(current_user)):
         "sites": sites.info(cfg),
         "statuses": EVENT_STATUSES,
         "registration_statuses": EVENT_REG_STATUSES,
-        "attendee_types": ATTENDEE_TYPES,
         "ocr_statuses": OCR_STATUSES,
         "event_email": event_inbox(cfg),
         "mail_ready": bool(mail_provider(cfg)),
@@ -194,8 +193,7 @@ def list_events(
                 "venue": e.venue,
                 "starts_at": e.starts_at.isoformat() if e.starts_at else None,
                 "deadline": e.deadline.isoformat() if e.deadline else None,
-                "fee_member": e.fee_member,
-                "fee_guest": e.fee_guest,
+                "ticket_types": e.ticket_types,
                 "registrations": total,
                 "paid": int(paid or 0),
                 "tickets": ev.ticket_stats(e, web.get(e.id, 0)),
@@ -276,6 +274,7 @@ def list_registrations(
                 EventRegistration.phone.ilike(like),
                 EventRegistration.company.ilike(like),
                 EventRegistration.code.ilike(like),
+                EventRegistration.ticket_name.ilike(like),
                 EventRegistration.event_title.ilike(like),
             )
         )

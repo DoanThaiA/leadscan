@@ -152,6 +152,16 @@ select.adm-input { padding-right: 28px; }
 .adm-checks input { accent-color: var(--brand); }
 .adm-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
+/* Soạn hạng vé sự kiện */
+.tk-list { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 10px; }
+.tk-row { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 12px; display: grid; gap: 8px; min-width: 0; }
+.tk-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: var(--ink); font-size: 13px; }
+.tk-bar > span { display: flex; gap: 2px; }
+.tk-cells { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.tk-cells .tk-note { grid-column: 1 / -1; }
+.tk-hint { font-size: 12.5px; color: var(--muted); }
+@media (max-width: 640px) { .tk-cells { grid-template-columns: 1fr; } }
+
 .adm-alert { padding: 10px 12px; border-radius: 6px; background: var(--danger-50); color: var(--danger); border: 1px solid #f3c1c1; }
 .adm-alert.ok { background: #e8f5ec; color: var(--ok); border-color: #bfe3cb; }
 .adm-alert.warn { background: #fff7e6; color: #8a5a00; border-color: #f3dca8; }

@@ -1,4 +1,4 @@
-"""Quy tắc dùng chung của sự kiện: còn nhận đăng ký không, phí theo loại khách, tài khoản thu + mã VietQR."""
+"""Quy tắc dùng chung của sự kiện: còn nhận đăng ký không, hạng vé, tài khoản thu + mã VietQR."""
 
 from __future__ import annotations
 
@@ -60,8 +60,9 @@ def public_tickets(t: dict) -> dict:
     return {k: t[k] for k in ("total", "registered", "remaining", "sold_out")}
 
 
-def fee_for(e: Event, attendee_type: str) -> int:
-    return int(e.fee_guest if attendee_type == "guest" else e.fee_member)
+def find_ticket(e: Event, ticket_id: str) -> dict | None:
+    """Hạng vé của sự kiện theo id; None nếu không có (chưa chọn, hoặc ban tổ chức đã xoá)."""
+    return next((t for t in e.ticket_types or [] if t["id"] == ticket_id), None)
 
 
 def bank_of(e: Event, cfg: Settings | None = None) -> dict:
@@ -139,7 +140,8 @@ def public_state(e: Event, r: EventRegistration, cfg: Settings | None = None) ->
         "code": r.code,
         "status": r.status,
         "amount": r.amount,
-        "attendee_type": r.attendee_type,
+        "ticket_id": r.ticket_id,
+        "ticket_name": r.ticket_name,
         "full_name": r.full_name,
         "email": mask_email(r.email),
         "has_profile": bool(r.profile_key),

@@ -11,7 +11,6 @@ import { Dialog, Field, Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fmtDateTime, fmtNum, fromNow } from "@/lib/admin/format";
 import {
-  ATTENDEE_TYPES,
   eventPublicUrl,
   OCR_STATUS,
   REG_STATUS,
@@ -145,7 +144,7 @@ export default function EventRegistrationsPage() {
                       <div className="sub">{r.phone} · {r.email}{r.company ? ` · ${r.company}` : ""}</div>
                     </td>
                     {all_sites ? <td><SiteBadge site={r.site} /></td> : null}
-                    <td>{r.event_title}<div className="sub">{ATTENDEE_TYPES[r.attendee_type] ?? r.attendee_type}</div></td>
+                    <td>{r.event_title}<div className="sub">{r.ticket_name}</div></td>
                     <td style={{ whiteSpace: "nowrap" }}><span className="mono">{r.code}</span><div className="sub">{fmtVnd(r.amount)}</div></td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <div className="job-cv">
@@ -266,7 +265,7 @@ function RegistrationDialog({
       <dl className="adm-dl">
         {meta?.scope === null ? <div><dt>Trang</dt><dd><SiteBadge site={r.site} /></dd></div> : null}
         <div><dt>Sự kiện</dt><dd>{r.event_slug ? <a href={eventPublicUrl(meta, r.site, r.event_slug)} target="_blank" rel="noopener" style={{ color: "var(--brand-600)" }}>{r.event_title}</a> : r.event_title}</dd></div>
-        <div><dt>Hình thức tham dự</dt><dd>{ATTENDEE_TYPES[r.attendee_type] ?? r.attendee_type} · <b>{fmtVnd(r.amount)}</b></dd></div>
+        <div><dt>Hạng vé</dt><dd>{r.ticket_name || "—"} · <b>{fmtVnd(r.amount)}</b></dd></div>
         <div><dt>Điện thoại</dt><dd><a href={`tel:${r.phone}`}>{r.phone}</a></dd></div>
         <div><dt>Email</dt><dd><a href={`mailto:${r.email}`} style={{ color: "var(--brand-600)" }}>{r.email}</a></dd></div>
         {r.company ? <div><dt>Doanh nghiệp</dt><dd>{r.company}{r.position ? ` — ${r.position}` : ""}</dd></div> : null}

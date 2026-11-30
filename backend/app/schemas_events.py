@@ -8,7 +8,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.models_events import ATTENDEE_TYPES, EVENT_REG_STATUSES, EVENT_STATUSES
+from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES
 from app.schemas import Email, Line, Out, Phone, UtcDatetime
 from app.schemas_jobs import clean_cover, slugify
 
@@ -19,6 +19,26 @@ CODE_PREFIX = "SK"
 
 def new_code(length: int = 6) -> str:
     return CODE_PREFIX + "".join(secrets.choice(CODE_ALPHABET) for _ in range(length))
+
+
+# ------------------------------------------------------------------ hạng vé
+
+TICKET_ID_RE = re.compile(r"[a-z0-9_-]{1,20}")
+MAX_TICKET_TYPES = 20
+
+
+class TicketType(BaseModel):
+    id: str = Field("", max_length=20)  # trống = hạng mới, máy chủ tự cấp
+    name: Line = Field(max_length=100)
+    price: int = Field(0, ge=0, le=1_000_000_000)
+    note: Line = Field("", max_length=200)  # vd "Chỉ dự phiên chiều, 14:00 – 17:00"
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        if not v:
+            raise ValueError("Vui lòng nhập tên hạng vé.")
+        return v
 
 
 # ------------------------------------------------------------------ sự kiện (admin)
@@ -48,8 +68,8 @@ class EventIn(BaseModel):
     content: str = Field("", max_length=20000)
     matching: str = Field("", max_length=20000)
     notes: str = Field("", max_length=20000)
-    fee_member: int = Field(0, ge=0, le=1_000_000_000)
-    fee_guest: int = Field(0, ge=0, le=1_000_000_000)
+    # Bắt buộc gửi (không có mặc định) → trang quản trị bản cũ còn mở không lỡ tay xoá hạng vé
+    ticket_types: list[TicketType]
     fee_note: Line = Field("", max_length=300)
     bank_bin: str = Field("", max_length=10)
     bank_name: Line = Field("", max_length=100)
@@ -58,6 +78,22 @@ class EventIn(BaseModel):
     contact_name: Line = Field("", max_length=120)
     contact_phone: Phone = Field("", max_length=20)
     notify_email: Email = Field("", max_length=200)
+
+    @field_validator("ticket_types")
+    @classmethod
+    def _tickets(cls, v: list[TicketType]) -> list[TicketType]:
+        if not v:
+            raise ValueError("Cần ít nhất 1 hạng vé (giá 0 = miễn phí).")
+        if len(v) > MAX_TICKET_TYPES:
+            raise ValueError(f"Tối đa {MAX_TICKET_TYPES} hạng vé.")
+        if len({t.name.casefold() for t in v}) != len(v):
+            raise ValueError("Tên các hạng vé không được trùng nhau.")
+        used: set[str] = set()
+        for t in v:
+            if not TICKET_ID_RE.fullmatch(t.id) or t.id in used:
+                t.id = "t" + secrets.token_hex(5)
+            used.add(t.id)
+        return v
 
     @field_validator("cover_image", "banner_image")
     @classmethod
@@ -122,8 +158,7 @@ class EventPublic(Out):
     content: str
     matching: str
     notes: str
-    fee_member: int
-    fee_guest: int
+    ticket_types: list[TicketType]
     fee_note: str
     contact_name: str
     contact_phone: str
@@ -143,8 +178,7 @@ class EventCard(Out):
     address: str
     deadline: date | None
     cover_image: str
-    fee_member: int
-    fee_guest: int
+    ticket_types: list[TicketType]
     published_at: UtcDatetime | None
 
 
@@ -216,7 +250,7 @@ class RegisterIn(BaseModel):
     email: Email
     company: Line = Field("", max_length=200)
     position: Line = Field("", max_length=120)
-    attendee_type: str = "member"
+    ticket_id: str = Field("", max_length=20)  # hạng vé khách tích chọn; kiểm tra theo sự kiện khi lưu
     needs: str = Field("", max_length=5000)
     profile_file: UploadFile | None = None
 
@@ -239,13 +273,6 @@ class RegisterIn(BaseModel):
     def _email_required(cls, v):
         if not str(v or "").strip():
             raise ValueError("Vui lòng nhập email.")
-        return v
-
-    @field_validator("attendee_type")
-    @classmethod
-    def _type(cls, v: str) -> str:
-        if v not in ATTENDEE_TYPES:
-            raise ValueError("Vui lòng chọn hình thức tham dự.")
         return v
 
     @field_validator("needs")
@@ -286,7 +313,8 @@ class RegistrationOut(Out):
     email: str
     company: str
     position: str
-    attendee_type: str
+    ticket_id: str
+    ticket_name: str
     needs: str
     amount: int
     profile_filename: str
