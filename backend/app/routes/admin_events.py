@@ -27,7 +27,7 @@ from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, OCR_STATUSES, 
 from app.schemas_events import EventIn, EventOut, RegistrationAdminIn, RegistrationOut
 from app.schemas_jobs import CoverInitIn
 from app.schemas_jobs import slugify
-from app.services import event_files, events as ev, job_covers, ocr
+from app.services import event_dashboard, event_files, events as ev, job_covers, ocr
 from app.services.notify import event_inbox, mail_provider
 from app.services.storage import StorageError
 from app.worker import deliver_event_registration, enqueue_event_paid
@@ -228,6 +228,12 @@ def update_event(eid: int, body: EventIn, request: Request, user: AdminUser = De
     return _event_out(db, e)
 
 
+@router.get("/events/{eid}/dashboard-groups")
+def dashboard_groups(eid: int, request: Request, user: AdminUser = Depends(require_perm("event_regs.view")), db: Session = Depends(get_db)):
+    """Nhóm trên dashboard công khai và cách xếp từng đăng ký — để ban tổ chức sửa tay nhóm của công ty."""
+    return event_dashboard.admin_groups(db, _get_event(db, eid, _scope(request, user)))
+
+
 @router.delete("/events/{eid}", status_code=204)
 def delete_event(eid: int, request: Request, user: AdminUser = Depends(require_perm("events.delete")), db: Session = Depends(get_db)):
     """Xoá sự kiện; các đăng ký đã nhận vẫn giữ (kèm tên sự kiện). Muốn ẩn mà giữ link thì chuyển "Đã đóng"."""
@@ -340,6 +346,8 @@ def check_in(rid: int, request: Request, user: AdminUser = Depends(require_perm(
 @router.patch("/event-registrations/{rid}")
 def update_registration(rid: int, body: RegistrationAdminIn, request: Request, user: AdminUser = Depends(require_perm("event_regs.edit")), db: Session = Depends(get_db)):
     r = _get_reg(db, rid, _scope(request, user))
+    if body.board_group is not None and not event_dashboard.set_group(db, r, body.board_group.strip()):
+        raise HTTPException(422, "Nhóm này không có trong sự kiện.")
     just_paid = False
     if body.status is not None and body.status != r.status:
         r.status = body.status

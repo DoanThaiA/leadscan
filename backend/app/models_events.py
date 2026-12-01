@@ -155,6 +155,9 @@ class EventRegistration(Base):
     checked_in_at: Mapped[datetime | None] = mapped_column(DateTime)  # lễ tân quét QR / bấm "Đã đến" lúc nào
     checked_in_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
 
+    # Nhóm trên dashboard công khai do ban tổ chức chọn tay; trống = tự xếp theo nhu cầu (services/event_dashboard.py)
+    board_group: Mapped[str] = mapped_column(String(40), default="", server_default="")
+
     note: Mapped[str] = mapped_column(Text, default="")  # ghi chú nội bộ của ban tổ chức
     ip: Mapped[str] = mapped_column(String(64), default="")
     user_agent: Mapped[str] = mapped_column(String(300), default="")

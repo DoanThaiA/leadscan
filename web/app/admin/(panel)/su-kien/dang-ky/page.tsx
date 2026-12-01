@@ -19,6 +19,7 @@ import {
   REG_STATUS_CLASS,
   fmtSize,
   fmtVnd,
+  type DashboardGroups,
   type EventAdminListItem,
   type EventRegistration,
   type EventsMeta,
@@ -51,6 +52,7 @@ export default function EventRegistrationsPage() {
   const [error, setError] = useState("");
   const [open, setOpen] = useState<EventRegistration | null>(null);
   const [ready, setReady] = useState(false);
+  const [groups, setGroups] = useState<DashboardGroups | null>(null); // nhóm trên dashboard, chỉ khi lọc theo 1 sự kiện
 
   // ?su_kien= lọc theo sự kiện, ?id= mở thẳng 1 đăng ký (link trong email báo ban tổ chức)
   useEffect(() => {
@@ -73,6 +75,12 @@ export default function EventRegistrationsPage() {
     if (!ready) return;
     api.get<Resp>("/event-registrations" + qs({ event_id: eventId, status, q, site, page, page_size: PAGE_SIZE })).then(setD, (e) => setError(errMsg(e)));
   }, [ready, eventId, status, q, site, page]);
+
+  const loadGroups = useCallback(() => {
+    if (!eventId) return setGroups(null);
+    api.get<DashboardGroups>(`/events/${eventId}/dashboard-groups`).then(setGroups, () => setGroups(null));
+  }, [eventId]);
+  useEffect(loadGroups, [loadGroups, d]);
 
   const all_sites = meta?.scope === null;
 
@@ -138,7 +146,7 @@ export default function EventRegistrationsPage() {
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table">
-              <thead><tr><th>Người đăng ký</th>{all_sites ? <th>Trang</th> : null}<th>Sự kiện</th><th>Mã · Phí</th><th>Tệp</th><th>Đối soát</th><th>Trạng thái</th><th>Nhận lúc</th></tr></thead>
+              <thead><tr><th>Người đăng ký</th>{all_sites ? <th>Trang</th> : null}<th>Sự kiện</th><th>Mã · Phí</th><th>Tệp</th><th>Đối soát</th>{groups ? <th>Nhóm dashboard</th> : null}<th>Trạng thái</th><th>Nhận lúc</th></tr></thead>
               <tbody>
                 {d.items.map((r) => (
                   <tr key={r.id} className="link" onClick={() => setOpen(r)}>
@@ -157,6 +165,7 @@ export default function EventRegistrationsPage() {
                       </div>
                     </td>
                     <td><OcrBadge r={r} /></td>
+                    {groups ? <td onClick={(e) => e.stopPropagation()}><GroupSelect r={r} data={groups} onSaved={loadGroups} onError={setError} /></td> : null}
                     <td>
                       <span className={`adm-badge ${REG_STATUS_CLASS[r.status] ?? ""}`}>{REG_STATUS[r.status] ?? r.status}</span>
                       {r.checked_in ? <div className="sub" title={r.checked_in_at ? fmtDateTime(r.checked_in_at) : undefined}>✓ Đã đến</div> : null}
@@ -183,6 +192,32 @@ export default function EventRegistrationsPage() {
 
       {open ? <RegistrationDialog key={open.id} r={open} meta={meta} canDelete={can("event_regs.delete")} onChange={changed} /> : null}
     </>
+  );
+}
+
+/** Nhóm của công ty trên dashboard công khai. Đổi nhóm áp dụng cho mọi đăng ký cùng công ty trong sự kiện. */
+function GroupSelect({ r, data, onSaved, onError }: { r: EventRegistration; data: DashboardGroups; onSaved: () => void; onError: (m: string) => void }) {
+  const { can } = useAdmin();
+  const [busy, setBusy] = useState(false);
+  const a = data.assigned[r.id];
+  if (!a) return <span className="muted">—</span>; // đơn đã huỷ không lên dashboard
+  const name = (k: string) => data.groups.find((g) => g.key === k)?.name ?? k;
+  async function save(key: string) {
+    setBusy(true);
+    try {
+      await api.patch(`/event-registrations/${r.id}`, { board_group: key });
+      onSaved();
+    } catch (e) {
+      onError(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <select className="adm-input" style={{ width: 190, fontSize: 13 }} value={a.manual} disabled={busy || !can("event_regs.edit")} onChange={(e) => save(e.target.value)} aria-label={`Nhóm dashboard của ${r.company || r.full_name}`}>
+      <option value="">Tự động: {name(a.auto)}</option>
+      {data.groups.map((g) => <option key={g.key} value={g.key}>{g.name}</option>)}
+    </select>
   );
 }
 

@@ -83,6 +83,7 @@ export default async function EventDetailPage({ params }: Props) {
   const sections = EVENT_SECTIONS.filter(([k]) => e[k]);
   const left = daysLeft(e.deadline);
   const when = parseLocal(e.starts_at);
+  const dashboard = <a href={`/su-kien/${e.slug}/dashboard`} className="btn btn-outline" target="_blank" rel="noopener">Dashboard</a>;
 
   const info: [string, string, string][] = (
     [
@@ -135,9 +136,17 @@ export default async function EventDetailPage({ params }: Props) {
             <div className="cr-cta">
               <a href="#dang-ky" className="btn btn-primary">Đăng ký tham dự <svg className="icon"><use href="#i-arrow" /></svg></a>
               <a href="#noi-dung" className="btn btn-outline">Xem chương trình</a>
+              {dashboard}
             </div>
           ) : (
+            <>
             <div className="cr-closed" role="status"><svg className="icon"><use href="#i-info" /></svg>{e.tickets?.sold_out ? "Sự kiện đã hết vé." : "Sự kiện này đã ngừng nhận đăng ký."} <a href="/su-kien">Xem các sự kiện khác →</a></div>
+            {/* hết hạn đăng ký là lúc sự kiện diễn ra → vẫn cần xem chương trình và mở dashboard */}
+            <div className="cr-cta">
+              <a href="#noi-dung" className="btn btn-outline">Xem chương trình</a>
+              {dashboard}
+            </div>
+            </>
           )}
         </div>
       </section>

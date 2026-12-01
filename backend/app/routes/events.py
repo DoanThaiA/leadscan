@@ -34,7 +34,7 @@ from app.schemas_events import (
     new_code,
 )
 from app.security import add_hit, client_ip, origin_allowed, rate_limited, sha256
-from app.services import event_files, events as ev, ocr
+from app.services import event_dashboard, event_files, events as ev, ocr
 from app.services.storage import StorageError
 from app.worker import enqueue_event_registration, enqueue_event_paid
 
@@ -109,6 +109,19 @@ def get_event(slug: str, request: Request):
             "bank_name": bank["bank_name"],
             "account_name": bank["account_name"],
         }
+
+
+@router.get("/{slug}/dashboard")
+def dashboard(slug: str, request: Request):
+    """Dữ liệu màn hình dashboard công khai, trang tự gọi lại vài giây 1 lần → có ETag, không đổi thì trả 304."""
+    with new_session() as db:
+        data = event_dashboard.public(db, _get_public(db, slug, sites.request_site(request)))
+    body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    tag = sha256(body)[:24]
+    headers = {"Cache-Control": "no-cache", "ETag": f'W/"{tag}"'}
+    if tag in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type="application/json", headers=headers)
 
 
 # ------------------------------------------------------------------ đăng ký

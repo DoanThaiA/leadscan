@@ -157,6 +157,45 @@ export interface RegistrationState {
   payment: PaymentInfo;
 }
 
+/** Dữ liệu dashboard công khai (GET /api/events/<slug>/dashboard) — không có SĐT, email, mã đăng ký */
+export interface BoardGroup {
+  key: string;
+  kind: string; // supply / retail / intl / marketing / b2b / other; "" = nhóm ban tổ chức tự đặt
+  name: string;
+  contact: string;
+  desc: string;
+}
+export interface BoardCompany {
+  id: number;
+  name: string;
+  needs: string;
+  group: string;
+  people: { name: string; checked_in: boolean; qty: number }[];
+}
+export interface BoardCheckin {
+  id: number;
+  name: string;
+  company: string;
+  group: string;
+  qty: number;
+  at: string | null;
+}
+export interface EventBoard {
+  event: Pick<EventPublic, "slug" | "title" | "subtitle" | "host" | "partner" | "starts_at" | "ends_at" | "venue" | "address">;
+  participants: number;
+  checked_in: number;
+  agenda: { start: string; end: string; title: string; desc: string }[];
+  groups: BoardGroup[];
+  companies: BoardCompany[];
+  checkins: BoardCheckin[]; // theo thứ tự đến
+}
+
+/** Nhóm dashboard của từng đăng ký (admin): auto = hệ thống tự xếp, manual = chọn tay ("" = chưa chọn) */
+export interface DashboardGroups {
+  groups: { key: string; name: string; contact: string }[];
+  assigned: Record<string, { auto: string; manual: string }>;
+}
+
 export interface EventRegistration {
   id: number;
   site: string;
@@ -189,6 +228,7 @@ export interface EventRegistration {
   paid_at: string | null;
   checked_in: boolean;
   checked_in_at: string | null;
+  board_group: string; // "" = tự xếp nhóm trên dashboard
   note: string;
   email_sent_at: string | null;
   receipt_sent_at: string | null;

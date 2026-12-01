@@ -1,6 +1,6 @@
-import "../landing.css";
-import "../tuyen-dung/careers.css";
-import "./events.css";
+import "../../landing.css";
+import "../../tuyen-dung/careers.css";
+import "../events.css";
 
 import type { ReactNode } from "react";
 

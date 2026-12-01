@@ -1,4 +1,4 @@
-import type { EventCard, EventPublic } from "./events";
+import type { EventBoard, EventCard, EventPublic } from "./events";
 import { currentSite } from "./site-server";
 import { SITE_HEADER } from "./sites";
 
@@ -27,4 +27,9 @@ export async function fetchEvents(): Promise<EventCard[] | null> {
 /** Chi tiết sự kiện; null = không có (404). Lỗi mạng thì ném lỗi để Next hiện trang lỗi. */
 export function fetchEvent(slug: string): Promise<EventPublic | null> {
   return get<EventPublic>(`/api/events/${encodeURIComponent(slug)}`);
+}
+
+/** Dữ liệu dashboard công khai của sự kiện; null = không có (404). */
+export function fetchEventBoard(slug: string): Promise<EventBoard | null> {
+  return get<EventBoard>(`/api/events/${encodeURIComponent(slug)}/dashboard`);
 }

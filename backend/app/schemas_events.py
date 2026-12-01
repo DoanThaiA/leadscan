@@ -323,6 +323,7 @@ class RegistrationAdminIn(BaseModel):
     status: str | None = None
     note: str | None = Field(None, max_length=5000)
     checked_in: bool | None = None
+    board_group: str | None = Field(None, max_length=40)  # nhóm trên dashboard; "" = tự xếp
 
     @field_validator("status")
     @classmethod
@@ -363,6 +364,7 @@ class RegistrationOut(Out):
     paid_at: UtcDatetime | None
     checked_in: bool
     checked_in_at: UtcDatetime | None = None
+    board_group: str = ""
     note: str
     email_sent_at: UtcDatetime | None
     receipt_sent_at: UtcDatetime | None = None
