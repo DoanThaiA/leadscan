@@ -12,7 +12,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import current_user, require_admin
+from app.auth import require_perm
 from app import ai
 from app.config import get_settings
 from app.db import get_db, utcnow
@@ -52,7 +52,7 @@ def _get(db: Session, email_id: int) -> InboundEmail:
 
 
 @router.get("/meta")
-def meta(db: Session = Depends(get_db), _: AdminUser = Depends(current_user)):
+def meta(db: Session = Depends(get_db), _: AdminUser = Depends(require_perm("inbound.view"))):
     cfg = get_settings()
     counts = dict(db.execute(select(InboundEmail.status, func.count()).group_by(InboundEmail.status)).all())
     return {
@@ -71,7 +71,7 @@ def list_emails(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("inbound.view")),
 ):
     stmt = select(InboundEmail)
     if status == "pending":
@@ -87,13 +87,13 @@ def list_emails(
 
 
 @router.get("/blocks")
-def list_blocks(db: Session = Depends(get_db), _: AdminUser = Depends(current_user)):
+def list_blocks(db: Session = Depends(get_db), _: AdminUser = Depends(require_perm("inbound.view"))):
     rows = db.scalars(select(InboundEmailBlock).order_by(InboundEmailBlock.id.desc())).all()
     return {"items": [{"id": b.id, "pattern": b.pattern, "note": b.note, "created_at": _iso(b.created_at)} for b in rows]}
 
 
 @router.delete("/blocks/{block_id}")
-def delete_block(block_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(require_admin)):
+def delete_block(block_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(require_perm("inbound.unblock"))):
     b = db.get(InboundEmailBlock, block_id)
     if not b:
         raise HTTPException(404, "Không tìm thấy.")
@@ -103,7 +103,7 @@ def delete_block(block_id: int, db: Session = Depends(get_db), _: AdminUser = De
 
 
 @router.get("/{email_id}")
-def detail(email_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(current_user)):
+def detail(email_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(require_perm("inbound.view"))):
     e = _get(db, email_id)
     thread = []
     if e.thread_id:
@@ -119,7 +119,7 @@ def detail(email_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(
 
 
 @router.post("/{email_id}/draft")
-def make_draft(email_id: int, db: Session = Depends(get_db), user: AdminUser = Depends(current_user)):
+def make_draft(email_id: int, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("inbound.edit"))):
     """Tạo phiếu nháp từ thư (kết quả AI nếu có, không thì từ chính thư) — dùng khi AI loại nhầm / cần xem lại / AI tắt."""
     e = _get(db, email_id)
     if e.opportunity_id:
@@ -137,7 +137,7 @@ class RejectIn(BaseModel):
 
 
 @router.post("/{email_id}/reject")
-def reject(email_id: int, body: RejectIn, db: Session = Depends(get_db), user: AdminUser = Depends(current_user)):
+def reject(email_id: int, body: RejectIn, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("inbound.edit"))):
     e = _get(db, email_id)
     if e.opportunity_id:
         raise HTTPException(409, "Thư đã có phiếu — xoá / đóng phiếu ở trang Cơ hội nếu không dùng.")
@@ -147,7 +147,7 @@ def reject(email_id: int, body: RejectIn, db: Session = Depends(get_db), user: A
 
 
 @router.post("/{email_id}/reprocess")
-def reprocess(email_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(current_user)):
+def reprocess(email_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(require_perm("inbound.edit"))):
     e = _get(db, email_id)
     if e.opportunity_id:
         raise HTTPException(409, "Thư đã có phiếu, không xử lý lại.")
@@ -167,7 +167,7 @@ class BlockIn(BaseModel):
 
 
 @router.post("/{email_id}/block")
-def block_sender(email_id: int, body: BlockIn, db: Session = Depends(get_db), user: AdminUser = Depends(current_user)):
+def block_sender(email_id: int, body: BlockIn, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("inbound.edit"))):
     """Chặn người gửi (hoặc cả tên miền): thư sau của họ bị bỏ qua. Thư này chưa có phiếu thì chuyển sang "Bỏ qua"."""
     e = _get(db, email_id)
     domain = e.from_email.split("@", 1)[-1]

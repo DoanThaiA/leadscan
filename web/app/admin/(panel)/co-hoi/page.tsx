@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Can } from "@/components/admin/Can";
 import { Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fmtDateTime } from "@/lib/admin/format";
@@ -43,7 +44,7 @@ export default function AdminOppsPage() {
         </div>
         <div className="adm-actions">
           <Link className="adm-btn" href="/admin/co-hoi/cong-thuc-gia"><Icon name="gauge" size={14} /> Công thức giá</Link>
-          <Link className="adm-btn primary" href="/admin/co-hoi/moi"><Icon name="plus" size={16} /> Thêm cơ hội</Link>
+          <Can perm="opportunities.edit"><Link className="adm-btn primary" href="/admin/co-hoi/moi"><Icon name="plus" size={16} /> Thêm cơ hội</Link></Can>
         </div>
       </div>
       {error ? <div className="adm-alert" style={{ marginBottom: 16 }}>{error}</div> : null}

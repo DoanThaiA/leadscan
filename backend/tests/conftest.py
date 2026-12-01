@@ -75,12 +75,41 @@ def client():
     return TestClient(app)
 
 
+# Quyền của vai trò "Nhân viên" tạo sẵn (giống migration c4f8a2d6e1b9): không xoá, không duyệt tiền, không cấu hình
+STAFF_PERMS = (
+    "dashboard.view companies.edit companies.account partners.edit partners.reports opportunities.edit opportunities.mail "
+    "search_requests.edit submissions.decide inbound.edit enrich_requests.edit payments.cancel invoices.edit promos.view "
+    "payouts.edit articles.edit jobs.edit applications.edit events.edit event_regs.edit event_regs.checkin"
+).split()
+
+
+def make_role(name: str, perms) -> int:
+    """Vai trò theo tên (đã có thì dùng lại)."""
+    from sqlalchemy import select
+
+    from app import permissions
+    from app.models import AdminRole
+
+    with dbmod.new_session() as db:
+        r = db.scalar(select(AdminRole).where(AdminRole.name == name))
+        if not r:
+            r = AdminRole(name=name, permissions=sorted(permissions.expand(perms)))
+            db.add(r)
+            db.commit()
+        return r.id
+
+
+def staff_role() -> int:
+    return make_role("Nhân viên", STAFF_PERMS)
+
+
 def _make_user(email, name, role, pw):
     from app.models import AdminUser
     from app.security import hash_password
 
+    role_id = staff_role() if role == "staff" else None
     with dbmod.new_session() as db:
-        u = AdminUser(email=email, full_name=name, role=role, password_hash=hash_password(pw))
+        u = AdminUser(email=email, full_name=name, role=role, role_id=role_id, password_hash=hash_password(pw))
         db.add(u)
         db.commit()
         return u.id

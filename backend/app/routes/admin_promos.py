@@ -15,7 +15,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import current_user, require_admin
+from app.auth import require_perm
 from app.db import get_db, utcnow
 from app.models import PROMO_SCOPES, PROMO_TYPES, AdminUser, PaymentOrder, PromoCode
 from app.services import job_covers, promos
@@ -75,7 +75,7 @@ def _out(db: Session, p: PromoCode, stats: dict[int, tuple[int, int]] | None = N
 @router.get("")
 def list_promos(
     q: str = Query("", max_length=100),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("promos.view")),
     db: Session = Depends(get_db),
 ):
     stmt = select(PromoCode)
@@ -176,19 +176,19 @@ class BannerInitIn(BaseModel):
 
 
 @router.post("/banners/init", status_code=201)
-def banner_init(body: BannerInitIn, _: AdminUser = Depends(require_admin)):
+def banner_init(body: BannerInitIn, _: AdminUser = Depends(require_perm("promos.edit"))):
     """Ảnh banner: cấp link PUT ký sẵn để trình duyệt tải thẳng lên R2."""
     return job_covers.init_upload(body.filename, body.size, prefix=promos.BANNER_PREFIX)
 
 
 @router.post("/banners/{upload_id}/complete")
-def banner_complete(upload_id: str, _: AdminUser = Depends(require_admin)):
+def banner_complete(upload_id: str, _: AdminUser = Depends(require_perm("promos.edit"))):
     """Ảnh đã lên R2 → kiểm tra, xoá EXIF, chuẩn hoá WebP → đường dẫn công khai để lưu vào mã."""
     return job_covers.complete_upload(upload_id, prefix=promos.BANNER_PREFIX, public_path=promos.BANNER_PATH)
 
 
 @router.post("", status_code=201)
-def create_promo(body: PromoIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def create_promo(body: PromoIn, user: AdminUser = Depends(require_perm("promos.edit")), db: Session = Depends(get_db)):
     if db.scalar(select(PromoCode.id).where(PromoCode.code == body.code)):
         raise HTTPException(409, "Mã khuyến mãi này đã tồn tại.")
     p = PromoCode(created_by_id=user.id)
@@ -200,7 +200,7 @@ def create_promo(body: PromoIn, user: AdminUser = Depends(require_admin), db: Se
 
 
 @router.put("/{promo_id}")
-def update_promo(promo_id: int, body: PromoIn, _: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def update_promo(promo_id: int, body: PromoIn, _: AdminUser = Depends(require_perm("promos.edit")), db: Session = Depends(get_db)):
     p = db.get(PromoCode, promo_id)
     if not p:
         raise HTTPException(404, "Không tìm thấy mã khuyến mãi.")
@@ -213,7 +213,7 @@ def update_promo(promo_id: int, body: PromoIn, _: AdminUser = Depends(require_ad
 
 
 @router.delete("/{promo_id}", status_code=204)
-def delete_promo(promo_id: int, _: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def delete_promo(promo_id: int, _: AdminUser = Depends(require_perm("promos.edit")), db: Session = Depends(get_db)):
     p = db.get(PromoCode, promo_id)
     if not p:
         raise HTTPException(404, "Không tìm thấy mã khuyến mãi.")

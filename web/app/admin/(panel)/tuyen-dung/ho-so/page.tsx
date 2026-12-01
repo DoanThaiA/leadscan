@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
+import { Can } from "@/components/admin/Can";
 import { MailWarning } from "@/components/admin/JobForm";
 import { Dialog, Field, Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
@@ -20,7 +21,7 @@ const PAGE_SIZE = 20;
 const cvHref = (a: JobApplication) => `/api/admin/job-applications/${a.id}/cv`;
 
 export default function ApplicationsPage() {
-  const { user } = useAdmin();
+  const { can } = useAdmin();
   const [jobs, setJobs] = useState<JobAdminListItem[]>([]);
   const [meta, setMeta] = useState<JobsMeta | null>(null);
   const [jobId, setJobId] = useState("");
@@ -144,7 +145,7 @@ export default function ApplicationsPage() {
         ) : null}
       </section>
 
-      {open ? <ApplicationDialog key={open.id} a={open} canDelete={user.role === "admin"} onChange={changed} /> : null}
+      {open ? <ApplicationDialog key={open.id} a={open} canDelete={can("applications.delete")} onChange={changed} /> : null}
     </>
   );
 }
@@ -202,7 +203,7 @@ function ApplicationDialog({
         <>
           {canDelete ? <button className="adm-btn danger" style={{ marginRight: "auto" }} onClick={remove} disabled={!!busy}><Icon name="trash" size={14} /> Xoá</button> : null}
           <button className="adm-btn" onClick={() => onChange(null)}>Đóng</button>
-          <button className="adm-btn primary" onClick={save} disabled={!!busy || (status === a.status && note === a.note)}>{busy === "save" ? "Đang lưu…" : "Lưu"}</button>
+          <Can perm="applications.edit"><button className="adm-btn primary" onClick={save} disabled={!!busy || (status === a.status && note === a.note)}>{busy === "save" ? "Đang lưu…" : "Lưu"}</button></Can>
         </>
       }
     >
@@ -224,7 +225,7 @@ function ApplicationDialog({
           <dt>Email tuyển dụng</dt>
           <dd style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             {a.email_sent_at ? <span className="adm-badge s-active">Đã gửi {fmtDateTime(a.email_sent_at)}</span> : <span className="adm-badge s-rejected">Chưa gửi</span>}
-            <button className="adm-btn sm" onClick={resend} disabled={!!busy}><Icon name="refresh" size={13} /> {busy === "resend" ? "Đang gửi…" : a.email_sent_at ? "Gửi lại" : "Gửi ngay"}</button>
+            <Can perm="applications.edit"><button className="adm-btn sm" onClick={resend} disabled={!!busy}><Icon name="refresh" size={13} /> {busy === "resend" ? "Đang gửi…" : a.email_sent_at ? "Gửi lại" : "Gửi ngay"}</button></Can>
           </dd>
         </div>
       </dl>

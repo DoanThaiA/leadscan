@@ -17,7 +17,7 @@ Company            doanh nghiệp đăng ký / thành viên
        └─ EnrichRequest   yêu cầu tìm thêm đầu mối
 Opportunity        cơ hội kinh doanh (nhập tay; sau này do crawl + AI tạo)
   └─ OpportunityContact   đầu mối liên hệ — chỉ hiện sau khi mua phiếu
-AdminUser / AdminSession   nhân viên quản trị và phiên đăng nhập
+AdminUser / AdminSession / AdminRole   nhân viên quản trị và phiên đăng nhập
 MemberSession / PasswordReset   phiên đăng nhập & đặt lại mật khẩu của thành viên
 RateHit                    đếm lượt để giới hạn tần suất (đăng ký, đăng nhập)
 ApiUsage                   đếm số lần gọi API ngoài theo tháng (Cohere: khoá Trial giới hạn 1.000 lần/tháng)
@@ -61,7 +61,20 @@ COMPANY_STATUSES = {
     "suspended": "Tạm khoá",
     "rejected": "Từ chối",
 }
-ROLES = {"admin": "Quản trị", "staff": "Nhân viên"}
+ROLES = {"admin": "Quản trị viên", "staff": "Nhân viên"}
+
+
+class AdminRole(Base):
+    """Vai trò do quản trị viên tạo: danh sách quyền (app/permissions.py) gán cho nhân viên."""
+
+    __tablename__ = "admin_roles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), unique=True)
+    description: Mapped[str] = mapped_column(String(300), default="")
+    permissions: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
 class AdminUser(Base):
@@ -71,9 +84,11 @@ class AdminUser(Base):
     email: Mapped[str] = mapped_column(String(150), unique=True)
     full_name: Mapped[str] = mapped_column(String(100))
     password_hash: Mapped[str] = mapped_column(String(255))
-    role: Mapped[str] = mapped_column(String(16), default="staff")
-    # Vai trò trong phân hệ làm giàu dữ liệu theo MST (models_enrich.ENRICH_ROLES). None = không truy cập,
-    # riêng quản trị viên mặc định là "quan_tri" — xem enrich_access.
+    role: Mapped[str] = mapped_column(String(16), default="staff")  # admin = mọi quyền · staff = theo access_role
+    # Vai trò (danh sách quyền) của nhân viên. None = chưa có quyền nào. Quản trị viên không dùng.
+    role_id: Mapped[int | None] = mapped_column(ForeignKey("admin_roles.id", ondelete="RESTRICT"), index=True)
+    # Mức truy cập phân hệ làm giàu dữ liệu theo MST của QUẢN TRỊ VIÊN (models_enrich.ENRICH_ROLES), None = "quan_tri".
+    # Nhân viên không dùng cột này mà dùng quyền enrich.* trong vai trò.
     enrich_role: Mapped[str | None] = mapped_column(String(16))
     # Tài khoản cổng sự kiện (app/sites.py: "c89" / "epc"): chỉ đăng nhập được ở cổng đó và chỉ dùng được API sự kiện
     # của cổng đó (auth.current_user chặn mọi API khác). None = nhân viên LeadScan.
@@ -82,14 +97,30 @@ class AdminUser(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
 
+    access_role: Mapped[AdminRole | None] = relationship()
+
     @property
     def enrich_access(self) -> str | None:
-        """Vai trò hiệu lực trong phân hệ làm giàu dữ liệu (kho B mặc định ẩn: không có vai trò → không truy cập)."""
-        if self.site:  # tài khoản cổng sự kiện không bao giờ vào phân hệ làm giàu
+        """Vai trò hiệu lực trong phân hệ làm giàu dữ liệu (kho B mặc định ẩn: không có quyền → None, không truy cập).
+
+        Quản trị viên: mã trong ENRICH_ROLES. Nhân viên: tên vai trò được gán."""
+        from app.permissions import enrich_caps
+
+        if not enrich_caps(self):  # gồm cả tài khoản cổng sự kiện: không bao giờ vào phân hệ làm giàu
             return None
-        if self.enrich_role:
-            return self.enrich_role
-        return "quan_tri" if self.role == "admin" else None
+        return (self.enrich_role or "quan_tri") if self.role == "admin" else self.access_role.name
+
+    @property
+    def permissions(self) -> list[str]:
+        from app.permissions import permissions_of
+
+        return sorted(permissions_of(self))
+
+    @property
+    def role_name(self) -> str:
+        if self.role == "admin":
+            return ROLES["admin"]
+        return self.access_role.name if self.access_role else "Chưa gán vai trò"
 
 
 class AdminSession(Base):

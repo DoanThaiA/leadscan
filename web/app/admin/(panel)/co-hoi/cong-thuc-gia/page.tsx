@@ -52,8 +52,8 @@ function PriceCell({ cur, draft }: { cur: number; draft: number }) {
 
 /** Công thức giá phiếu cơ hội — chỉnh tham số, xem thử giá trước khi lưu. Chỉ quản trị viên được lưu. */
 export default function PricingFormulaPage() {
-  const { user } = useAdmin();
-  const isAdmin = user.role === "admin";
+  const { can } = useAdmin();
+  const isAdmin = can("opportunities.pricing");
   const [data, setData] = useState<PView | null>(null);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");

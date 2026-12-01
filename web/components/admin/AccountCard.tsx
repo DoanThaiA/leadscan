@@ -25,7 +25,7 @@ interface Account {
 
 /** Ví điểm, thành viên, tài khoản đăng nhập, đơn & phiếu đã mua của 1 khách hàng */
 export function AccountCard({ companyId, onChanged }: { companyId: number; onChanged: () => void }) {
-  const { user } = useAdmin();
+  const { can } = useAdmin();
   const [a, setA] = useState<Account | null>(null);
   const [tab, setTab] = useState<"tx" | "orders" | "buys">("tx");
   const [adjusting, setAdjusting] = useState(false);
@@ -65,7 +65,7 @@ export function AccountCard({ companyId, onChanged }: { companyId: number; onCha
     <section className="adm-card">
       <div className="hd">
         <h2>Ví điểm & thành viên</h2>
-        {user.role === "admin" ? <button className="adm-btn sm" onClick={() => setAdjusting(true)}>Điều chỉnh điểm</button> : null}
+        {can("companies.wallet") ? <button className="adm-btn sm" onClick={() => setAdjusting(true)}>Điều chỉnh điểm</button> : null}
       </div>
       <div className="bd" style={{ display: "grid", gap: 16 }}>
         <div className="adm-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
@@ -87,7 +87,7 @@ export function AccountCard({ companyId, onChanged }: { companyId: number; onCha
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
             <h3>Tài khoản đăng nhập cổng thành viên</h3>
-            <button className="adm-btn sm ghost" onClick={() => setCreating(true)}><Icon name="plus" size={14} /> Thêm</button>
+            {can("companies.account") ? <button className="adm-btn sm ghost" onClick={() => setCreating(true)}><Icon name="plus" size={14} /> Thêm</button> : null}
           </div>
           {a.members.length ? a.members.map((m) => (
             <div className="adm-contact" key={m.id}>
@@ -96,10 +96,10 @@ export function AccountCard({ companyId, onChanged }: { companyId: number; onCha
                 <span>{m.email}</span>
                 <span className="muted">Đăng nhập gần nhất: {m.last_login_at ? fmtDateTime(m.last_login_at) : "chưa"}</span>
               </div>
-              <div style={{ display: "flex", gap: 4, alignItems: "flex-start" }}>
+              {can("companies.account") ? <div style={{ display: "flex", gap: 4, alignItems: "flex-start" }}>
                 <button className="adm-btn sm ghost" onClick={() => resetMember(m)}>Đặt lại MK</button>
                 <button className={m.is_active ? "adm-btn sm ghost danger" : "adm-btn sm ghost"} onClick={() => toggleMember(m)}>{m.is_active ? "Khoá" : "Mở"}</button>
-              </div>
+              </div> : null}
             </div>
           )) : <p className="muted">Chưa có tài khoản đăng nhập.</p>}
         </div>

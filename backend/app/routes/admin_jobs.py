@@ -6,7 +6,7 @@ from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app.auth import current_user, require_admin
+from app.auth import require_perm
 from app.config import get_settings
 from app.db import get_db, utcnow
 from app.models import APPLICATION_STATUSES, JOB_STATUSES, JOB_TYPES, AdminUser, JobApplication, JobPost
@@ -64,19 +64,19 @@ def _apply(db: Session, j: JobPost, body: JobIn) -> None:
 
 
 @router.post("/jobs/covers/init", status_code=201)
-def cover_init(body: CoverInitIn, _: AdminUser = Depends(current_user)):
+def cover_init(body: CoverInitIn, _: AdminUser = Depends(require_perm("jobs.edit"))):
     """Ảnh bìa: cấp link PUT ký sẵn để trình duyệt tải thẳng lên R2."""
     return job_covers.init_upload(body.filename, body.size)
 
 
 @router.post("/jobs/covers/{upload_id}/complete")
-def cover_complete(upload_id: str, _: AdminUser = Depends(current_user)):
+def cover_complete(upload_id: str, _: AdminUser = Depends(require_perm("jobs.edit"))):
     """Ảnh bìa đã lên R2 → kiểm tra, chuẩn hoá WebP → trả đường dẫn công khai để lưu vào bài."""
     return job_covers.complete_upload(upload_id)
 
 
 @router.get("/jobs/meta")
-def meta(_: AdminUser = Depends(current_user)):
+def meta(_: AdminUser = Depends(require_perm("jobs.view", "applications.view"))):
     cfg = get_settings()
     return {
         "statuses": JOB_STATUSES,
@@ -90,7 +90,7 @@ def meta(_: AdminUser = Depends(current_user)):
 
 
 @router.get("/jobs")
-def list_jobs(status: str = "", q: str = Query("", max_length=100), _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def list_jobs(status: str = "", q: str = Query("", max_length=100), _: AdminUser = Depends(require_perm("jobs.view", "applications.view")), db: Session = Depends(get_db)):
     stmt = select(JobPost)
     if q.strip():
         like = f"%{q.strip()}%"
@@ -134,7 +134,7 @@ def list_jobs(status: str = "", q: str = Query("", max_length=100), _: AdminUser
 
 
 @router.post("/jobs", status_code=201)
-def create_job(body: JobIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def create_job(body: JobIn, user: AdminUser = Depends(require_perm("jobs.edit")), db: Session = Depends(get_db)):
     j = JobPost(created_by_id=user.id)
     _apply(db, j, body)
     db.add(j)
@@ -144,12 +144,12 @@ def create_job(body: JobIn, user: AdminUser = Depends(current_user), db: Session
 
 
 @router.get("/jobs/{jid}")
-def get_job(jid: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def get_job(jid: int, _: AdminUser = Depends(require_perm("jobs.view")), db: Session = Depends(get_db)):
     return _job_out(db, _get_job(db, jid))
 
 
 @router.put("/jobs/{jid}")
-def update_job(jid: int, body: JobIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_job(jid: int, body: JobIn, _: AdminUser = Depends(require_perm("jobs.edit")), db: Session = Depends(get_db)):
     j = _get_job(db, jid)
     _apply(db, j, body)
     db.commit()
@@ -158,7 +158,7 @@ def update_job(jid: int, body: JobIn, _: AdminUser = Depends(current_user), db: 
 
 
 @router.delete("/jobs/{jid}", status_code=204)
-def delete_job(jid: int, _: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def delete_job(jid: int, _: AdminUser = Depends(require_perm("jobs.delete")), db: Session = Depends(get_db)):
     """Xoá bài; hồ sơ đã nhận vẫn giữ (kèm tên vị trí). Muốn ẩn bài mà giữ link thì chuyển "Đã đóng"."""
     j = _get_job(db, jid)
     # tự gỡ liên kết (SQLite khi dev không bật khoá ngoại nên ON DELETE SET NULL không chạy)
@@ -183,7 +183,7 @@ def list_applications(
     q: str = Query("", max_length=100),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("applications.view")),
     db: Session = Depends(get_db),
 ):
     stmt = select(JobApplication)
@@ -211,12 +211,12 @@ def list_applications(
 
 
 @router.get("/job-applications/{aid}")
-def get_application(aid: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def get_application(aid: int, _: AdminUser = Depends(require_perm("applications.view")), db: Session = Depends(get_db)):
     return _app_out(_get_app(db, aid))
 
 
 @router.patch("/job-applications/{aid}")
-def update_application(aid: int, body: ApplicationAdminIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_application(aid: int, body: ApplicationAdminIn, _: AdminUser = Depends(require_perm("applications.edit")), db: Session = Depends(get_db)):
     a = _get_app(db, aid)
     if body.status is not None:
         a.status = body.status
@@ -228,7 +228,7 @@ def update_application(aid: int, body: ApplicationAdminIn, _: AdminUser = Depend
 
 
 @router.get("/job-applications/{aid}/cv")
-def download_cv(aid: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def download_cv(aid: int, _: AdminUser = Depends(require_perm("applications.view")), db: Session = Depends(get_db)):
     """Chuyển tới link tải ký sẵn trên R2 (hết hạn sau vài phút) — bucket riêng tư, không có link công khai."""
     a = _get_app(db, aid)
     if not a.cv_key:
@@ -241,7 +241,7 @@ def download_cv(aid: int, _: AdminUser = Depends(current_user), db: Session = De
 
 
 @router.post("/job-applications/{aid}/resend")
-async def resend_application(aid: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+async def resend_application(aid: int, _: AdminUser = Depends(require_perm("applications.edit")), db: Session = Depends(get_db)):
     """Gửi lại hồ sơ về hộp thư tuyển dụng ngay (đồng bộ để admin biết kết quả)."""
     a = _get_app(db, aid)
     cfg = get_settings()
@@ -258,7 +258,7 @@ async def resend_application(aid: int, _: AdminUser = Depends(current_user), db:
 
 
 @router.delete("/job-applications/{aid}", status_code=204)
-def delete_application(aid: int, _: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def delete_application(aid: int, _: AdminUser = Depends(require_perm("applications.delete")), db: Session = Depends(get_db)):
     a = _get_app(db, aid)
     key = a.cv_key
     db.delete(a)

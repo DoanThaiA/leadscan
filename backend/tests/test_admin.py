@@ -7,7 +7,7 @@ from app.cli import main as cli_main
 from app.db import new_session
 from app.models import AdminSession, AdminUser, Company
 from app.registration_form import normalize
-from tests.conftest import ADMIN_PW, register, valid_form
+from tests.conftest import ADMIN_PW, register, staff_role, valid_form
 
 # ------------------------------------------------------------------ đăng nhập
 
@@ -177,7 +177,7 @@ def test_nhan_vien_khong_quan_ly_duoc_tai_khoan_va_khong_xoa_khach(client, staff
 
 
 def test_admin_quan_ly_nhan_vien(admin, admin_id):
-    r = admin.post("/api/admin/users", json={"email": "Moi@LeadScan.vn", "full_name": "Người Mới", "password": "mat-khau-123456"})
+    r = admin.post("/api/admin/users", json={"email": "Moi@LeadScan.vn", "full_name": "Người Mới", "role_id": staff_role(), "password": "mat-khau-123456"})
     assert r.status_code == 201 and r.json()["email"] == "moi@leadscan.vn" and r.json()["role"] == "staff"
     uid = r.json()["id"]
     assert admin.post("/api/admin/users", json={"email": "moi@leadscan.vn", "full_name": "X", "password": "mat-khau-123456"}).status_code == 409

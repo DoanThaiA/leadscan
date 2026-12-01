@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { Can } from "@/components/admin/Can";
 import { Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fmtDateTime } from "@/lib/admin/format";
@@ -131,7 +132,7 @@ export default function AdminInvoicesPage() {
                       ) : <span className="adm-badge s-contacted">Chờ xuất</span>}
                     </td>
                     <td>
-                      <div className="adm-actions">
+                      <Can perm="invoices.edit"><div className="adm-actions">
                         {meta?.einvoice.enabled && i.status !== "issued" ? (
                           <button className="adm-btn sm" disabled={busyId === i.id} onClick={() => einvoice(i)}>
                             {busyId === i.id ? "Đang gọi IAM…" : i.einvoice_status === "InvNotIssued" ? "Kiểm tra / ký HĐĐT" : "Phát hành HĐĐT"}
@@ -139,7 +140,7 @@ export default function AdminInvoicesPage() {
                         ) : null}
                         <button className="adm-btn sm" onClick={() => resend(i)}>Gửi lại email</button>
                         {i.status !== "issued" ? <button className="adm-btn sm primary" onClick={() => issue(i)}>Đã xuất hoá đơn</button> : null}
-                      </div>
+                      </div></Can>
                     </td>
                   </tr>
                 ))}

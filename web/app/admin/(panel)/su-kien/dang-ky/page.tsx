@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
+import { Can } from "@/components/admin/Can";
 import { EventWarning } from "@/components/admin/EventForm";
 import { SiteBadge } from "@/components/admin/SiteBadge";
 import { OrderLines } from "@/components/events/OrderLines";
@@ -36,7 +37,7 @@ const profileHref = (r: EventRegistration) => `/api/admin/event-registrations/${
 const proofHref = (r: EventRegistration) => `/api/admin/event-registrations/${r.id}/proof`;
 
 export default function EventRegistrationsPage() {
-  const { user } = useAdmin();
+  const { can } = useAdmin();
   const brand = useAdminBrand();
   const [site, setSite] = useState("");
   const [events, setEvents] = useState<EventAdminListItem[]>([]);
@@ -100,7 +101,7 @@ export default function EventRegistrationsPage() {
             Ảnh được đọc bằng OCR và so khớp mã đăng ký cùng số tiền; không khớp thì chờ bạn đối soát.
           </p>
         </div>
-        <Link href="/admin/su-kien/check-in" className="adm-btn primary"><Icon name="ticket" size={14} /> Check-in</Link>
+        <Can perm="event_regs.checkin"><Link href="/admin/su-kien/check-in" className="adm-btn primary"><Icon name="ticket" size={14} /> Check-in</Link></Can>
       </div>
       <EventWarning meta={meta} />
       {error ? <div className="adm-alert" style={{ marginBottom: 16 }}>{error}</div> : null}
@@ -180,7 +181,7 @@ export default function EventRegistrationsPage() {
         ) : null}
       </section>
 
-      {open ? <RegistrationDialog key={open.id} r={open} meta={meta} canDelete={user.role === "admin"} onChange={changed} /> : null}
+      {open ? <RegistrationDialog key={open.id} r={open} meta={meta} canDelete={can("event_regs.delete")} onChange={changed} /> : null}
     </>
   );
 }
@@ -259,7 +260,7 @@ function RegistrationDialog({
         <>
           {canDelete ? <button className="adm-btn danger" style={{ marginRight: "auto" }} onClick={remove} disabled={!!busy}><Icon name="trash" size={14} /> Xoá</button> : null}
           <button className="adm-btn" onClick={() => onChange(null)}>Đóng</button>
-          <button className="adm-btn primary" onClick={save} disabled={!!busy || !dirty}>{busy === "save" ? "Đang lưu…" : "Lưu"}</button>
+          <Can perm="event_regs.edit"><button className="adm-btn primary" onClick={save} disabled={!!busy || !dirty}>{busy === "save" ? "Đang lưu…" : "Lưu"}</button></Can>
         </>
       }
     >
@@ -284,7 +285,7 @@ function RegistrationDialog({
           <dt>Email ban tổ chức</dt>
           <dd style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             {r.email_sent_at ? <span className="adm-badge s-active">Đã gửi {fmtDateTime(r.email_sent_at)}</span> : <span className="adm-badge s-rejected">Chưa gửi</span>}
-            <button className="adm-btn sm" onClick={resend} disabled={!!busy}><Icon name="refresh" size={13} /> {busy === "resend" ? "Đang gửi…" : r.email_sent_at ? "Gửi lại" : "Gửi ngay"}</button>
+            <Can perm="event_regs.edit"><button className="adm-btn sm" onClick={resend} disabled={!!busy}><Icon name="refresh" size={13} /> {busy === "resend" ? "Đang gửi…" : r.email_sent_at ? "Gửi lại" : "Gửi ngay"}</button></Can>
           </dd>
         </div>
       </dl>
@@ -321,9 +322,9 @@ function RegistrationDialog({
             </div>
             {r.ocr_message ? <p className="muted" style={{ fontSize: 13 }}>{r.ocr_message}{r.ocr_at ? ` · ${fmtDateTime(r.ocr_at)}` : ""}</p> : null}
             <div className="adm-actions" style={{ justifyContent: "flex-start" }}>
-              <button className="adm-btn sm" onClick={recheck} disabled={!!busy || !meta?.ocr_ready} title={meta?.ocr_ready ? undefined : "Chưa đặt OCR_SPACE_API_KEY"}>
+              <Can perm="event_regs.edit"><button className="adm-btn sm" onClick={recheck} disabled={!!busy || !meta?.ocr_ready} title={meta?.ocr_ready ? undefined : "Chưa đặt OCR_SPACE_API_KEY"}>
                 <Icon name="refresh" size={13} /> {busy === "recheck" ? "Đang đọc ảnh…" : "Đọc lại ảnh"}
-              </button>
+              </button></Can>
               {r.ocr_text ? <button className="adm-btn sm" onClick={() => setShowText((s) => !s)}>{showText ? "Ẩn chữ đọc được" : "Xem chữ đọc được"}</button> : null}
             </div>
             {showText && r.ocr_text ? <pre className="job-intro" style={{ whiteSpace: "pre-wrap", fontSize: 12.5, maxHeight: 260, overflow: "auto" }}>{r.ocr_text}</pre> : null}

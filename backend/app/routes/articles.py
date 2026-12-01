@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.auth import current_user, require_admin
+from app.auth import require_perm
 from app.db import get_db, utcnow
 from app.models import ARTICLE_CATEGORIES, ARTICLE_STATUSES, DEFAULT_SECTION_SLUG, AdminUser, Article, ArticleSection
 from app.schemas import Line
@@ -237,7 +237,7 @@ def _sections(db: Session) -> list[ArticleSection]:
 
 
 @admin.get("/meta")
-def meta(_: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def meta(_: AdminUser = Depends(require_perm("articles.view")), db: Session = Depends(get_db)):
     secs = _sections(db)
     db.commit()
     # Chủ đề gợi ý theo danh mục: Cẩm nang có bộ chủ đề sẵn; danh mục nào cũng thêm các chủ đề đã dùng
@@ -252,19 +252,19 @@ def meta(_: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
 
 
 @admin.post("/covers/init", status_code=201)
-def cover_init(body: CoverInitIn, _: AdminUser = Depends(current_user)):
+def cover_init(body: CoverInitIn, _: AdminUser = Depends(require_perm("articles.edit"))):
     return job_covers.init_upload(body.filename, body.size, prefix=COVER_PREFIX)
 
 
 @admin.post("/covers/{upload_id}/complete")
-def cover_complete(upload_id: str, _: AdminUser = Depends(current_user)):
+def cover_complete(upload_id: str, _: AdminUser = Depends(require_perm("articles.edit"))):
     return job_covers.complete_upload(upload_id, prefix=COVER_PREFIX, public_path=COVER_PATH)
 
 
 @admin.get("")
 def admin_list(
     status: str = "", section_id: int | None = None, q: str = Query("", max_length=100),
-    _: AdminUser = Depends(current_user), db: Session = Depends(get_db),
+    _: AdminUser = Depends(require_perm("articles.view")), db: Session = Depends(get_db),
 ):
     in_section = [Article.section_id == section_id] if section_id else []
     stmt = select(Article).where(*in_section)
@@ -279,7 +279,7 @@ def admin_list(
 
 
 @admin.post("", status_code=201)
-def admin_create(body: ArticleIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def admin_create(body: ArticleIn, user: AdminUser = Depends(require_perm("articles.edit")), db: Session = Depends(get_db)):
     a = Article(created_by_id=user.id)
     apply(db, a, body)
     db.add(a)
@@ -289,12 +289,12 @@ def admin_create(body: ArticleIn, user: AdminUser = Depends(current_user), db: S
 
 
 @admin.get("/{aid}")
-def admin_get(aid: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def admin_get(aid: int, _: AdminUser = Depends(require_perm("articles.view")), db: Session = Depends(get_db)):
     return admin_out(_get(db, aid))
 
 
 @admin.put("/{aid}")
-def admin_update(aid: int, body: ArticleIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def admin_update(aid: int, body: ArticleIn, _: AdminUser = Depends(require_perm("articles.edit")), db: Session = Depends(get_db)):
     a = _get(db, aid)
     apply(db, a, body)
     db.commit()
@@ -303,7 +303,7 @@ def admin_update(aid: int, body: ArticleIn, _: AdminUser = Depends(current_user)
 
 
 @admin.delete("/{aid}", status_code=204)
-def admin_delete(aid: int, _: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def admin_delete(aid: int, _: AdminUser = Depends(require_perm("articles.delete")), db: Session = Depends(get_db)):
     db.delete(_get(db, aid))
     db.commit()
     return Response(status_code=204)
@@ -345,14 +345,14 @@ def _section_admin_out(db: Session, secs: list[ArticleSection]) -> list[dict]:
 
 
 @sections_admin.get("")
-def sections_list(_: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def sections_list(_: AdminUser = Depends(require_perm("articles.view")), db: Session = Depends(get_db)):
     secs = _sections(db)
     db.commit()
     return {"items": _section_admin_out(db, secs)}
 
 
 @sections_admin.post("", status_code=201)
-def sections_create(body: SectionIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def sections_create(body: SectionIn, _: AdminUser = Depends(require_perm("articles.edit")), db: Session = Depends(get_db)):
     slug = body.slug or slugify(body.name)[:80]
     if not slug:
         raise HTTPException(422, "Tên danh mục cần có chữ hoặc số.")
@@ -366,7 +366,7 @@ def sections_create(body: SectionIn, _: AdminUser = Depends(current_user), db: S
 
 
 @sections_admin.put("/{sid}")
-def sections_update(sid: int, body: SectionIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def sections_update(sid: int, body: SectionIn, _: AdminUser = Depends(require_perm("articles.edit")), db: Session = Depends(get_db)):
     sec = _section(db, sid)
     if sec.slug == DEFAULT_SECTION_SLUG and not body.is_active:
         raise HTTPException(409, "Không ẩn được danh mục Cẩm nang (trang /cam-nang). Muốn ẩn bài, hãy chuyển bài về Bản nháp.")
@@ -378,7 +378,7 @@ def sections_update(sid: int, body: SectionIn, _: AdminUser = Depends(current_us
 
 
 @sections_admin.delete("/{sid}", status_code=204)
-def sections_delete(sid: int, _: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def sections_delete(sid: int, _: AdminUser = Depends(require_perm("articles.delete")), db: Session = Depends(get_db)):
     sec = _section(db, sid)
     if sec.slug == DEFAULT_SECTION_SLUG:
         raise HTTPException(409, "Không xoá được danh mục Cẩm nang.")

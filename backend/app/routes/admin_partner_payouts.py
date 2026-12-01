@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.auth import current_user, require_admin
+from app.auth import require_perm
 from app.db import get_db
 from app.models import WITHDRAWAL_OPEN, WITHDRAWAL_STATUSES, AdminUser, PartnerPayoutBatch, PartnerUser, PartnerWithdrawal
 from app.services import partner_payouts as pay
@@ -36,7 +36,7 @@ def list_withdrawals(
     partner_id: int | None = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("payouts.view")),
     db: Session = Depends(get_db),
 ):
     stmt = select(PartnerWithdrawal)
@@ -59,7 +59,7 @@ def list_withdrawals(
 
 
 @router.post("/{wid}/approve")
-def approve(wid: int, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def approve(wid: int, user: AdminUser = Depends(require_perm("payouts.approve")), db: Session = Depends(get_db)):
     w = _get(db, wid)
     pay.approve(db, w, user)
     enqueue(send_partner_withdrawal_update_task, w.id)
@@ -71,7 +71,7 @@ class RejectIn(BaseModel):
 
 
 @router.post("/{wid}/reject")
-def reject(wid: int, body: RejectIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def reject(wid: int, body: RejectIn, user: AdminUser = Depends(require_perm("payouts.approve")), db: Session = Depends(get_db)):
     w = _get(db, wid)
     pay.reject(db, w, user, body.reason.strip())
     enqueue(send_partner_withdrawal_update_task, w.id)
@@ -85,7 +85,7 @@ class WithdrawalPatchIn(BaseModel):
 
 
 @router.patch("/{wid}")
-def patch_withdrawal(wid: int, body: WithdrawalPatchIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def patch_withdrawal(wid: int, body: WithdrawalPatchIn, _: AdminUser = Depends(require_perm("payouts.edit")), db: Session = Depends(get_db)):
     w = _get(db, wid)
     for k in ("invoice_no", "tax_cert_no", "note"):
         v = getattr(body, k)
@@ -96,7 +96,7 @@ def patch_withdrawal(wid: int, body: WithdrawalPatchIn, _: AdminUser = Depends(c
 
 
 @router.get("/tax-report")
-def tax_report(year: int = Query(..., ge=2026, le=2100), month: int | None = Query(None, ge=1, le=12), _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def tax_report(year: int = Query(..., ge=2026, le=2100), month: int | None = Query(None, ge=1, le=12), _: AdminUser = Depends(require_perm("payouts.view")), db: Session = Depends(get_db)):
     rows = pay.tax_report(db, year, month)
     return {"items": rows, "total_amount": sum(r["amount"] for r in rows), "total_tax": sum(r["tax"] for r in rows)}
 
@@ -105,7 +105,7 @@ def tax_report(year: int = Query(..., ge=2026, le=2100), month: int | None = Que
 
 
 @batches.get("")
-def list_batches(_: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def list_batches(_: AdminUser = Depends(require_perm("payouts.view")), db: Session = Depends(get_db)):
     rows = db.scalars(select(PartnerPayoutBatch).order_by(PartnerPayoutBatch.id.desc()).limit(50)).all()
     ready = db.scalar(select(func.count()).select_from(PartnerWithdrawal).where(PartnerWithdrawal.status == "approved", PartnerWithdrawal.batch_id.is_(None))) or 0
     return {"items": [pay.batch_out(db, b) for b in rows], "approved_unbatched": ready,
@@ -117,7 +117,7 @@ class BatchIn(BaseModel):
 
 
 @batches.post("", status_code=201)
-def create_batch(body: BatchIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def create_batch(body: BatchIn, user: AdminUser = Depends(require_perm("payouts.pay")), db: Session = Depends(get_db)):
     return pay.batch_out(db, pay.create_batch(db, user, body.pay_date), items=True)
 
 
@@ -129,12 +129,12 @@ def _batch(db: Session, bid: int) -> PartnerPayoutBatch:
 
 
 @batches.get("/{bid}")
-def get_batch(bid: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def get_batch(bid: int, _: AdminUser = Depends(require_perm("payouts.view")), db: Session = Depends(get_db)):
     return pay.batch_out(db, _batch(db, bid), items=True)
 
 
 @batches.get("/{bid}/export")
-def export_batch(bid: int, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def export_batch(bid: int, user: AdminUser = Depends(require_perm("payouts.pay")), db: Session = Depends(get_db)):
     b = _batch(db, bid)
     data = pay.export_csv(db, b, user)
     return Response(data, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{b.code}.csv"', "Cache-Control": "no-store"})
@@ -145,7 +145,7 @@ class PaidIn(BaseModel):
 
 
 @batches.post("/{bid}/paid")
-def mark_paid(bid: int, body: PaidIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def mark_paid(bid: int, body: PaidIn, user: AdminUser = Depends(require_perm("payouts.pay")), db: Session = Depends(get_db)):
     b = _batch(db, bid)
     for w in pay.mark_paid(db, b, user, body.bank_ref.strip()):
         enqueue(send_partner_withdrawal_update_task, w.id)

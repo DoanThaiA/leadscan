@@ -1,27 +1,43 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
 import { Dialog, Field, Icon, initials, Skeleton } from "@/components/admin/ui";
 import { api, ApiError } from "@/lib/admin/api";
 import { fmtDateTime, fromNow } from "@/lib/admin/format";
-import type { Role, User } from "@/lib/admin/types";
+import type { Role, RoleRow, RolesResp, User } from "@/lib/admin/types";
 
 type Errors = Record<string, string>;
 
 /** Cổng sự kiện gán được cho tài khoản (backend/app/sites.py) */
 const PORTAL_LABEL: Record<string, string> = { c89: "Cổng CEO 1989", epc: "Cổng EPC" };
 
+/** Giá trị ô chọn vai trò: "admin" hoặc id vai trò */
+const roleValue = (u: User) => (u.role === "admin" ? "admin" : u.role_id ? String(u.role_id) : "");
+const rolePick = (v: string): { role: Role; role_id?: number } => (v === "admin" ? { role: "admin" } : { role: "staff", role_id: Number(v) });
+
+function RoleOptions({ roles }: { roles: RoleRow[] | null }) {
+  return (
+    <>
+      {(roles ?? []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+      <option value="admin">Quản trị viên (toàn quyền)</option>
+    </>
+  );
+}
+
 export default function StaffPage() {
   const { user: me, meta, reloadMeta } = useAdmin();
   const [users, setUsers] = useState<User[] | null>(null);
+  const [roles, setRoles] = useState<RoleRow[] | null>(null);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [resetFor, setResetFor] = useState<User | null>(null);
 
   const load = useCallback(() => {
     api.get<User[]>("/users").then(setUsers, (e) => setError(e.message));
+    api.get<RolesResp>("/roles").then((r) => setRoles(r.items), (e) => setError(e.message));
   }, []);
 
   useEffect(() => {
@@ -29,7 +45,7 @@ export default function StaffPage() {
     load();
   }, [load]);
 
-  async function update(u: User, body: Partial<{ role: Role; is_active: boolean; enrich_role: string; site: string }>) {
+  async function update(u: User, body: Partial<{ role: Role; role_id: number; is_active: boolean; enrich_role: string; site: string }>) {
     try {
       await api.patch(`/users/${u.id}`, body);
       load();
@@ -39,8 +55,10 @@ export default function StaffPage() {
     }
   }
 
-  if (me.role !== "admin") {
-    return <div className="adm-card adm-empty">Chỉ quản trị viên được quản lý nhân viên.</div>;
+  function changeRole(u: User, v: string) {
+    if (!v) return;
+    if (v === "admin" && !confirm(`Cấp TOÀN QUYỀN quản trị cho ${u.full_name}? Người này quản lý được cả nhân viên và vai trò.`)) return;
+    update(u, rolePick(v));
   }
 
   return (
@@ -48,7 +66,7 @@ export default function StaffPage() {
       <div className="adm-head">
         <div>
           <h1>Nhân viên</h1>
-          <p>Tài khoản đăng nhập trang quản trị. Nhân viên xem và chăm sóc khách hàng; quản trị viên thêm quản lý tài khoản và xoá khách hàng. Cột “Làm giàu theo MST” quyết định ai xem được dữ liệu doanh nghiệp (kho A) và dữ liệu cá nhân (kho B).</p>
+          <p>Tài khoản đăng nhập trang quản trị. Nhân viên có đúng các quyền của vai trò được gán; tạo vai trò và chọn từng quyền ở <Link href="/admin/vai-tro" style={{ color: "var(--brand-600)" }}>Vai trò & quyền</Link>. Quản trị viên có mọi quyền.</p>
           <p style={{ marginTop: 6 }}>Cột <b>Phạm vi</b>: chọn một cổng sự kiện (CEO 1989, EPC) thì tài khoản chỉ đăng nhập được ở <span className="mono">c89.leadscan.net/admin</span> / <span className="mono">epc.leadscan.net/admin</span> và chỉ quản lý sự kiện, đăng ký của cổng đó — không vào được dữ liệu khác của LeadScan.</p>
         </div>
         <button className="adm-btn primary" onClick={() => setCreating(true)}><Icon name="plus" size={16} /> Thêm nhân viên</button>
@@ -86,15 +104,18 @@ export default function StaffPage() {
                         </select>
                       </td>
                       <td>
-                        <select className="adm-input" style={{ width: 130, height: 32 }} value={u.role} disabled={self} onChange={(e) => update(u, { role: e.target.value as Role })} aria-label={`Vai trò của ${u.full_name}`}>
-                          {Object.entries(meta.roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                        <select className="adm-input" style={{ width: 190, height: 32 }} value={roleValue(u)} disabled={self || !roles} onChange={(e) => changeRole(u, e.target.value)} aria-label={`Vai trò của ${u.full_name}`}>
+                          {roleValue(u) === "" ? <option value="">Chưa gán vai trò</option> : null}
+                          <RoleOptions roles={roles} />
                         </select>
                       </td>
                       <td>
-                        <select className="adm-input" style={{ width: 190, height: 32 }} value={u.enrich_role ?? ""} disabled={!!u.site} title={u.site ? "Tài khoản cổng sự kiện không vào phân hệ làm giàu" : undefined} onChange={(e) => update(u, { enrich_role: e.target.value })} aria-label={`Vai trò làm giàu dữ liệu của ${u.full_name}`}>
-                          <option value="">{u.role === "admin" ? `Mặc định (${meta.enrich_roles.quan_tri})` : "Không truy cập"}</option>
-                          {Object.entries(meta.enrich_roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                        </select>
+                        {u.role === "admin" && !u.site ? (
+                          <select className="adm-input" style={{ width: 190, height: 32 }} value={u.enrich_role ?? ""} onChange={(e) => update(u, { enrich_role: e.target.value })} aria-label={`Mức làm giàu dữ liệu của ${u.full_name}`}>
+                            <option value="">{`Mặc định (${meta.enrich_roles.quan_tri})`}</option>
+                            {Object.entries(meta.enrich_roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                          </select>
+                        ) : <span className="muted">{u.enrich_access ? "Theo vai trò" : "Không truy cập"}</span>}
                       </td>
                       <td>
                         {u.is_active ? <span className="adm-badge s-active">Đang hoạt động</span> : <span className="adm-badge s-suspended">Đã khoá</span>}
@@ -119,13 +140,13 @@ export default function StaffPage() {
         )}
       </section>
 
-      <CreateUserDialog open={creating} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); load(); reloadMeta(); }} roles={meta.roles} enrichRoles={meta.enrich_roles} />
+      <CreateUserDialog open={creating} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); load(); reloadMeta(); }} roles={roles} />
       <ResetPasswordDialog user={resetFor} onClose={() => setResetFor(null)} />
     </>
   );
 }
 
-function CreateUserDialog({ open, onClose, onCreated, roles, enrichRoles }: { open: boolean; onClose: () => void; onCreated: () => void; roles: Record<string, string>; enrichRoles: Record<string, string> }) {
+function CreateUserDialog({ open, onClose, onCreated, roles }: { open: boolean; onClose: () => void; onCreated: () => void; roles: RoleRow[] | null }) {
   const [errors, setErrors] = useState<Errors>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -137,7 +158,12 @@ function CreateUserDialog({ open, onClose, onCreated, roles, enrichRoles }: { op
     setErrors({});
     setMsg("");
     try {
-      await api.post("/users", f);
+      const { role_pick, ...rest } = f;
+      if (!role_pick) {
+        setErrors({ role_id: "Vui lòng chọn vai trò." });
+        return;
+      }
+      await api.post("/users", { ...rest, ...rolePick(role_pick) });
       (e.target as HTMLFormElement).reset();
       onCreated();
     } catch (err) {
@@ -167,18 +193,13 @@ function CreateUserDialog({ open, onClose, onCreated, roles, enrichRoles }: { op
               {Object.entries(PORTAL_LABEL).map(([k, v]) => <option key={k} value={k}>{v} — chỉ quản lý sự kiện của cổng</option>)}
             </select>
           </Field>
-          <Field label="Vai trò" error={errors.role} htmlFor="u-role">
-            <select id="u-role" className="adm-input" name="role" defaultValue="staff">
-              {Object.entries(roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <Field label="Vai trò" error={errors.role_id ?? errors.role} full htmlFor="u-role">
+            <select id="u-role" className="adm-input" name="role_pick" defaultValue="">
+              <option value="">Chọn vai trò…</option>
+              <RoleOptions roles={roles} />
             </select>
           </Field>
-          <Field label="Làm giàu theo MST" error={errors.enrich_role} htmlFor="u-enrich">
-            <select id="u-enrich" className="adm-input" name="enrich_role" defaultValue="">
-              <option value="">Không truy cập (quản trị viên: mặc định Quản trị hệ thống)</option>
-              {Object.entries(enrichRoles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </Field>
-          <Field label="Mật khẩu ban đầu (≥ 10 ký tự)" error={errors.password} htmlFor="u-pw">
+          <Field label="Mật khẩu ban đầu (≥ 10 ký tự)" error={errors.password} full htmlFor="u-pw">
             <input id="u-pw" className="adm-input" name="password" type="password" minLength={10} autoComplete="new-password" aria-invalid={!!errors.password} />
           </Field>
           <p className="muted full" style={{ fontSize: 12.5 }}>Gửi mật khẩu cho nhân viên qua kênh riêng và nhắc họ đổi ở mục “Tài khoản của tôi”.</p>

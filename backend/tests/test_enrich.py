@@ -10,7 +10,8 @@ from sqlalchemy import inspect, select, text
 
 from app import db as dbmod
 from app.enrich.normalize import bo_dau, parse_mst
-from tests.conftest import _make_user
+from app.permissions import ENRICH_ROLE_CAPS
+from tests.conftest import STAFF_PERMS, _make_user, make_role
 
 PW = "matkhau-enrich-123"
 
@@ -37,7 +38,11 @@ def login_as(enrich_role: str | None, email: str, role: str = "staff") -> TestCl
 
     uid = _make_user(email, f"User {enrich_role}", role, PW)
     with dbmod.new_session() as db:
-        db.get(AdminUser, uid).enrich_role = enrich_role
+        u = db.get(AdminUser, uid)
+        if role == "admin":
+            u.enrich_role = enrich_role
+        elif enrich_role:
+            u.role_id = make_role(f"NV {enrich_role}", {"enrich." + c for c in ENRICH_ROLE_CAPS[enrich_role]} | set(STAFF_PERMS))
         db.commit()
     c = TestClient(app)
     r = c.post("/api/admin/auth/login", json={"email": email, "password": PW})
@@ -345,11 +350,15 @@ def test_admin_defaults_to_system_admin_role(admin):
 
 
 def test_admin_assigns_enrich_role(admin, staff_id):
-    r = admin.patch(f"/api/admin/users/{staff_id}", json={"enrich_role": "kinh_doanh"})
+    # nhân viên: theo quyền enrich.* của vai trò, không nhận enrich_role riêng
+    assert admin.patch(f"/api/admin/users/{staff_id}", json={"enrich_role": "kinh_doanh"}).json()["enrich_access"] is None
+    # quản trị viên khác: giới hạn được mức truy cập
+    r = admin.patch(f"/api/admin/users/{staff_id}", json={"role": "admin", "enrich_role": "kinh_doanh"})
     assert r.status_code == 200 and r.json()["enrich_access"] == "kinh_doanh"
+    assert "enrich.b.personal" not in r.json()["permissions"]
     assert admin.patch(f"/api/admin/users/{staff_id}", json={"enrich_role": "sieu_nhan"}).status_code == 422
     r = admin.patch(f"/api/admin/users/{staff_id}", json={"enrich_role": ""})
-    assert r.json()["enrich_access"] is None
+    assert r.json()["enrich_access"] == "quan_tri"
     # PATCH không gửi enrich_role thì giữ nguyên
     admin.patch(f"/api/admin/users/{staff_id}", json={"enrich_role": "phan_tich"})
     assert admin.patch(f"/api/admin/users/{staff_id}", json={"full_name": "Đổi tên"}).json()["enrich_role"] == "phan_tich"

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
 import { ArticleForm, liveBadge, notifySectionsChanged, useArticleMeta } from "@/components/admin/ArticleForm";
+import { Editable } from "@/components/admin/Can";
 import { Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg } from "@/lib/admin/api";
 import { fmtDateTime } from "@/lib/admin/format";
@@ -14,7 +15,7 @@ import { type ArticleAdmin, articleHref } from "@/lib/blog";
 export default function EditArticlePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useAdmin();
+  const { can } = useAdmin();
   const [a, setA] = useState<ArticleAdmin | null>(null);
   const { sections, topics } = useArticleMeta();
   const [ver, setVer] = useState(0);
@@ -62,9 +63,10 @@ export default function EditArticlePage() {
         <div className="adm-actions" style={{ alignItems: "center" }}>
           {flash ? <span className="adm-badge s-active" role="status">{flash}</span> : null}
           {a.is_live ? <a className="adm-btn" href={articleHref(a)} target="_blank" rel="noopener"><Icon name="external" size={14} /> Xem trang</a> : null}
-          {user.role === "admin" ? <button className="adm-btn danger" onClick={remove}><Icon name="trash" size={14} /> Xoá</button> : null}
+          {can("articles.delete") ? <button className="adm-btn danger" onClick={remove}><Icon name="trash" size={14} /> Xoá</button> : null}
         </div>
       </div>
+      <Editable perm="articles.edit">
       <ArticleForm
         key={ver}
         initialValue={a}
@@ -80,6 +82,7 @@ export default function EditArticlePage() {
           setTimeout(() => setFlash(""), 2500);
         }}
       />
+      </Editable>
     </>
   );
 }

@@ -4,16 +4,40 @@ export interface User {
   id: number;
   email: string;
   full_name: string;
+  /** admin = mọi quyền; staff = theo vai trò được gán (role_id) */
   role: Role;
-  /** vai trò làm giàu dữ liệu đã gán (null = theo mặc định) */
+  role_id: number | null;
+  role_name: string;
+  /** quyền hiệu lực (backend/app/permissions.py) */
+  permissions: string[];
+  /** mức làm giàu dữ liệu đã gán cho quản trị viên (null = theo mặc định) */
   enrich_role: string | null;
-  /** vai trò hiệu lực — quản trị viên mặc định "quan_tri"; null = không vào được phân hệ */
+  /** vai trò hiệu lực trong phân hệ làm giàu; null = không vào được */
   enrich_access: string | null;
   /** tài khoản cổng sự kiện (c89 / epc); null = nhân viên LeadScan */
   site: string | null;
   is_active: boolean;
   created_at: string;
   last_login_at: string | null;
+}
+
+export interface RoleRow {
+  id: number;
+  name: string;
+  description: string;
+  permissions: string[];
+  users: number;
+}
+
+export interface PermissionGroup {
+  key: string;
+  label: string;
+  permissions: { key: string; label: string; hint: string; implies: string[] }[];
+}
+
+export interface RolesResp {
+  items: RoleRow[];
+  groups: PermissionGroup[];
 }
 
 export interface UserRef {

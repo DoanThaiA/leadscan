@@ -8,7 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app import accounts
-from app.auth import current_user, require_admin
+from app.auth import require_perm
 from app.config import get_settings
 from app.db import get_db, utcnow
 from app.models import (
@@ -83,7 +83,7 @@ def _company_ref(c: Company) -> dict:
 
 
 @router.get("/commerce-meta")
-def commerce_meta(_: AdminUser = Depends(current_user)):
+def commerce_meta(_: AdminUser = Depends(require_perm("opportunities.view", "companies.view", "search_requests.view", "enrich_requests.view", "payments.view", "invoices.view"))):
     cfg = get_settings()
     return {
         "opp_statuses": OPP_STATUSES,
@@ -108,7 +108,7 @@ def commerce_meta(_: AdminUser = Depends(current_user)):
 
 
 @router.get("/commerce-stats")
-def commerce_stats(_: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def commerce_stats(_: AdminUser = Depends(require_perm("dashboard.view")), db: Session = Depends(get_db)):
     since = utcnow() - timedelta(days=30)
     revenue = db.scalar(select(func.coalesce(func.sum(PaymentOrder.paid_amount), 0)).where(PaymentOrder.status == "paid", PaymentOrder.paid_at >= since))
     sold = db.scalar(select(func.count()).select_from(Purchase).where(Purchase.created_at >= since))
@@ -169,7 +169,7 @@ def list_opps(
     status: str = "",
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("opportunities.view")),
     db: Session = Depends(get_db),
 ):
     stmt = select(Opportunity)
@@ -198,7 +198,7 @@ def _opp_detail(db: Session, o: Opportunity) -> dict:
 
 
 @router.post("/opportunities", status_code=201)
-def create_opp(body: OppIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def create_opp(body: OppIn, user: AdminUser = Depends(require_perm("opportunities.edit")), db: Session = Depends(get_db)):
     o = Opportunity(code=_next_opp_code(db), title=body.title, created_by_id=user.id)
     _apply_opp(o, body)
     db.add(o)
@@ -219,7 +219,7 @@ def _get_opp(db: Session, opp_id: int) -> Opportunity:
 
 
 @router.get("/opportunities/{opp_id}")
-def get_opp(opp_id: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def get_opp(opp_id: int, _: AdminUser = Depends(require_perm("opportunities.view")), db: Session = Depends(get_db)):
     o = _get_opp(db, opp_id)
     buyers = db.scalars(select(Purchase).where(Purchase.opportunity_id == o.id).order_by(Purchase.id.desc())).unique().all()
     return {
@@ -251,7 +251,7 @@ class RefundIn(BaseModel):
 
 
 @router.post("/purchases/{purchase_id}/refund")
-def refund_purchase(purchase_id: int, body: RefundIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def refund_purchase(purchase_id: int, body: RefundIn, user: AdminUser = Depends(require_perm("opportunities.refund")), db: Session = Depends(get_db)):
     """Duyệt hoàn điểm cho phiếu đã mua (vd. cơ hội bị sửa không còn phù hợp). Lịch sử mua giữ nguyên, ghi bút toán "Hoàn điểm"."""
     p = db.get(Purchase, purchase_id)
     if not p:
@@ -262,7 +262,7 @@ def refund_purchase(purchase_id: int, body: RefundIn, user: AdminUser = Depends(
 
 
 @router.put("/opportunities/{opp_id}")
-def update_opp(opp_id: int, body: OppIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_opp(opp_id: int, body: OppIn, user: AdminUser = Depends(require_perm("opportunities.edit")), db: Session = Depends(get_db)):
     o = _get_opp(db, opp_id)
     if body.max_buyers < o.sold_count:
         raise HTTPException(400, f"Đã bán {o.sold_count} phiếu, số lượt bán tối đa không được nhỏ hơn.")
@@ -276,7 +276,7 @@ def update_opp(opp_id: int, body: OppIn, user: AdminUser = Depends(current_user)
 
 
 @router.delete("/opportunities/{opp_id}", status_code=204)
-def delete_opp(opp_id: int, _: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def delete_opp(opp_id: int, _: AdminUser = Depends(require_perm("opportunities.delete")), db: Session = Depends(get_db)):
     o = _get_opp(db, opp_id)
     if o.sold_count:
         raise HTTPException(400, "Cơ hội đã có người mua — hãy chuyển sang “Đã đóng” thay vì xoá.")
@@ -306,19 +306,19 @@ def _get_attachment(db: Session, att_id: int) -> OpportunityAttachment:
 
 
 @router.get("/attachments/config")
-def attachment_config(_: AdminUser = Depends(current_user)):
+def attachment_config(_: AdminUser = Depends(require_perm("opportunities.view"))):
     return attachments.limits()
 
 
 @router.post("/attachments/init", status_code=201)
-def attachment_init(body: AttachInitIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def attachment_init(body: AttachInitIn, user: AdminUser = Depends(require_perm("opportunities.edit")), db: Session = Depends(get_db)):
     """Bước 1: khai báo tệp → link PUT ký sẵn để trình duyệt tải thẳng lên R2 (gửi kèm header Content-Type trả về)."""
     a, url = attachments.init_upload(db, user, body.filename, body.size)
     return {"attachment": attachments.out(a, signed=False), "upload_url": url, "content_type": a.content_type, "expires_in": 600}
 
 
 @router.post("/attachments/{att_id}/complete")
-def attachment_complete(att_id: int, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def attachment_complete(att_id: int, user: AdminUser = Depends(require_perm("opportunities.edit")), db: Session = Depends(get_db)):
     """Bước 3: trình duyệt đã PUT xong → kiểm tra tệp trên R2, ảnh thì bỏ EXIF + tạo ảnh nhỏ."""
     a = _get_attachment(db, att_id)
     if a.opportunity_id is None and a.uploaded_by_id != user.id:
@@ -327,7 +327,7 @@ def attachment_complete(att_id: int, user: AdminUser = Depends(current_user), db
 
 
 @router.patch("/attachments/{att_id}")
-def attachment_patch(att_id: int, body: AttachPatchIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def attachment_patch(att_id: int, body: AttachPatchIn, _: AdminUser = Depends(require_perm("opportunities.edit")), db: Session = Depends(get_db)):
     a = _get_attachment(db, att_id)
     attachments.update_caption(a, body.caption)
     db.commit()
@@ -335,7 +335,7 @@ def attachment_patch(att_id: int, body: AttachPatchIn, _: AdminUser = Depends(cu
 
 
 @router.delete("/attachments/{att_id}", status_code=204)
-def attachment_delete(att_id: int, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def attachment_delete(att_id: int, user: AdminUser = Depends(require_perm("opportunities.edit")), db: Session = Depends(get_db)):
     """Huỷ tệp vừa tải lên nhưng chưa lưu vào phiếu. Tệp đã thuộc phiếu thì bỏ khỏi danh sách rồi lưu phiếu."""
     a = _get_attachment(db, att_id)
     if a.opportunity_id is not None:
@@ -366,7 +366,7 @@ def list_orders(
     promo: str = Query("", max_length=40),  # lọc đơn dùng mã khuyến mãi
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("payments.view")),
     db: Session = Depends(get_db),
 ):
     db.query(PaymentOrder).filter(PaymentOrder.status == "pending", PaymentOrder.expires_at < utcnow()).update({"status": "expired"}, synchronize_session=False)
@@ -385,7 +385,7 @@ def list_orders(
 
 
 @router.post("/orders/{order_id}/confirm")
-def confirm_order(order_id: int, body: ConfirmOrderIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def confirm_order(order_id: int, body: ConfirmOrderIn, user: AdminUser = Depends(require_perm("payments.confirm")), db: Session = Depends(get_db)):
     """Xác nhận tay (dự phòng khi webhook lỗi) — chỉ quản trị viên, phải ghi rõ đã đối soát thế nào."""
     o = db.get(PaymentOrder, order_id)
     if not o:
@@ -400,7 +400,7 @@ def confirm_order(order_id: int, body: ConfirmOrderIn, user: AdminUser = Depends
 
 
 @router.post("/orders/{order_id}/cancel")
-def cancel_order(order_id: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def cancel_order(order_id: int, _: AdminUser = Depends(require_perm("payments.cancel")), db: Session = Depends(get_db)):
     o = db.get(PaymentOrder, order_id)
     if not o:
         raise HTTPException(404, "Không tìm thấy đơn.")
@@ -423,7 +423,7 @@ def _inv_out(i: InvoiceRequest) -> dict:
 
 @router.get("/invoices")
 def list_invoices(
-    status: str = "", page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), _: AdminUser = Depends(current_user), db: Session = Depends(get_db)
+    status: str = "", page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), _: AdminUser = Depends(require_perm("invoices.view")), db: Session = Depends(get_db)
 ):
     stmt = select(InvoiceRequest)
     if status:
@@ -434,7 +434,7 @@ def list_invoices(
 
 
 @router.patch("/invoices/{invoice_id}")
-def update_invoice(invoice_id: int, body: InvoiceAdminIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_invoice(invoice_id: int, body: InvoiceAdminIn, _: AdminUser = Depends(require_perm("invoices.edit")), db: Session = Depends(get_db)):
     i = db.get(InvoiceRequest, invoice_id)
     if not i:
         raise HTTPException(404, "Không tìm thấy yêu cầu hoá đơn.")
@@ -451,7 +451,7 @@ def update_invoice(invoice_id: int, body: InvoiceAdminIn, _: AdminUser = Depends
 
 
 @router.post("/invoices/{invoice_id}/einvoice")
-def issue_einvoice(invoice_id: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def issue_einvoice(invoice_id: int, _: AdminUser = Depends(require_perm("invoices.edit")), db: Session = Depends(get_db)):
     """Phát hành (hoặc kiểm tra lại) hoá đơn điện tử IAM ngay — dùng khi lần tự xuất bị lỗi hoặc hoá đơn đang là nháp."""
     if not get_settings().iam_enabled:
         raise HTTPException(400, "Chưa bật hoá đơn điện tử IAM (LEADSCAN_IAM_ENABLED).")
@@ -468,7 +468,7 @@ def issue_einvoice(invoice_id: int, _: AdminUser = Depends(current_user), db: Se
 
 
 @router.post("/invoices/{invoice_id}/resend")
-def resend_invoice(invoice_id: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def resend_invoice(invoice_id: int, _: AdminUser = Depends(require_perm("invoices.edit")), db: Session = Depends(get_db)):
     if not db.get(InvoiceRequest, invoice_id):
         raise HTTPException(404, "Không tìm thấy yêu cầu hoá đơn.")
     enqueue(send_invoice_request_task, invoice_id)
@@ -486,7 +486,7 @@ def _enrich_out(e: EnrichRequest) -> dict:
 
 
 @router.get("/enrich-requests")
-def list_enrich(status: str = "", _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def list_enrich(status: str = "", _: AdminUser = Depends(require_perm("enrich_requests.view")), db: Session = Depends(get_db)):
     stmt = select(EnrichRequest)
     if status:
         stmt = stmt.where(EnrichRequest.status == status)
@@ -495,7 +495,7 @@ def list_enrich(status: str = "", _: AdminUser = Depends(current_user), db: Sess
 
 
 @router.patch("/enrich-requests/{req_id}")
-def update_enrich(req_id: int, body: EnrichAdminIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_enrich(req_id: int, body: EnrichAdminIn, _: AdminUser = Depends(require_perm("enrich_requests.edit")), db: Session = Depends(get_db)):
     e = db.get(EnrichRequest, req_id)
     if not e:
         raise HTTPException(404, "Không tìm thấy yêu cầu.")
@@ -540,7 +540,7 @@ def _search_admin_out(r: SearchRequest, match_count: int = 0) -> dict:
 
 
 @router.get("/search-requests")
-def list_search_requests(status: str = "", _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def list_search_requests(status: str = "", _: AdminUser = Depends(require_perm("search_requests.view")), db: Session = Depends(get_db)):
     stmt = select(SearchRequest)
     if status:
         stmt = stmt.where(SearchRequest.status == status)
@@ -552,7 +552,7 @@ def list_search_requests(status: str = "", _: AdminUser = Depends(current_user),
 
 
 @router.patch("/search-requests/{req_id}")
-def update_search_request(req_id: int, body: SearchAdminIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_search_request(req_id: int, body: SearchAdminIn, user: AdminUser = Depends(require_perm("search_requests.edit")), db: Session = Depends(get_db)):
     r = db.get(SearchRequest, req_id)
     if not r:
         raise HTTPException(404, "Không tìm thấy yêu cầu.")
@@ -567,7 +567,7 @@ def update_search_request(req_id: int, body: SearchAdminIn, user: AdminUser = De
 
 
 @router.post("/search-requests/{req_id}/rematch")
-def rematch_search_request(req_id: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def rematch_search_request(req_id: int, _: AdminUser = Depends(require_perm("search_requests.edit")), db: Session = Depends(get_db)):
     """So khớp lại phiếu tìm cơ hội với toàn bộ phiếu cơ hội đang bán (vd. sau khi nhập thêm cơ hội hàng loạt)."""
     r = db.get(SearchRequest, req_id)
     if not r:
@@ -581,7 +581,7 @@ def rematch_search_request(req_id: int, _: AdminUser = Depends(current_user), db
 
 
 @router.post("/search-requests/{req_id}/resend-email")
-def resend_search_email(req_id: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def resend_search_email(req_id: int, _: AdminUser = Depends(require_perm("search_requests.edit")), db: Session = Depends(get_db)):
     if not db.get(SearchRequest, req_id):
         raise HTTPException(404, "Không tìm thấy yêu cầu.")
     enqueue(send_search_request_task, req_id)
@@ -596,7 +596,7 @@ def _member_out(m: MemberUser) -> dict:
 
 
 @router.get("/companies/{company_id}/account")
-def company_account(company_id: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def company_account(company_id: int, _: AdminUser = Depends(require_perm("companies.view")), db: Session = Depends(get_db)):
     c = db.get(Company, company_id)
     if not c:
         raise HTTPException(404, "Không tìm thấy khách hàng.")
@@ -620,7 +620,7 @@ def company_account(company_id: int, _: AdminUser = Depends(current_user), db: S
 
 
 @router.post("/companies/{company_id}/wallet/adjust")
-def adjust_wallet(company_id: int, body: AdjustIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def adjust_wallet(company_id: int, body: AdjustIn, user: AdminUser = Depends(require_perm("companies.wallet")), db: Session = Depends(get_db)):
     c = wallet.lock_company(db, company_id)
     wallet.post(db, c, body.amount, "adjust", body.note, actor_id=user.id)
     db.add(Activity(company_id=c.id, kind="update", actor_id=user.id, content=f"Điều chỉnh {body.amount:+,} điểm: {body.note}".replace(",", ".")))
@@ -629,7 +629,7 @@ def adjust_wallet(company_id: int, body: AdjustIn, user: AdminUser = Depends(req
 
 
 @router.post("/companies/{company_id}/members", status_code=201)
-def create_member(company_id: int, body: MemberCreateIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def create_member(company_id: int, body: MemberCreateIn, user: AdminUser = Depends(require_perm("companies.account")), db: Session = Depends(get_db)):
     c = db.get(Company, company_id)
     if not c:
         raise HTTPException(404, "Không tìm thấy khách hàng.")
@@ -648,7 +648,7 @@ def create_member(company_id: int, body: MemberCreateIn, user: AdminUser = Depen
 
 
 @router.patch("/members/{member_id}")
-def update_member(member_id: int, body: MemberUpdateIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_member(member_id: int, body: MemberUpdateIn, user: AdminUser = Depends(require_perm("companies.account")), db: Session = Depends(get_db)):
     m = db.get(MemberUser, member_id)
     if not m:
         raise HTTPException(404, "Không tìm thấy tài khoản.")

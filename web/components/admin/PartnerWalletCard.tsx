@@ -9,6 +9,7 @@ import { fmtDate, fmtDateTime } from "@/lib/admin/format";
 import type { AdminPartnerDetail } from "@/lib/admin/partners";
 import type { Credit, WalletSummary } from "@/lib/partner/api";
 import { vnd } from "@/lib/partner/content";
+import { Can } from "./Can";
 
 const STATE_BADGE = { pending: "contacted", available: "active", void: "suspended" } as const;
 
@@ -44,8 +45,8 @@ export function CreditTable({ items, showSub = true }: { items: Credit[]; showSu
   );
 }
 
-/** Ví hoa hồng của 1 đối tác: số dư, hạn mức, thoả thuận riêng, điều chỉnh tay (quản trị viên), lịch sử khoản ghi. */
-export function PartnerWalletCard({ p, isAdmin, onChanged }: { p: AdminPartnerDetail; isAdmin: boolean; onChanged: (d: AdminPartnerDetail, msg: string) => void }) {
+/** Ví hoa hồng của 1 đối tác: số dư, hạn mức, thoả thuận riêng, điều chỉnh tay (theo quyền), lịch sử khoản ghi. */
+export function PartnerWalletCard({ p, onChanged }: { p: AdminPartnerDetail; onChanged: (d: AdminPartnerDetail, msg: string) => void }) {
   const [items, setItems] = useState<Credit[] | null>(null);
   const [dlg, setDlg] = useState<null | "adjust" | "terms">(null);
   const [amount, setAmount] = useState("");
@@ -86,12 +87,10 @@ export function PartnerWalletCard({ p, isAdmin, onChanged }: { p: AdminPartnerDe
     <section className="adm-card">
       <div className="hd">
         <h2>Ví hoa hồng</h2>
-        {isAdmin ? (
-          <div className="adm-actions">
-            <button className="adm-btn sm" onClick={openTerms}>Thoả thuận riêng</button>
-            <button className="adm-btn sm" onClick={() => { setErr(""); setDlg("adjust"); }}>Điều chỉnh</button>
-          </div>
-        ) : null}
+        <div className="adm-actions">
+          <Can perm="partners.manage"><button className="adm-btn sm" onClick={openTerms}>Thoả thuận riêng</button></Can>
+          <Can perm="partners.wallet"><button className="adm-btn sm" onClick={() => { setErr(""); setDlg("adjust"); }}>Điều chỉnh</button></Can>
+        </div>
       </div>
       <div className="bd" style={{ display: "grid", gap: 12 }}>
         <dl className="adm-kv">

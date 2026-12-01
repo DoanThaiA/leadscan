@@ -23,8 +23,8 @@ const TYPES: Record<string, string> = {
 
 /** Cờ gian lận (brief mục 9 & 10): chỉ là dấu hiệu để xem xét — quản trị viên khoá tài khoản hoặc bỏ qua cờ (ghi lý do vào nhật ký). */
 export default function PartnerFraudPage() {
-  const { user } = useAdmin();
-  const isAdmin = user.role === "admin";
+  const { can } = useAdmin();
+  const isAdmin = can("partners.fraud");
   const [items, setItems] = useState<FraudFlag[] | null>(null);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -166,12 +166,12 @@ export default function PartnerFraudPage() {
                         <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
                           <Link href={`/admin/doi-tac/${p.id}`} className="mono" style={{ color: "var(--brand-600)" }}>{p.code}</Link> · {p.full_name}
                           {p.status === "locked" ? <StatusBadge status="suspended" label="Đã khoá" />
-                            : isAdmin ? <button className="adm-btn sm danger" onClick={() => open({ kind: "lock", partner: p })} aria-label={`Khoá ${p.code}`}><Icon name="lock" size={12} /> Khoá</button> : null}
+                            : can("partners.manage") ? <button className="adm-btn sm danger" onClick={() => open({ kind: "lock", partner: p })} aria-label={`Khoá ${p.code}`}><Icon name="lock" size={12} /> Khoá</button> : null}
                         </div>
                       ))}
                     </td>
                     <td style={{ whiteSpace: "nowrap" }}>
-                      {!isAdmin ? <span className="muted" style={{ fontSize: 12.5 }}>Chỉ quản trị viên</span>
+                      {!isAdmin ? <span className="muted" style={{ fontSize: 12.5 }}>Chỉ xem</span>
                         : f.status === "open"
                           ? <button className="adm-btn sm" onClick={() => open({ kind: "review", flag: f })}><Icon name="check" size={12} /> Bỏ qua cờ</button>
                           : <button className="adm-btn sm" onClick={() => open({ kind: "reopen", flag: f })}>Mở lại</button>}

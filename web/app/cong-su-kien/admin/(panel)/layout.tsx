@@ -5,8 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { AdminProvider, useAdmin } from "@/components/admin/AdminContext";
+import { NoAccess } from "@/components/admin/Can";
 import { Icon, initials } from "@/components/admin/ui";
 import { useSite } from "@/components/sites/SiteContext";
+import { canOpen } from "@/lib/admin/access";
 import { api } from "@/lib/admin/api";
 
 // Cổng chỉ quản lý sự kiện: 3 mục, không có khách hàng / thanh toán / bài viết của LeadScan
@@ -25,7 +27,7 @@ function active(path: string): string {
 
 function Shell({ children }: { children: ReactNode }) {
   const site = useSite();
-  const { user, meta } = useAdmin();
+  const { user } = useAdmin();
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -63,7 +65,7 @@ function Shell({ children }: { children: ReactNode }) {
       <aside className={open ? "adm-side open" : "adm-side"}>
         <Link href="/admin/su-kien" className="adm-logo" style={{ gap: 10 }}>{logo}</Link>
         <nav className="adm-nav" aria-label="Quản trị sự kiện">
-          {NAV.map((n) => (
+          {NAV.filter((n) => canOpen(user, n.href)).map((n) => (
             <Link key={n.href} href={n.href} className={on === n.href ? "on" : undefined} aria-current={on === n.href ? "page" : undefined}>
               <Icon name={n.icon} />
               {n.label}
@@ -75,7 +77,7 @@ function Shell({ children }: { children: ReactNode }) {
             <span className="adm-avatar">{initials(user.full_name)}</span>
             <div>
               <b>{user.full_name}</b>
-              <span>{user.site ? meta.roles[user.role] : "Quản trị viên LeadScan"}</span>
+              <span>{user.site ? user.role_name : "Quản trị viên LeadScan"}</span>
             </div>
           </div>
           <a className="adm-btn sm" href="/" target="_blank" rel="noopener">
@@ -87,7 +89,7 @@ function Shell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className="adm-main">{children}</main>
+      <main className="adm-main">{canOpen(user, path) ? children : <NoAccess />}</main>
     </div>
   );
 }

@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.auth import current_user, require_admin
+from app.auth import check_perm, require_perm
 from app.db import get_db, utcnow
 from app.models import PARTNER_KINDS, PARTNER_STATUSES, PARTNER_TIERS, AdminUser, PartnerEvent, PartnerUser
 from app.partner_auth import end_all_sessions
@@ -77,7 +77,7 @@ def _get(db: Session, partner_id: int) -> PartnerUser:
 
 
 @router.get("/meta")
-def meta(_: AdminUser = Depends(current_user)):
+def meta(_: AdminUser = Depends(require_perm("partners.view"))):
     return {"statuses": PARTNER_STATUSES, "tiers": PARTNER_TIERS, "kinds": PARTNER_KINDS}
 
 
@@ -89,7 +89,7 @@ def list_partners(
     tier: str = "",
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("partners.view")),
     db: Session = Depends(get_db),
 ):
     stmt = select(PartnerUser)
@@ -120,7 +120,7 @@ def list_partners(
 
 
 @router.get("/{partner_id}")
-def get_partner(partner_id: int, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def get_partner(partner_id: int, _: AdminUser = Depends(require_perm("partners.view")), db: Session = Depends(get_db)):
     return _detail(db, _get(db, partner_id))
 
 
@@ -129,7 +129,7 @@ class VerifyEmailIn(BaseModel):
 
 
 @router.post("/{partner_id}/verify-email")
-def verify_email(partner_id: int, body: VerifyEmailIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def verify_email(partner_id: int, body: VerifyEmailIn, user: AdminUser = Depends(require_perm("partners.edit")), db: Session = Depends(get_db)):
     """Kích hoạt tay (xác nhận email) — khi đối tác không nhận được mã OTP qua email và đã liên hệ đối chiếu."""
     p = _get(db, partner_id)
     if p.email_verified_at:
@@ -151,12 +151,11 @@ class PartnerUpdateIn(BaseModel):
 
 
 @router.patch("/{partner_id}")
-def update_partner(partner_id: int, body: PartnerUpdateIn, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_partner(partner_id: int, body: PartnerUpdateIn, user: AdminUser = Depends(require_perm("partners.edit", "partners.manage")), db: Session = Depends(get_db)):
     p = _get(db, partner_id)
     why = f" — {body.reason.strip()}" if body.reason.strip() else ""
     if (body.status is not None and body.status != p.status) or (body.tier is not None and body.tier != p.tier):
-        if user.role != "admin":
-            raise HTTPException(403, "Chỉ quản trị viên được khoá tài khoản hoặc đổi hạng đối tác.")
+        check_perm(user, "partners.manage", "Vai trò của bạn không được khoá tài khoản hoặc đổi hạng đối tác.")
     if body.status is not None and body.status != p.status:
         if body.status == "locked" and not body.reason.strip():
             raise HTTPException(422, "Vui lòng ghi lý do khoá tài khoản.")
@@ -171,8 +170,7 @@ def update_partner(partner_id: int, body: PartnerUpdateIn, user: AdminUser = Dep
         db.add(PartnerEvent(partner_id=p.id, kind="tier", actor_id=user.id, content=f"Đổi hạng {old} → {PARTNER_TIERS[body.tier]}{why}"[:500]))
     for field, label in (("custom_rate", "Hoa hồng riêng (%)"), ("custom_cafe_quota", "Hạn mức ly cafe riêng/tháng")):
         if field in body.model_fields_set and getattr(body, field) != getattr(p, field):
-            if user.role != "admin":
-                raise HTTPException(403, "Chỉ quản trị viên được đặt thoả thuận riêng.")
+            check_perm(user, "partners.manage", "Vai trò của bạn không được đặt thoả thuận riêng.")
             new = getattr(body, field)
             if field == "custom_rate" and new is not None and new > partner_wallet.settings(db)["rate_max"]:
                 raise HTTPException(422, f"Hoa hồng riêng tối đa {partner_wallet.settings(db)['rate_max']}%.")
@@ -181,6 +179,7 @@ def update_partner(partner_id: int, body: PartnerUpdateIn, user: AdminUser = Dep
             db.add(PartnerEvent(partner_id=p.id, kind="tier", actor_id=user.id,
                                 content=f"{label}: {'theo hạng' if old_v is None else old_v} → {'theo hạng' if new is None else new}{why}"[:500]))
     if body.note is not None and body.note != p.note:
+        check_perm(user, "partners.edit")
         p.note = body.note
         db.add(PartnerEvent(partner_id=p.id, kind="note", actor_id=user.id, content="Cập nhật ghi chú nội bộ"))
     db.commit()
@@ -195,7 +194,7 @@ def partner_wallet_view(
     partner_id: int,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("partners.view")),
     db: Session = Depends(get_db),
 ):
     from app.models import PartnerCredit
@@ -214,7 +213,7 @@ class AdjustIn(BaseModel):
 
 
 @router.post("/{partner_id}/adjust")
-def adjust_wallet(partner_id: int, body: AdjustIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def adjust_wallet(partner_id: int, body: AdjustIn, user: AdminUser = Depends(require_perm("partners.wallet")), db: Session = Depends(get_db)):
     """Điều chỉnh tay (Khả dụng ngay) — vd. bù lỗi tính, khoản thưởng riêng theo hợp đồng. Bắt buộc lý do, ghi nhật ký."""
     p = _get(db, partner_id)
     partner_wallet.adjust(db, p, body.amount, body.reason.strip(), user)
@@ -241,7 +240,7 @@ def _settings_out(db: Session) -> dict:
 
 
 @settings_router.get("")
-def get_settings_view(_: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def get_settings_view(_: AdminUser = Depends(require_perm("partners.view")), db: Session = Depends(get_db)):
     return _settings_out(db)
 
 
@@ -251,7 +250,7 @@ class SettingsIn(BaseModel):
 
 
 @settings_router.put("")
-def put_settings(body: SettingsIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def put_settings(body: SettingsIn, user: AdminUser = Depends(require_perm("partners.settings")), db: Session = Depends(get_db)):
     """Chỉ áp dụng cho các khoản ghi SAU khi đổi; khoản đã ghi giữ nguyên (có căn cứ tính trong từng khoản)."""
     partner_wallet.update_settings(db, body.values, user, body.reason.strip())
     return _settings_out(db)

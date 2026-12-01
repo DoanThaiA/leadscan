@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
+import { Can } from "@/components/admin/Can";
 import { AccountCard } from "@/components/admin/AccountCard";
 import { useAdmin } from "@/components/admin/AdminContext";
 import { Dialog, Field, Icon, Skeleton, StatusBadge } from "@/components/admin/ui";
@@ -29,7 +30,7 @@ const formObj = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)
 export default function CompanyDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { meta, user } = useAdmin();
+  const { meta, can } = useAdmin();
   const [c, setC] = useState<Company | null>(null);
   const [loadError, setLoadError] = useState("");
   const [flash, setFlash] = useState("");
@@ -99,6 +100,7 @@ export default function CompanyDetailPage() {
           <select
             className="adm-input"
             style={{ width: 160 }}
+            disabled={!can("companies.edit")}
             aria-label="Trạng thái"
             value={c.status}
             onChange={(e) => patch({ status: e.target.value }, "Đã đổi trạng thái").catch((err) => alert(errOf(err)[0]))}
@@ -108,6 +110,7 @@ export default function CompanyDetailPage() {
           <select
             className="adm-input"
             style={{ width: 180 }}
+            disabled={!can("companies.edit")}
             aria-label="Người phụ trách"
             value={c.assigned_to ? String(c.assigned_to.id) : ""}
             onChange={(e) =>
@@ -117,7 +120,7 @@ export default function CompanyDetailPage() {
             <option value="">Chưa giao</option>
             {meta.staff.map((s) => <option key={s.id} value={String(s.id)}>{s.full_name}</option>)}
           </select>
-          {user.role === "admin" ? <DeleteButton company={c} onDeleted={() => router.replace("/admin/khach-hang")} /> : null}
+          {can("companies.delete") ? <DeleteButton company={c} onDeleted={() => router.replace("/admin/khach-hang")} /> : null}
         </div>
       </div>
 
@@ -163,7 +166,7 @@ function CompanyInfo({ c, sizes, onSave }: { c: Company; sizes: string[]; onSave
     <section className="adm-card">
       <div className="hd">
         <h2>Thông tin doanh nghiệp</h2>
-        {!editing ? <button className="adm-btn sm" onClick={() => setEditing(true)}><Icon name="edit" size={14} /> Sửa</button> : null}
+        {!editing ? <Can perm="companies.edit"><button className="adm-btn sm" onClick={() => setEditing(true)}><Icon name="edit" size={14} /> Sửa</button></Can> : null}
       </div>
       <div className="bd">
         {editing ? (
@@ -253,7 +256,7 @@ function ProfileCard({ c, onSaved }: { c: Company; onSaved: () => void }) {
           <h2>Chân dung cơ hội</h2>
           <p className="muted" style={{ fontSize: 12.5 }}>Đầu vào để AI tìm và chấm điểm cơ hội</p>
         </div>
-        {!editing ? <button className="adm-btn sm" onClick={() => setEditing(true)}><Icon name="edit" size={14} /> Sửa</button> : null}
+        {!editing ? <Can perm="companies.edit"><button className="adm-btn sm" onClick={() => setEditing(true)}><Icon name="edit" size={14} /> Sửa</button></Can> : null}
       </div>
       <div className="bd">
         {editing ? (
@@ -363,7 +366,7 @@ function Contacts({ c, onChanged }: { c: Company; onChanged: () => void }) {
     <section className="adm-card">
       <div className="hd">
         <h2>Người liên hệ ({c.contacts.length})</h2>
-        <button className="adm-btn sm" onClick={() => setEditing("new")}><Icon name="plus" size={14} /> Thêm</button>
+        <Can perm="companies.edit"><button className="adm-btn sm" onClick={() => setEditing("new")}><Icon name="plus" size={14} /> Thêm</button></Can>
       </div>
       <div className="bd" style={{ paddingTop: 4, paddingBottom: 4 }}>
         {c.contacts.map((ct) => (
@@ -377,10 +380,10 @@ function Contacts({ c, onChanged }: { c: Company; onChanged: () => void }) {
               {ct.phone ? <a href={`tel:${ct.phone}`}>{ct.phone}</a> : null}
               {ct.email ? <a href={`mailto:${ct.email}`} className="muted">{ct.email}</a> : null}
             </div>
-            <div style={{ display: "flex", gap: 4, alignItems: "flex-start" }}>
+            <Can perm="companies.edit"><div style={{ display: "flex", gap: 4, alignItems: "flex-start" }}>
               <button className="adm-btn sm ghost" onClick={() => setEditing(ct)} aria-label={`Sửa ${ct.full_name}`}><Icon name="edit" size={14} /></button>
               <button className="adm-btn sm ghost danger" onClick={() => remove(ct)} aria-label={`Xoá ${ct.full_name}`}><Icon name="trash" size={14} /></button>
-            </div>
+            </div></Can>
           </div>
         ))}
       </div>
@@ -442,7 +445,7 @@ function Timeline({ c, onAdded }: { c: Company; onAdded: () => void }) {
     <section className="adm-card">
       <div className="hd"><h2>Ghi chú & lịch sử</h2></div>
       <div className="bd" style={{ display: "grid", gap: 14 }}>
-        <form onSubmit={add} style={{ display: "grid", gap: 8 }}>
+        <Can perm="companies.edit"><form onSubmit={add} style={{ display: "grid", gap: 8 }}>
           {msg ? <div className="adm-alert">{msg}</div> : null}
           <textarea
             className="adm-input"
@@ -459,7 +462,7 @@ function Timeline({ c, onAdded }: { c: Company; onAdded: () => void }) {
             <span className="muted" style={{ fontSize: 12, marginRight: "auto", alignSelf: "center" }}>Ctrl + Enter để lưu</span>
             <button className="adm-btn primary sm" disabled={busy || !text.trim()}>{busy ? "Đang lưu…" : "Thêm ghi chú"}</button>
           </div>
-        </form>
+        </form></Can>
         <ul className="adm-timeline">
           {c.activities.map((a) => (
             <li key={a.id} className={`k-${a.kind}`}>

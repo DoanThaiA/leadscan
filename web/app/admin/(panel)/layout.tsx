@@ -5,14 +5,16 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 
 import { AdminProvider, useAdmin } from "@/components/admin/AdminContext";
+import { NoAccess } from "@/components/admin/Can";
 import { SECTIONS_CHANGED } from "@/components/admin/ArticleForm";
 import { Icon, initials } from "@/components/admin/ui";
+import { canOpen } from "@/lib/admin/access";
 import { api } from "@/lib/admin/api";
 import { Logo } from "@/components/brand/Logo";
 
 // tree: "articles" = mục cha xổ xuống các danh mục bài viết (tải từ API)
 // also: các trang khác cũng tính là thuộc mục này (vd tuyển dụng nằm trong menu xổ "Bài viết")
-type NavItem = { href: string; label: string; icon: string; exact?: boolean; adminOnly?: boolean; enrich?: boolean; tree?: "articles" | "events"; also?: string[] };
+type NavItem = { href: string; label: string; icon: string; exact?: boolean; tree?: "articles" | "events"; also?: string[] };
 type NavGroup = { id: string; label: string; items: NavItem[] };
 
 // Menu chia theo nhóm nghiệp vụ. Nhóm không có label (Tổng quan) luôn hiện, không thu gọn.
@@ -22,7 +24,8 @@ const NAV: NavGroup[] = [
     id: "users", label: "Người dùng", items: [
       { href: "/admin/khach-hang", label: "Khách hàng", icon: "building" },
       { href: "/admin/doi-tac", label: "Đối tác", icon: "users" },
-      { href: "/admin/nhan-vien", label: "Nhân viên", icon: "user", adminOnly: true },
+      { href: "/admin/nhan-vien", label: "Nhân viên", icon: "user" },
+      { href: "/admin/vai-tro", label: "Vai trò & quyền", icon: "lock" },
     ],
   },
   {
@@ -32,7 +35,7 @@ const NAV: NavGroup[] = [
       { href: "/admin/xac-minh-doi-tac", label: "Xác minh cơ hội đối tác", icon: "flag" },
       { href: "/admin/email-co-hoi", label: "Cơ hội từ email", icon: "mail" },
       { href: "/admin/enrich", label: "Yêu cầu enrich", icon: "spark" },
-      { href: "/admin/lam-giau", label: "Làm giàu theo MST", icon: "layers", enrich: true },
+      { href: "/admin/lam-giau", label: "Làm giàu theo MST", icon: "layers" },
     ],
   },
   {
@@ -45,8 +48,8 @@ const NAV: NavGroup[] = [
   },
   {
     id: "content", label: "Nội dung", items: [
-      { href: "/admin/bai-viet", label: "Bài viết", icon: "note", tree: "articles", also: ["/admin/tuyen-dung"] },
-      { href: "/admin/su-kien", label: "Sự kiện", icon: "ticket", tree: "events" },
+      { href: "/admin/bai-viet", label: "Bài viết", icon: "note", tree: "articles", also: ["/admin/tuyen-dung", "/admin/tuyen-dung/ho-so"] },
+      { href: "/admin/su-kien", label: "Sự kiện", icon: "ticket", tree: "events", also: ["/admin/su-kien/dang-ky", "/admin/su-kien/check-in"] },
     ],
   },
   { id: "me", label: "Cá nhân", items: [{ href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key" }] },
@@ -75,6 +78,11 @@ interface NavSection {
 function ArticlesTree({ item, active }: { item: NavItem; active: boolean }) {
   const path = usePathname();
   const params = useSearchParams();
+  const { user } = useAdmin();
+  const articles = canOpen(user, "/admin/bai-viet");
+  const canJobs = canOpen(user, "/admin/tuyen-dung");
+  const canApplicants = canOpen(user, "/admin/tuyen-dung/ho-so");
+  const parent = articles ? item.href : canJobs ? "/admin/tuyen-dung" : "/admin/tuyen-dung/ho-so";
   const [sections, setSections] = useState<NavSection[] | null>(null);
   const [open, setOpen] = useState(active);
 
@@ -83,11 +91,12 @@ function ArticlesTree({ item, active }: { item: NavItem; active: boolean }) {
   }, [active]);
 
   useEffect(() => {
+    if (!articles) return;
     const load = () => api.get<{ items: NavSection[] }>("/article-sections").then((r) => setSections(r.items), () => {});
     load();
     window.addEventListener(SECTIONS_CHANGED, load); // thêm / sửa / xoá danh mục hoặc bài → cập nhật menu
     return () => window.removeEventListener(SECTIONS_CHANGED, load);
-  }, []);
+  }, [articles]);
 
   // Danh mục đang xem: ?danh_muc= ở danh sách bài và trang viết bài mới
   const listing = path === item.href || path === `${item.href}/moi`;
@@ -99,7 +108,7 @@ function ArticlesTree({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <div className="adm-nav-tree">
       <div className={active ? "adm-nav-parent in" : "adm-nav-parent"}>
-        <Link href={item.href} onClick={() => setOpen(true)} aria-current={path === item.href && !cur ? "page" : undefined}>
+        <Link href={parent} onClick={() => setOpen(true)} aria-current={path === parent && !cur ? "page" : undefined}>
           <Icon name={item.icon} />
           {item.label}
         </Link>
@@ -109,6 +118,7 @@ function ArticlesTree({ item, active }: { item: NavItem; active: boolean }) {
       </div>
       {open ? (
         <div className="adm-nav-sub">
+          {articles ? <>
           <Link href={item.href} className={cur === "" ? "on" : undefined} aria-current={cur === "" ? "page" : undefined}>Tất cả bài viết</Link>
           {sections === null ? <span className="adm-nav-note">Đang tải…</span> : null}
           {(sections ?? []).map((s) => {
@@ -123,14 +133,15 @@ function ArticlesTree({ item, active }: { item: NavItem; active: boolean }) {
           <Link href={`${item.href}/danh-muc`} className={manage ? "on manage" : "manage"} aria-current={manage ? "page" : undefined}>
             <Icon name="edit" size={13} /> Quản lý danh mục
           </Link>
+          </> : null}
           {/* Tuyển dụng: bài đăng vị trí + hồ sơ ứng viên (hệ thống riêng, có nhận CV) */}
-          <span className="adm-nav-sub-hd">Tuyển dụng</span>
-          <Link href="/admin/tuyen-dung" className={jobs ? "on" : undefined} aria-current={jobs ? "page" : undefined}>
+          {canJobs || canApplicants ? <span className="adm-nav-sub-hd">Tuyển dụng</span> : null}
+          {canJobs ? <Link href="/admin/tuyen-dung" className={jobs ? "on" : undefined} aria-current={jobs ? "page" : undefined}>
             <span>Tin tuyển dụng</span>
-          </Link>
-          <Link href="/admin/tuyen-dung/ho-so" className={applicants ? "on" : undefined} aria-current={applicants ? "page" : undefined}>
+          </Link> : null}
+          {canApplicants ? <Link href="/admin/tuyen-dung/ho-so" className={applicants ? "on" : undefined} aria-current={applicants ? "page" : undefined}>
             <span>Hồ sơ ứng tuyển</span>
-          </Link>
+          </Link> : null}
         </div>
       ) : null}
     </div>
@@ -139,6 +150,8 @@ function ArticlesTree({ item, active }: { item: NavItem; active: boolean }) {
 
 /** Mục "Sự kiện": bấm để xổ xuống Danh sách sự kiện · Đăng ký sự kiện */
 function EventsTree({ item, active }: { item: NavItem; active: boolean }) {
+  const { user } = useAdmin();
+  const links = [item.href, ...(item.also ?? [])].filter((h) => canOpen(user, h));
   const path = usePathname();
   const [open, setOpen] = useState(active);
 
@@ -153,7 +166,7 @@ function EventsTree({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <div className="adm-nav-tree">
       <div className={active ? "adm-nav-parent in" : "adm-nav-parent"}>
-        <Link href={item.href} onClick={() => setOpen(true)} aria-current={list ? "page" : undefined}>
+        <Link href={links[0] ?? item.href} onClick={() => setOpen(true)} aria-current={list ? "page" : undefined}>
           <Icon name={item.icon} />
           {item.label}
         </Link>
@@ -163,19 +176,36 @@ function EventsTree({ item, active }: { item: NavItem; active: boolean }) {
       </div>
       {open ? (
         <div className="adm-nav-sub">
-          <Link href={item.href} className={list ? "on" : undefined} aria-current={list ? "page" : undefined}><span>Danh sách sự kiện</span></Link>
-          <Link href="/admin/su-kien/dang-ky" className={regs ? "on" : undefined} aria-current={regs ? "page" : undefined}><span>Đăng ký sự kiện</span></Link>
-          <Link href="/admin/su-kien/check-in" className={checkin ? "on" : undefined} aria-current={checkin ? "page" : undefined}><span>Check-in</span></Link>
+          {links.includes(item.href) ? <Link href={item.href} className={list ? "on" : undefined} aria-current={list ? "page" : undefined}><span>Danh sách sự kiện</span></Link> : null}
+          {links.includes("/admin/su-kien/dang-ky") ? <Link href="/admin/su-kien/dang-ky" className={regs ? "on" : undefined} aria-current={regs ? "page" : undefined}><span>Đăng ký sự kiện</span></Link> : null}
+          {links.includes("/admin/su-kien/check-in") ? <Link href="/admin/su-kien/check-in" className={checkin ? "on" : undefined} aria-current={checkin ? "page" : undefined}><span>Check-in</span></Link> : null}
         </div>
       ) : null}
     </div>
   );
 }
 
+/** Trang chủ của người không có quyền xem tổng quan: lối tắt tới các mục được phép */
+function Welcome({ links }: { links: NavItem[] }) {
+  const { user } = useAdmin();
+  const items = links.filter((n) => n.href !== "/admin");
+  return (
+    <>
+      <div className="adm-head"><div><h1>Xin chào, {user.full_name}</h1><p>Vai trò: {user.role_name}</p></div></div>
+      <section className="adm-card"><div className="bd adm-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+        {items.map((n) => {
+          const href = [n.href, ...(n.also ?? [])].find((h) => canOpen(user, h)) ?? n.href;
+          return <Link key={n.href} className="adm-btn" href={href}><Icon name={n.icon} size={16} /> {n.label}</Link>;
+        })}
+      </div></section>
+    </>
+  );
+}
+
 const COLLAPSE_KEY = "ls_adm_nav_closed";
 
 function Shell({ children }: { children: ReactNode }) {
-  const { user, meta } = useAdmin();
+  const { user } = useAdmin();
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -204,7 +234,7 @@ function Shell({ children }: { children: ReactNode }) {
   }
 
   const groups = NAV
-    .map((g) => ({ ...g, items: g.items.filter((n) => (!n.adminOnly || user.role === "admin") && (!n.enrich || user.enrich_access)) }))
+    .map((g) => ({ ...g, items: g.items.filter((n) => [n.href, ...(n.also ?? [])].some((h) => canOpen(user, h))) }))
     .filter((g) => g.items.length);
   const active = activeHref(path, groups.flatMap((g) => g.items));
 
@@ -273,7 +303,7 @@ function Shell({ children }: { children: ReactNode }) {
             <span className="adm-avatar">{initials(user.full_name)}</span>
             <div>
               <b>{user.full_name}</b>
-              <span>{meta.roles[user.role]}</span>
+              <span>{user.role_name}</span>
             </div>
           </div>
           <a className="adm-btn sm" href="/" target="_blank" rel="noopener">
@@ -285,7 +315,7 @@ function Shell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className="adm-main">{children}</main>
+      <main className="adm-main">{canOpen(user, path) ? children : path === "/admin" ? <Welcome links={groups.flatMap((g) => g.items)} /> : <NoAccess />}</main>
     </div>
   );
 }

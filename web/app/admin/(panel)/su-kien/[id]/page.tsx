@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
+import { Editable } from "@/components/admin/Can";
 import { EventForm, EventWarning } from "@/components/admin/EventForm";
 import { SiteBadge } from "@/components/admin/SiteBadge";
 import { useAdminBrand } from "@/components/sites/SiteContext";
@@ -16,7 +17,7 @@ import { EVENT_STATUS, EVENT_STATUS_CLASS, eventPublicUrl, type EventAdmin, type
 export default function EditEventPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useAdmin();
+  const { can } = useAdmin();
   const brand = useAdminBrand();
   const [e, setE] = useState<EventAdmin | null>(null);
   const [meta, setMeta] = useState<EventsMeta | null>(null);
@@ -71,11 +72,12 @@ export default function EditEventPage() {
             <a className="adm-btn" href={eventPublicUrl(meta, e.site, e.slug)} target="_blank" rel="noopener"><Icon name="external" size={14} /> Xem trang</a>
           ) : null}
           <Link className="adm-btn" href={`/admin/su-kien/dang-ky?su_kien=${e.id}`}><Icon name="users" size={14} /> Đăng ký ({e.registrations})</Link>
-          {user.role === "admin" ? <button className="adm-btn danger" onClick={remove}><Icon name="trash" size={14} /> Xoá</button> : null}
+          {can("events.delete") ? <button className="adm-btn danger" onClick={remove}><Icon name="trash" size={14} /> Xoá</button> : null}
         </div>
       </div>
       <EventWarning meta={meta} />
 
+      <Editable perm="events.edit">
       <EventForm
         key={ver}
         initial={e}
@@ -89,6 +91,7 @@ export default function EditEventPage() {
           setTimeout(() => setFlash(""), 2500);
         }}
       />
+      </Editable>
     </>
   );
 }

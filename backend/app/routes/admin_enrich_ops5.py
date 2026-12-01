@@ -112,7 +112,7 @@ def _own_filter(db: Session, fid: int, user: AdminUser) -> SavedFilter:
     f = db.get(SavedFilter, fid)
     if not f:
         raise HTTPException(404, "Không tìm thấy bộ lọc.")
-    if f.owner_id != user.id and user.enrich_access != "quan_tri":
+    if f.owner_id != user.id and not perm.has(user, "source.manage"):
         raise HTTPException(403, "Chỉ người tạo (hoặc quản trị) được sửa / xoá bộ lọc này.")
     return f
 

@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
+import { Can } from "@/components/admin/Can";
 import { Icon, Skeleton, StatusBadge } from "@/components/admin/ui";
 import { api, qs } from "@/lib/admin/api";
 import { fmtDateTime, fmtNum, fromNow } from "@/lib/admin/format";
@@ -57,9 +58,9 @@ function PartnerList() {
           <p>Người giới thiệu cơ hội qua cổng /doi-tac — tài khoản tách riêng với thành viên</p>
         </div>
         <div className="adm-actions">
-          <a className="adm-btn" href="/admin/doi-tac/bao-cao"><Icon name="gauge" size={14} /> Báo cáo</a>
-          <a className="adm-btn" href="/admin/doi-tac/gian-lan"><Icon name="flag" size={14} /> Cờ gian lận</a>
-          <a className="adm-btn" href="/admin/doi-tac/nhat-ky"><Icon name="note" size={14} /> Nhật ký</a>
+          <Can perm="partners.reports"><a className="adm-btn" href="/admin/doi-tac/bao-cao"><Icon name="gauge" size={14} /> Báo cáo</a></Can>
+          <Can perm="partners.reports"><a className="adm-btn" href="/admin/doi-tac/gian-lan"><Icon name="flag" size={14} /> Cờ gian lận</a></Can>
+          <Can perm="partners.reports"><a className="adm-btn" href="/admin/doi-tac/nhat-ky"><Icon name="note" size={14} /> Nhật ký</a></Can>
           <a className="adm-btn" href="/admin/doi-tac/cau-hinh"><Icon name="target" size={14} /> Cấu hình thưởng</a>
           <a className="adm-btn" href="/doi-tac" target="_blank" rel="noopener"><Icon name="external" size={14} /> Trang đối tác</a>
         </div>

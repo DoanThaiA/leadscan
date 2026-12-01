@@ -6,6 +6,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, field_validator
 
+from app import permissions
 from app.models import COMPANY_STATUSES, ROLES
 from app.models_enrich import ENRICH_ROLES
 from app.registration_form import OPP_TYPES, REGIONS, SIZES, TICKETS
@@ -63,8 +64,11 @@ class UserOut(Out):
     email: str
     full_name: str
     role: str
-    enrich_role: str | None = None  # vai trò làm giàu dữ liệu đã gán (None = theo mặc định)
-    enrich_access: str | None = None  # vai trò hiệu lực (quản trị viên mặc định "quan_tri")
+    role_id: int | None = None
+    role_name: str = ""  # tên hiển thị: "Quản trị viên" hoặc tên vai trò được gán
+    permissions: list[str] = []  # quyền hiệu lực
+    enrich_role: str | None = None  # mức làm giàu dữ liệu đã gán cho quản trị viên (None = theo mặc định)
+    enrich_access: str | None = None  # vai trò hiệu lực trong phân hệ làm giàu; None = không vào được
     site: str | None = None  # tài khoản cổng sự kiện (c89 / epc); None = nhân viên LeadScan
     is_active: bool
     created_at: UtcDatetime
@@ -104,10 +108,24 @@ def _check_site(v: str | None) -> str | None:
     return v
 
 
+class RoleIn(BaseModel):
+    name: Line = Field(min_length=2, max_length=60)
+    description: Line = Field("", max_length=300)
+    permissions: list[str] = Field(default_factory=list, max_length=500)
+
+    @field_validator("permissions")
+    @classmethod
+    def _perms(cls, v: list[str]) -> list[str]:
+        if set(v) - permissions.ALL:
+            raise ValueError("Có quyền không hợp lệ.")
+        return sorted(permissions.expand(v))
+
+
 class UserCreateIn(BaseModel):
     email: Email = Field(max_length=150)
     full_name: Line = Field(min_length=1, max_length=100)
     role: str = "staff"
+    role_id: int | None = None  # vai trò (bắt buộc với nhân viên)
     enrich_role: str | None = None
     site: str | None = None  # "c89" / "epc" = tài khoản cổng sự kiện
     password: str = Field(min_length=10, max_length=200)
@@ -133,7 +151,8 @@ class UserCreateIn(BaseModel):
 class UserUpdateIn(BaseModel):
     full_name: Line | None = Field(None, min_length=1, max_length=100)
     role: str | None = None
-    enrich_role: str | None = None  # "" = bỏ vai trò (về mặc định); chỉ áp dụng khi có gửi trường này
+    role_id: int | None = None  # vai trò của nhân viên
+    enrich_role: str | None = None  # chỉ quản trị viên; "" = về mặc định; chỉ áp dụng khi có gửi trường này
     is_active: bool | None = None
     password: str | None = Field(None, min_length=10, max_length=200)
     site: str | None = None  # "" = chuyển về nhân viên LeadScan; chỉ áp dụng khi có gửi trường này

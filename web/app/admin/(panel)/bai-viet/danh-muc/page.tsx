@@ -21,7 +21,7 @@ type Form = { name: string; slug: string; description: string; sort_order: strin
 const EMPTY: Form = { name: "", slug: "", description: "", sort_order: "", is_active: true };
 
 export default function SectionsPage() {
-  const { user } = useAdmin();
+  const { can } = useAdmin();
   const [rows, setRows] = useState<SectionRow[] | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<SectionRow | "new" | null>(null);
@@ -84,7 +84,7 @@ export default function SectionsPage() {
           <p>Mỗi danh mục (Cẩm nang, Tuyển dụng, Tin tức…) có trang riêng và chứa các bài viết liên quan. Bấm tên danh mục để xem bài trong đó.</p>
         </div>
         <div className="adm-actions">
-          <button className="adm-btn primary" onClick={() => open("new")}><Icon name="plus" size={16} /> Thêm danh mục</button>
+          {can("articles.edit") ? <button className="adm-btn primary" onClick={() => open("new")}><Icon name="plus" size={16} /> Thêm danh mục</button> : null}
         </div>
       </div>
       {error ? <div className="adm-alert" style={{ marginBottom: 16 }}>{error}</div> : null}
@@ -112,9 +112,9 @@ export default function SectionsPage() {
                     <td>{r.sort_order}</td>
                     <td>
                       <div className="adm-actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
-                        <Link className="adm-btn sm" href={`/admin/bai-viet/moi?danh_muc=${r.id}`}><Icon name="plus" size={14} /> Viết bài</Link>
-                        <button className="adm-btn sm ghost" onClick={() => open(r)} aria-label={`Sửa danh mục ${r.name}`}><Icon name="edit" size={14} /> Sửa</button>
-                        {user.role === "admin" && !r.is_default ? (
+                        {can("articles.edit") ? <Link className="adm-btn sm" href={`/admin/bai-viet/moi?danh_muc=${r.id}`}><Icon name="plus" size={14} /> Viết bài</Link> : null}
+                        {can("articles.edit") ? <button className="adm-btn sm ghost" onClick={() => open(r)} aria-label={`Sửa danh mục ${r.name}`}><Icon name="edit" size={14} /> Sửa</button> : null}
+                        {can("articles.delete") && !r.is_default ? (
                           <button className="adm-btn sm ghost" onClick={() => remove(r)} aria-label={`Xoá danh mục ${r.name}`} title={r.total ? "Danh mục còn bài viết, chuyển bài đi trước khi xoá" : "Xoá danh mục"}><Icon name="trash" size={14} /></button>
                         ) : null}
                       </div>

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { liveBadge, useArticleMeta } from "@/components/admin/ArticleForm";
+import { Can } from "@/components/admin/Can";
 import { Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fmtDateTime, fmtNum } from "@/lib/admin/format";
@@ -60,7 +61,7 @@ function ArticlesAdmin() {
         </div>
         <div className="adm-actions">
           <Link className="adm-btn" href="/admin/bai-viet/danh-muc"><Icon name="edit" size={14} /> Quản lý danh mục</Link>
-          <Link className="adm-btn primary" href={newHref}><Icon name="plus" size={16} /> Viết bài mới</Link>
+          <Can perm="articles.edit"><Link className="adm-btn primary" href={newHref}><Icon name="plus" size={16} /> Viết bài mới</Link></Can>
         </div>
       </div>
       {error ? <div className="adm-alert" style={{ marginBottom: 16 }}>{error}</div> : null}

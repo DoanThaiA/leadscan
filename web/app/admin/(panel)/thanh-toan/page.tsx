@@ -12,7 +12,7 @@ import { fmtPts, fmtVnd, ORDER_KIND, ORDER_STATUS, ORDER_STATUS_CLASS, type Orde
 type AdminOrder = Order & { company: { id: number; code: string; name: string }; confirmed_by: string | null; provider_txn_id: string | null };
 
 export default function AdminOrdersPage() {
-  const { user } = useAdmin();
+  const { can } = useAdmin();
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
   // lọc đơn theo mã khuyến mãi (từ trang Khuyến mãi: /admin/thanh-toan?promo=MA)
@@ -104,8 +104,8 @@ export default function AdminOrdersPage() {
                     <td>
                       {o.status !== "paid" ? (
                         <div className="adm-actions">
-                          {user.role === "admin" ? <button className="adm-btn sm" onClick={() => setConfirming(o)}>Xác nhận đã nhận tiền</button> : null}
-                          {o.status === "pending" ? <button className="adm-btn sm ghost danger" onClick={() => cancel(o)}>Huỷ</button> : null}
+                          {can("payments.confirm") ? <button className="adm-btn sm" onClick={() => setConfirming(o)}>Xác nhận đã nhận tiền</button> : null}
+                          {can("payments.cancel") && o.status === "pending" ? <button className="adm-btn sm ghost danger" onClick={() => cancel(o)}>Huỷ</button> : null}
                         </div>
                       ) : null}
                     </td>

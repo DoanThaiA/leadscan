@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { api } from "@/lib/admin/api";
 import type { Meta, User } from "@/lib/admin/types";
@@ -8,6 +8,8 @@ import type { Meta, User } from "@/lib/admin/types";
 interface Ctx {
   user: User;
   meta: Meta;
+  /** có quyền này không (mã quyền ở backend/app/permissions.py) */
+  can: (perm: string) => boolean;
   reloadMeta: () => Promise<void>;
 }
 
@@ -43,6 +45,11 @@ export function AdminProvider({ children, fallback }: { children: ReactNode; fal
     };
   }, []);
 
+  const can = useMemo(() => {
+    const set = new Set(user?.permissions ?? []);
+    return (perm: string) => set.has(perm);
+  }, [user]);
+
   if (!user || !meta) return <>{fallback}</>;
-  return <AdminCtx.Provider value={{ user, meta, reloadMeta }}>{children}</AdminCtx.Provider>;
+  return <AdminCtx.Provider value={{ user, meta, can, reloadMeta }}>{children}</AdminCtx.Provider>;
 }

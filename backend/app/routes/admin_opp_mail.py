@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.auth import current_user
+from app.auth import require_perm
 from app.db import get_db
 from app.models import AdminUser, Company, Contact, MemberUser, Opportunity, Purchase, UserOpportunity
 from app.models_opp_mail import OPP_EMAIL_STATUSES, OpportunityEmail
@@ -44,7 +44,7 @@ def recipients(
     q: str = Query("", max_length=100),
     scope: str = Query("matched", pattern="^(matched|all)$"),  # matched = chỉ doanh nghiệp được hệ thống chấm là phù hợp
     db: Session = Depends(get_db),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("opportunities.mail")),
 ):
     """Người nhận = Người liên hệ (có email) của doanh nghiệp thành viên — không dùng email đăng nhập."""
     o = _opp(db, opp_id)
@@ -89,7 +89,7 @@ def preview(
     contact_id: int,
     note: str = Query("", max_length=opp_mail.MAX_NOTE),
     db: Session = Depends(get_db),
-    _: AdminUser = Depends(current_user),
+    _: AdminUser = Depends(require_perm("opportunities.mail")),
 ):
     o = _opp(db, opp_id)
     c = db.get(Contact, contact_id)
@@ -105,7 +105,7 @@ class SendIn(BaseModel):
 
 
 @router.post("/send")
-def send(opp_id: int, body: SendIn, db: Session = Depends(get_db), user: AdminUser = Depends(current_user)):
+def send(opp_id: int, body: SendIn, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("opportunities.mail"))):
     o = _opp(db, opp_id)
     reason = opp_mail.can_send(o)
     if reason:
@@ -138,7 +138,7 @@ def send(opp_id: int, body: SendIn, db: Session = Depends(get_db), user: AdminUs
 
 
 @router.get("/history")
-def history(opp_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(current_user)):
+def history(opp_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(require_perm("opportunities.mail"))):
     o = _opp(db, opp_id)
     rows = db.scalars(select(OpportunityEmail).where(OpportunityEmail.opportunity_id == o.id).order_by(OpportunityEmail.id.desc()).limit(200)).unique().all()
     return {
@@ -155,7 +155,7 @@ def history(opp_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(c
 
 
 @router.post("/history/{email_id}/retry")
-def retry(opp_id: int, email_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(current_user)):
+def retry(opp_id: int, email_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(require_perm("opportunities.mail"))):
     e = db.get(OpportunityEmail, email_id)
     if not e or e.opportunity_id != opp_id:
         raise HTTPException(404, "Không tìm thấy.")

@@ -51,7 +51,7 @@ function Dups({ title, items }: { title: string; items: DupHint[] }) {
 export default function PartnerSubmissionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user, meta: adminMeta } = useAdmin();
+  const { user, can, meta: adminMeta } = useAdmin();
   const [s, setS] = useState<AdminSubmissionDetail | null>(null);
   const [m, setM] = useState<SubmissionMeta | null>(null);
   const [error, setError] = useState("");
@@ -112,7 +112,7 @@ export default function PartnerSubmissionDetailPage() {
   if (!s || !m) return <div style={{ display: "grid", gap: 12 }}>{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} h={22} />)}</div>;
 
   const open = OPEN.includes(s.status);
-  const canDecide = s.status !== "published" && !s.opportunity && (open || user.role === "admin");
+  const canDecide = s.status !== "published" && !s.opportunity && can(open ? "submissions.decide" : "submissions.redecide");
   const scoreN = Number(score);
   const row = (k: string, v: React.ReactNode) => (v ? <><dt>{k}</dt><dd>{v}</dd></> : null);
   const otherHints = s.dup_live.filter((h) => !s.dup_hints.some((x) => x.type === h.type && x.id === h.id));
@@ -194,8 +194,8 @@ export default function PartnerSubmissionDetailPage() {
               {open ? (
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   <span className="muted">Người xác minh: <b style={{ color: "var(--ink)" }}>{s.assigned_to?.full_name ?? "Chưa giao"}</b></span>
-                  {s.assigned_to?.id !== user.id ? <button className="adm-btn sm" disabled={busy} onClick={() => run(() => api.post(`/partner-submissions/${id}/assign`, {}), "Đã nhận xác minh.")}>Tôi nhận</button> : null}
-                  <select className="adm-input" style={{ width: 170, height: 30 }} value="" disabled={busy} aria-label="Giao cho"
+                  {can("submissions.decide") && s.assigned_to?.id !== user.id ? <button className="adm-btn sm" disabled={busy} onClick={() => run(() => api.post(`/partner-submissions/${id}/assign`, {}), "Đã nhận xác minh.")}>Tôi nhận</button> : null}
+                  <select className="adm-input" style={{ width: 170, height: 30 }} value="" disabled={busy || !can("submissions.decide")} aria-label="Giao cho"
                     onChange={(e) => e.target.value && run(() => api.post(`/partner-submissions/${id}/assign`, { user_id: Number(e.target.value) }), "Đã giao việc.")}>
                     <option value="">Giao cho…</option>
                     {adminMeta.staff.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
@@ -207,7 +207,7 @@ export default function PartnerSubmissionDetailPage() {
 
               {canDecide ? (
                 <>
-                  {!open ? <div className="adm-alert warn">Đổi quyết định đã đưa ra (chỉ quản trị viên) — đối tác sẽ nhận email mới.</div> : null}
+                  {!open ? <div className="adm-alert warn">Đổi quyết định đã đưa ra — đối tác sẽ nhận email mới.</div> : null}
                   <div role="group" aria-label="Quyết định" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {DECISIONS.map(([k, label]) => (
                       <button key={k} type="button" className={decision === k ? "adm-btn primary sm" : "adm-btn sm"} aria-pressed={decision === k} onClick={() => setDecision(k)}>{label}</button>
@@ -248,9 +248,9 @@ export default function PartnerSubmissionDetailPage() {
                   {s.reject_label ? <p><b>Lý do:</b> {s.reject_label}</p> : null}
                   {s.partner_note ? <p style={{ whiteSpace: "pre-wrap" }}><b>Gửi đối tác:</b> {s.partner_note}</p> : null}
                   <Field label="Ghi chú nội bộ" htmlFor="n-inote">
-                    <textarea id="n-inote" className="adm-input" rows={2} value={inote} onChange={(e) => setInote(e.target.value)} />
+                    <textarea id="n-inote" className="adm-input" rows={2} readOnly={!can("submissions.decide")} value={inote} onChange={(e) => setInote(e.target.value)} />
                   </Field>
-                  <div className="adm-actions"><button className="adm-btn sm" disabled={busy || inote === s.internal_note} onClick={() => run(() => api.patch(`/partner-submissions/${id}`, { internal_note: inote }), "Đã lưu ghi chú.")}>Lưu ghi chú</button></div>
+                  <div className="adm-actions"><button className="adm-btn sm" disabled={busy || !can("submissions.decide") || inote === s.internal_note} onClick={() => run(() => api.patch(`/partner-submissions/${id}`, { internal_note: inote }), "Đã lưu ghi chú.")}>Lưu ghi chú</button></div>
                 </>
               ) : null}
             </div>
@@ -269,7 +269,7 @@ export default function PartnerSubmissionDetailPage() {
                 ) : (
                   <>
                     <p className="muted" style={{ fontSize: 13 }}>Tạo phiếu NHÁP điền sẵn từ cơ hội này, gắn mã đối tác nguồn {s.partner.code}. Bạn hoàn thiện rồi mở bán ở trang phiếu.</p>
-                    <button className="adm-btn primary" disabled={busy} onClick={createOpp}><Icon name="plus" size={14} /> Tạo phiếu nháp</button>
+                    <button className="adm-btn primary" disabled={busy || !can("submissions.decide")} onClick={createOpp}><Icon name="plus" size={14} /> Tạo phiếu nháp</button>
                   </>
                 )}
               </div>
@@ -282,7 +282,7 @@ export default function PartnerSubmissionDetailPage() {
               <span className="muted" style={{ fontSize: 13 }}>{s.sold_count} lượt bán · đã ghi {vnd(s.earned)}{s.share_until ? ` · chia sẻ đến ${fmtDate(s.share_until)}` : ""}</span>
             </div>
             <CreditTable items={s.credits} showSub={false} />
-            {user.role === "admin" && s.reject_reason !== "fraud" ? (
+            {can("submissions.fraud") && s.reject_reason !== "fraud" ? (
               <div className="bd" style={{ borderTop: "1px solid var(--line)" }}>
                 <button className="adm-btn danger sm" onClick={() => setFraudOpen(true)}><Icon name="flag" size={14} /> Đánh dấu gian lận</button>
               </div>

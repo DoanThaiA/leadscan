@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app import sites
-from app.auth import current_user, require_admin
+from app.auth import require_perm
 from app.config import get_settings
 from app.db import get_db, utcnow
 from app.models import AdminUser
@@ -109,18 +109,18 @@ def _apply(db: Session, e: Event, body: EventIn, scope: str | None) -> None:
 
 
 @router.post("/events/covers/init", status_code=201)
-def cover_init(body: CoverInitIn, _: AdminUser = Depends(current_user)):
+def cover_init(body: CoverInitIn, _: AdminUser = Depends(require_perm("events.edit"))):
     """Ảnh bìa sự kiện: cấp link PUT ký sẵn (dùng chung kho ảnh bìa với tuyển dụng; mở cho tài khoản cổng sự kiện)."""
     return job_covers.init_upload(body.filename, body.size)
 
 
 @router.post("/events/covers/{upload_id}/complete")
-def cover_complete(upload_id: str, _: AdminUser = Depends(current_user)):
+def cover_complete(upload_id: str, _: AdminUser = Depends(require_perm("events.edit"))):
     return job_covers.complete_upload(upload_id)
 
 
 @router.get("/events/meta")
-def meta(request: Request, user: AdminUser = Depends(current_user)):
+def meta(request: Request, user: AdminUser = Depends(require_perm("events.view", "event_regs.view"))):
     cfg = get_settings()
     scope = _scope(request, user)
     return {
@@ -150,7 +150,7 @@ def list_events(
     status: str = "",
     site: str = "",
     q: str = Query("", max_length=100),
-    user: AdminUser = Depends(current_user),
+    user: AdminUser = Depends(require_perm("events.view", "event_regs.view")),
     db: Session = Depends(get_db),
 ):
     stmt = select(Event)
@@ -204,7 +204,7 @@ def list_events(
 
 
 @router.post("/events", status_code=201)
-def create_event(body: EventIn, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def create_event(body: EventIn, request: Request, user: AdminUser = Depends(require_perm("events.edit")), db: Session = Depends(get_db)):
     e = Event(created_by_id=user.id, site=sites.MAIN)
     _apply(db, e, body, _scope(request, user))
     db.add(e)
@@ -214,12 +214,12 @@ def create_event(body: EventIn, request: Request, user: AdminUser = Depends(curr
 
 
 @router.get("/events/{eid}")
-def get_event(eid: int, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def get_event(eid: int, request: Request, user: AdminUser = Depends(require_perm("events.view")), db: Session = Depends(get_db)):
     return _event_out(db, _get_event(db, eid, _scope(request, user)))
 
 
 @router.put("/events/{eid}")
-def update_event(eid: int, body: EventIn, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_event(eid: int, body: EventIn, request: Request, user: AdminUser = Depends(require_perm("events.edit")), db: Session = Depends(get_db)):
     scope = _scope(request, user)
     e = _get_event(db, eid, scope)
     _apply(db, e, body, scope)
@@ -229,7 +229,7 @@ def update_event(eid: int, body: EventIn, request: Request, user: AdminUser = De
 
 
 @router.delete("/events/{eid}", status_code=204)
-def delete_event(eid: int, request: Request, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def delete_event(eid: int, request: Request, user: AdminUser = Depends(require_perm("events.delete")), db: Session = Depends(get_db)):
     """Xoá sự kiện; các đăng ký đã nhận vẫn giữ (kèm tên sự kiện). Muốn ẩn mà giữ link thì chuyển "Đã đóng"."""
     e = _get_event(db, eid, _scope(request, user))
     # tự gỡ liên kết (SQLite khi dev không bật khoá ngoại nên ON DELETE SET NULL không chạy)
@@ -256,7 +256,7 @@ def list_registrations(
     q: str = Query("", max_length=100),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    user: AdminUser = Depends(current_user),
+    user: AdminUser = Depends(require_perm("event_regs.view")),
     db: Session = Depends(get_db),
 ):
     stmt = select(EventRegistration)
@@ -302,7 +302,7 @@ def list_registrations(
 
 
 @router.get("/event-registrations/{rid}")
-def get_registration(rid: int, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def get_registration(rid: int, request: Request, user: AdminUser = Depends(require_perm("event_regs.view")), db: Session = Depends(get_db)):
     return _reg_out(_get_reg(db, rid, _scope(request, user)))
 
 
@@ -313,7 +313,7 @@ def _set_checked_in(r: EventRegistration, value: bool, user: AdminUser) -> None:
 
 
 @router.get("/event-registrations/by-code/{code}")
-def registration_by_code(code: str, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def registration_by_code(code: str, request: Request, user: AdminUser = Depends(require_perm("event_regs.view", "event_regs.checkin")), db: Session = Depends(get_db)):
     """Lễ tân quét mã QR check-in (hoặc gõ mã đăng ký) → xem đăng ký trước khi xác nhận.
     Tài khoản của 1 cổng sự kiện chỉ tra được đăng ký của cổng đó."""
     scope = _scope(request, user)
@@ -324,7 +324,7 @@ def registration_by_code(code: str, request: Request, user: AdminUser = Depends(
 
 
 @router.post("/event-registrations/{rid}/check-in")
-def check_in(rid: int, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def check_in(rid: int, request: Request, user: AdminUser = Depends(require_perm("event_regs.checkin")), db: Session = Depends(get_db)):
     """Xác nhận khách đã đến. Bấm lại lần 2 không đổi giờ đến (trả về đăng ký như cũ, kèm already=true)."""
     r = _get_reg(db, rid, _scope(request, user))
     if r.status == "cancelled":
@@ -338,7 +338,7 @@ def check_in(rid: int, request: Request, user: AdminUser = Depends(current_user)
 
 
 @router.patch("/event-registrations/{rid}")
-def update_registration(rid: int, body: RegistrationAdminIn, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def update_registration(rid: int, body: RegistrationAdminIn, request: Request, user: AdminUser = Depends(require_perm("event_regs.edit")), db: Session = Depends(get_db)):
     r = _get_reg(db, rid, _scope(request, user))
     just_paid = False
     if body.status is not None and body.status != r.status:
@@ -371,19 +371,19 @@ def _file_redirect(key: str, filename: str, inline: bool, missing: str):
 
 
 @router.get("/event-registrations/{rid}/profile")
-def download_profile(rid: int, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def download_profile(rid: int, request: Request, user: AdminUser = Depends(require_perm("event_regs.view")), db: Session = Depends(get_db)):
     r = _get_reg(db, rid, _scope(request, user))
     return _file_redirect(r.profile_key, r.profile_filename, False, "Đăng ký này không đính kèm profile.")
 
 
 @router.get("/event-registrations/{rid}/proof")
-def view_proof(rid: int, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def view_proof(rid: int, request: Request, user: AdminUser = Depends(require_perm("event_regs.view")), db: Session = Depends(get_db)):
     r = _get_reg(db, rid, _scope(request, user))
     return _file_redirect(r.proof_key, r.proof_filename, True, "Đăng ký này chưa có ảnh chuyển khoản.")
 
 
 @router.post("/event-registrations/{rid}/recheck")
-async def recheck(rid: int, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+async def recheck(rid: int, request: Request, user: AdminUser = Depends(require_perm("event_regs.edit")), db: Session = Depends(get_db)):
     """Đọc lại ảnh chuyển khoản bằng OCR (ảnh mờ / OCR lỗi tạm thời)."""
     r = _get_reg(db, rid, _scope(request, user))
     if not r.proof_key:
@@ -410,7 +410,7 @@ async def recheck(rid: int, request: Request, user: AdminUser = Depends(current_
 
 
 @router.post("/event-registrations/{rid}/resend")
-async def resend(rid: int, request: Request, user: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+async def resend(rid: int, request: Request, user: AdminUser = Depends(require_perm("event_regs.edit")), db: Session = Depends(get_db)):
     """Gửi lại đăng ký về hộp thư ban tổ chức ngay (đồng bộ để admin biết kết quả)."""
     r = _get_reg(db, rid, _scope(request, user))
     cfg = get_settings()
@@ -428,7 +428,7 @@ async def resend(rid: int, request: Request, user: AdminUser = Depends(current_u
 
 
 @router.delete("/event-registrations/{rid}", status_code=204)
-def delete_registration(rid: int, request: Request, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def delete_registration(rid: int, request: Request, user: AdminUser = Depends(require_perm("event_regs.delete")), db: Session = Depends(get_db)):
     """Xoá vĩnh viễn 1 đăng ký kèm tệp trên R2."""
     r = _get_reg(db, rid, _scope(request, user))
     keys = [r.profile_key, r.proof_key]

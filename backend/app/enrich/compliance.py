@@ -33,6 +33,13 @@ from app.models_enrich import (
 OPTOUT_KINDS = {"email": "Email", "phone": "Điện thoại", "person": "Người (mã hồ sơ)"}
 
 
+def _role_label(u: AdminUser) -> str:
+    """Quản trị viên: tên mức truy cập; nhân viên: tên vai trò được gán."""
+    if not u.enrich_access:
+        return "—"
+    return ENRICH_ROLES[u.enrich_access] if u.role == "admin" else u.enrich_access
+
+
 class ComplianceError(ValueError):
     pass
 
@@ -296,7 +303,7 @@ def dpia(db: Session) -> dict:
         "truy_cap_12_thang": [
             {
                 "nguoi_dung": users[u].full_name if u in users else ("Hệ thống" if u is None else f"#{u}"),
-                "vai_tro": ENRICH_ROLES.get(users[u].enrich_access or "", "—") if u in users else "—",
+                "vai_tro": _role_label(users[u]) if u in users else "—",
                 "hanh_dong": a,
                 "so_lan": n,
                 "so_dong": int(r or 0),
@@ -307,7 +314,7 @@ def dpia(db: Session) -> dict:
             {"muc_dich": PURPOSES.get(p, p), "trang_thai": s, "so_lan": n, "so_dong": int(r or 0)} for p, s, n, r in exports
         ],
         "nguoi_duoc_cap_quyen": [
-            {"ho_ten": u.full_name, "vai_tro": ENRICH_ROLES.get(u.enrich_access or "", "—")}
+            {"ho_ten": u.full_name, "vai_tro": _role_label(u)}
             for u in users.values()
             if u.is_active and u.enrich_access
         ],

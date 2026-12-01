@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
+import { Can, Editable } from "@/components/admin/Can";
 import { OppForm } from "@/components/admin/OppForm";
 import { Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg } from "@/lib/admin/api";
@@ -35,7 +36,7 @@ interface Buyer {
 export default function EditOppPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useAdmin();
+  const { can } = useAdmin();
   const [d, setD] = useState<Resp | null>(null);
   const [ver, setVer] = useState(0);
   const [flash, setFlash] = useState("");
@@ -86,10 +87,11 @@ Lý do (khách sẽ thấy trong lịch sử điểm):`, "Cơ hội đã chỉnh
         <div className="adm-actions" style={{ alignItems: "center" }}>
           {flash ? <span className="adm-badge s-active" role="status">{flash}</span> : null}
           <PublicLinkButton code={o.code} published={o.status === "published"} />
-          {user.role === "admin" && !o.sold_count ? <button className="adm-btn danger" onClick={remove}><Icon name="trash" size={14} /> Xoá</button> : null}
+          {can("opportunities.delete") && !o.sold_count ? <button className="adm-btn danger" onClick={remove}><Icon name="trash" size={14} /> Xoá</button> : null}
         </div>
       </div>
 
+      <Editable perm="opportunities.edit">
       <OppForm
         key={ver}
         initial={o}
@@ -105,6 +107,7 @@ Lý do (khách sẽ thấy trong lịch sử điểm):`, "Cơ hội đã chỉnh
           setTimeout(() => setFlash(""), 2500);
         }}
       />
+      </Editable>
 
       <section className="adm-card" style={{ marginTop: 16 }}>
         <div className="hd"><h2>Doanh nghiệp đã mua ({d.purchases.length})</h2></div>
@@ -126,7 +129,7 @@ Lý do (khách sẽ thấy trong lịch sử điểm):`, "Cơ hội đã chỉnh
                     <td style={{ whiteSpace: "nowrap" }}>
                       {p.refunded_at ? (
                         <span className="adm-badge s-active" title={p.refund_note}>Đã hoàn {fmtPts(p.refund_amount)}</span>
-                      ) : user.role === "admin" ? (
+                      ) : can("opportunities.refund") ? (
                         <button className="adm-btn sm" onClick={() => refund(p)}>Hoàn điểm</button>
                       ) : null}
                     </td>
@@ -138,7 +141,7 @@ Lý do (khách sẽ thấy trong lịch sử điểm):`, "Cơ hội đã chỉnh
         ) : <div className="adm-empty">Chưa có ai mua.</div>}
       </section>
 
-      <OppMailCard key={`${o.status}-${o.sold_count}`} oppId={o.id} />
+      <Can perm="opportunities.mail"><OppMailCard key={`${o.status}-${o.sold_count}`} oppId={o.id} /></Can>
     </>
   );
 }

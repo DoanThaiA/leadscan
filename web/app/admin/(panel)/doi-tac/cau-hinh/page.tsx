@@ -33,8 +33,8 @@ const GROUPS: [string, string[]][] = [
 
 /** Tham số thưởng đối tác (brief mục 5, 9 — "tham số cấu hình được, không phải sửa code"). Chỉ quản trị viên sửa. */
 export default function PartnerSettingsPage() {
-  const { user } = useAdmin();
-  const isAdmin = user.role === "admin";
+  const { can } = useAdmin();
+  const isAdmin = can("partners.settings");
   const [data, setData] = useState<SettingsView | null>(null);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
@@ -81,7 +81,7 @@ export default function PartnerSettingsPage() {
         </div>
       </div>
       {msg ? <div className={msg.ok ? "adm-alert ok" : "adm-alert"} style={{ marginBottom: 16 }}>{msg.text}</div> : null}
-      {!isAdmin ? <div className="adm-alert warn" style={{ marginBottom: 16 }}>Chỉ quản trị viên được sửa cấu hình.</div> : null}
+      {!isAdmin ? <div className="adm-alert warn" style={{ marginBottom: 16 }}>Vai trò của bạn không được sửa cấu hình.</div> : null}
 
       <div className="adm-grid side">
         <div style={{ display: "grid", gap: 16, alignContent: "start" }}>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Can } from "@/components/admin/Can";
 import { MailWarning } from "@/components/admin/JobForm";
 import { Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
@@ -49,8 +50,8 @@ export default function JobsAdminPage() {
           <p>Đăng bài lên trang <a href="/tuyen-dung" target="_blank" rel="noopener" style={{ color: "var(--brand-600)" }}>/tuyen-dung</a>. Hồ sơ ứng viên được gửi về email tuyển dụng và lưu tại đây.</p>
         </div>
         <div className="adm-actions">
-          <Link className="adm-btn" href="/admin/tuyen-dung/ho-so"><Icon name="users" size={16} /> Hồ sơ ứng tuyển</Link>
-          <Link className="adm-btn primary" href="/admin/tuyen-dung/moi"><Icon name="plus" size={16} /> Đăng bài tuyển dụng</Link>
+          <Can perm="applications.view"><Link className="adm-btn" href="/admin/tuyen-dung/ho-so"><Icon name="users" size={16} /> Hồ sơ ứng tuyển</Link></Can>
+          <Can perm="jobs.edit"><Link className="adm-btn primary" href="/admin/tuyen-dung/moi"><Icon name="plus" size={16} /> Đăng bài tuyển dụng</Link></Can>
         </div>
       </div>
       <MailWarning meta={meta} />

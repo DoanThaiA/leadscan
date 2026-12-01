@@ -20,30 +20,15 @@ Quyền (cap):
   b.export      xuất kèm cột kho B (người ra quyết định, email công việc)
   compliance.*  danh sách từ chối, yêu cầu chủ thể dữ liệu, rà soát lưu trữ, DPIA, nhật ký truy cập / xuất
 
-Không có vai trò → không vào được phân hệ (kho B mặc định ẩn).
+Nhân viên có quyền nào là do vai trò được gán (quyền "enrich.<cap>" ở app/permissions.py); quản trị viên theo
+AdminUser.enrich_role. Không có quyền → không vào được phân hệ (kho B mặc định ẩn).
 """
 
 from fastapi import Depends, HTTPException
 
 from app.auth import current_user
 from app.models import AdminUser
-
-_ALL_B = {"b.read", "b.personal", "b.evidence", "b.list"}
-_BASE = {"a.read", "a.evidence", "batch.read"}
-
-_OPS = {"run.read", "manual.work", "data.import", "docs.manage", "people.manage"}
-_COMPLIANCE = {"compliance.read", "compliance.manage"}
-
-ROLE_CAPS: dict[str, frozenset[str]] = {
-    # source.manage: cấu hình nguồn, dừng khẩn cấp, khung giờ · run.manage: tạo / dừng vòng thu thập
-    "quan_tri": frozenset(_BASE | {"batch.import", "source.manage", "run.manage", "a.export", "b.export"} | _COMPLIANCE | _OPS | _ALL_B),
-    # biên tập: không xuất hàng loạt kho B (mục 3)
-    "bien_tap": frozenset(_BASE | {"batch.import", "a.export"} | _OPS | _ALL_B),
-    # kinh doanh: xuất kho A được, không xuất kho B / không thấy MST cá nhân
-    "kinh_doanh": frozenset(_BASE | {"b.read", "a.export"}),
-    "tham_dinh": frozenset(_BASE | {"run.read", "a.export", "b.export"} | _COMPLIANCE | _ALL_B),
-    "phan_tich": frozenset(_BASE),
-}
+from app.permissions import enrich_caps
 
 # Trường của người → quyền cần để thấy trường đó. Trường không có ở đây thì không bao giờ trả ra.
 PERSON_FIELD_CAPS = {
@@ -64,7 +49,7 @@ FORBIDDEN = "Vai trò của bạn không được phép xem dữ liệu này."
 
 
 def caps_of(user: AdminUser) -> frozenset[str]:
-    return ROLE_CAPS.get(user.enrich_access or "", frozenset())
+    return enrich_caps(user)
 
 
 def has(user: AdminUser, cap: str) -> bool:
@@ -75,9 +60,10 @@ def require(cap: str):
     """Dependency FastAPI: người dùng phải có quyền `cap`."""
 
     def dep(user: AdminUser = Depends(current_user)) -> AdminUser:
-        if not user.enrich_access:
-            raise HTTPException(403, "Tài khoản chưa được cấp vai trò trong phân hệ làm giàu dữ liệu.")
-        if cap not in caps_of(user):
+        caps = caps_of(user)
+        if not caps:
+            raise HTTPException(403, "Tài khoản chưa được cấp quyền trong phân hệ làm giàu dữ liệu.")
+        if cap not in caps:
             raise HTTPException(403, FORBIDDEN)
         return user
 

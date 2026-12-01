@@ -48,7 +48,7 @@ export default function AccountPage() {
       <div className="adm-head">
         <div>
           <h1>Tài khoản của tôi</h1>
-          <p>{user.full_name} · {user.email} · {meta.roles[user.role]}</p>
+          <p>{user.full_name} · {user.email} · {user.role_name}</p>
         </div>
       </div>
       <section className="adm-card" style={{ maxWidth: 520 }}>

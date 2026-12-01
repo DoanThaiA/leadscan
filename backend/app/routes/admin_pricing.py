@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import current_user, require_admin
+from app.auth import require_perm
 from app.db import get_db
 from app.models import AdminUser, Opportunity, PricingSettingLog
 from app.services import pricing
@@ -37,7 +37,7 @@ def _out(db: Session) -> dict:
 
 
 @router.get("")
-def get_pricing(_: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def get_pricing(_: AdminUser = Depends(require_perm("opportunities.view")), db: Session = Depends(get_db)):
     return _out(db)
 
 
@@ -47,7 +47,7 @@ class PricingIn(BaseModel):
 
 
 @router.put("")
-def put_pricing(body: PricingIn, user: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+def put_pricing(body: PricingIn, user: AdminUser = Depends(require_perm("opportunities.pricing")), db: Session = Depends(get_db)):
     pricing.update(db, body.values, user, body.reason.strip())
     return _out(db)
 
@@ -67,7 +67,7 @@ class PreviewIn(BaseModel):
 
 
 @router.post("/preview")
-def preview(body: PreviewIn, _: AdminUser = Depends(current_user), db: Session = Depends(get_db)):
+def preview(body: PreviewIn, _: AdminUser = Depends(require_perm("opportunities.view")), db: Session = Depends(get_db)):
     cur = pricing.load(db)
     draft = pricing.validate(body.values, cur)
     out = []

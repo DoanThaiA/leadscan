@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
+import { Can } from "@/components/admin/Can";
 import { PartnerWalletCard } from "@/components/admin/PartnerWalletCard";
 import { Dialog, Field, Icon, Skeleton, StatusBadge } from "@/components/admin/ui";
 import { api, errMsg } from "@/lib/admin/api";
@@ -16,8 +17,8 @@ const EV_ICON: Record<string, string> = { created: "plus", email_verified: "mail
 
 export default function PartnerDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { user } = useAdmin();
-  const isAdmin = user.role === "admin";
+  const { can } = useAdmin();
+  const isAdmin = can("partners.manage");
   const [p, setP] = useState<AdminPartnerDetail | null>(null);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -71,7 +72,7 @@ export default function PartnerDetailPage() {
           <p className="mono">{p.code} · {p.kind_label}{p.kind === "org" ? ` · ${p.org_name}` : ""}</p>
         </div>
         <div className="adm-actions">
-          {!p.email_verified ? <button className="adm-btn primary" onClick={() => setDlg("verify")}><Icon name="mail" size={14} /> Kích hoạt tay</button> : null}
+          {can("partners.edit") && !p.email_verified ? <button className="adm-btn primary" onClick={() => setDlg("verify")}><Icon name="mail" size={14} /> Kích hoạt tay</button> : null}
           {isAdmin ? <button className="adm-btn" onClick={() => setDlg("tier")}><Icon name="target" size={14} /> Đổi hạng</button> : null}
           {isAdmin ? (
             p.status === "active"
@@ -112,7 +113,7 @@ export default function PartnerDetailPage() {
               </dl>
             </div>
           </section>
-          <PartnerWalletCard p={p} isAdmin={isAdmin} onChanged={(d, text) => { setP(d); setMsg({ ok: true, text }); }} />
+          <PartnerWalletCard p={p} onChanged={(d, text) => { setP(d); setMsg({ ok: true, text }); }} />
           <section className="adm-card">
             <div className="hd"><h2>Cơ hội đã gửi</h2>
               <Link href={`/admin/xac-minh-doi-tac?status=all&partner_id=${p.id}`} style={{ color: "var(--brand-600)", fontSize: 13, fontWeight: 600 }}>Xem danh sách →</Link>
@@ -124,9 +125,9 @@ export default function PartnerDetailPage() {
           <section className="adm-card">
             <div className="hd"><h2>Ghi chú nội bộ</h2></div>
             <div className="bd" style={{ display: "grid", gap: 10 }}>
-              <textarea className="adm-input" rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nguồn đối tác, mức độ tin cậy, thoả thuận riêng…" />
+              <textarea className="adm-input" rows={4} readOnly={!can("partners.edit")} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nguồn đối tác, mức độ tin cậy, thoả thuận riêng…" />
               <div className="adm-actions">
-                <button className="adm-btn" disabled={busy || note === p.note} onClick={() => run(() => patch({ note }), "Đã lưu ghi chú.")}>Lưu ghi chú</button>
+                <Can perm="partners.edit"><button className="adm-btn" disabled={busy || note === p.note} onClick={() => run(() => patch({ note }), "Đã lưu ghi chú.")}>Lưu ghi chú</button></Can>
               </div>
             </div>
           </section>

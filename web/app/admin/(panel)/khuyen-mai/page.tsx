@@ -59,8 +59,8 @@ const num = (s: FormDataEntryValue | null) => {
 };
 
 export default function PromosPage() {
-  const { user } = useAdmin();
-  const isAdmin = user.role === "admin";
+  const { can } = useAdmin();
+  const isAdmin = can("promos.edit");
   const [d, setD] = useState<Resp | null>(null);
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");

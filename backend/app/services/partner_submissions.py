@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, noload, undefer
 
+from app import permissions
 from app.config import Settings
 from app.db import utcnow
 from app.models import (
@@ -473,8 +474,8 @@ def decide(db: Session, cfg: Settings, s: PartnerSubmission, actor: AdminUser, d
         raise HTTPException(422, "Quyết định không hợp lệ.")
     if s.status == "published" or linked_opportunity(db, s):
         raise HTTPException(409, "Cơ hội đã có phiếu — không đổi quyết định được nữa.")
-    if s.status not in SUBMISSION_OPEN and actor.role != "admin":
-        raise HTTPException(403, "Chỉ quản trị viên được đổi quyết định đã đưa ra.")
+    if s.status not in SUBMISSION_OPEN and not permissions.has(actor, "submissions.redecide"):
+        raise HTTPException(403, "Vai trò của bạn không được đổi quyết định đã đưa ra.")
     score = s.auto_score if final_score is None else final_score
     if not 0 <= score <= 100:
         raise HTTPException(422, "Điểm chất lượng từ 0 đến 100.")

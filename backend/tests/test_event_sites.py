@@ -10,7 +10,7 @@ from app import db as dbmod
 from app.models import AdminUser
 from app.security import hash_password
 
-from tests.conftest import ADMIN_PW
+from tests.conftest import ADMIN_PW, staff_role
 from tests.test_events import EVENTS, REGS, event, registration
 
 PW = "matkhau-cong-123"
@@ -20,7 +20,7 @@ EPC = {"X-LeadScan-Site": "epc"}
 
 def _user(email: str, site: str | None, role: str = "admin") -> None:
     with dbmod.new_session() as db:
-        db.add(AdminUser(email=email, full_name=email, role=role, site=site, password_hash=hash_password(PW)))
+        db.add(AdminUser(email=email, full_name=email, role=role, role_id=staff_role() if role == "staff" else None, site=site, password_hash=hash_password(PW)))
         db.commit()
 
 
@@ -163,7 +163,7 @@ def test_admin_leadscan_chuyen_su_kien_sang_cong(admin, client):
 
 
 def test_admin_leadscan_tao_tai_khoan_cong(admin):
-    r = admin.post("/api/admin/users", json={"email": "ban@epc.vn", "full_name": "Ban EPC", "role": "staff", "site": "epc", "password": PW})
+    r = admin.post("/api/admin/users", json={"email": "ban@epc.vn", "full_name": "Ban EPC", "role": "staff", "role_id": staff_role(), "site": "epc", "password": PW})
     assert r.status_code == 201 and r.json()["site"] == "epc"
     assert admin.post("/api/admin/users", json={"email": "x@x.vn", "full_name": "X", "site": "abc", "password": PW}).status_code == 422
     uid = r.json()["id"]

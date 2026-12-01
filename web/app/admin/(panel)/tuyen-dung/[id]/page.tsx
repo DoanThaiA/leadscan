@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
+import { Editable } from "@/components/admin/Can";
 import { JobForm, MailWarning } from "@/components/admin/JobForm";
 import { Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg } from "@/lib/admin/api";
@@ -14,7 +15,7 @@ import { JOB_STATUS, JOB_STATUS_CLASS, type JobAdmin, type JobsMeta } from "@/li
 export default function EditJobPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useAdmin();
+  const { can } = useAdmin();
   const [j, setJ] = useState<JobAdmin | null>(null);
   const [meta, setMeta] = useState<JobsMeta | null>(null);
   const [ver, setVer] = useState(0);
@@ -67,11 +68,12 @@ export default function EditJobPage() {
             <a className="adm-btn" href={`/tuyen-dung/${j.slug}`} target="_blank" rel="noopener"><Icon name="external" size={14} /> Xem trang</a>
           ) : null}
           <Link className="adm-btn" href={`/admin/tuyen-dung/ho-so?job=${j.id}`}><Icon name="users" size={14} /> Hồ sơ ({j.applications})</Link>
-          {user.role === "admin" ? <button className="adm-btn danger" onClick={remove}><Icon name="trash" size={14} /> Xoá</button> : null}
+          {can("jobs.delete") ? <button className="adm-btn danger" onClick={remove}><Icon name="trash" size={14} /> Xoá</button> : null}
         </div>
       </div>
       <MailWarning meta={meta} />
 
+      <Editable perm="jobs.edit">
       <JobForm
         key={ver}
         initial={j}
@@ -85,6 +87,7 @@ export default function EditJobPage() {
           setTimeout(() => setFlash(""), 2500);
         }}
       />
+      </Editable>
     </>
   );
 }

@@ -36,8 +36,8 @@ docker-compose.yml  db (pgvector) · redis · migrate · api · worker · beat �
 - **Tổng quan**: tổng khách hàng, đăng ký hôm nay / 7 ngày, số thành viên, biểu đồ đăng ký 30 ngày, phân bổ theo trạng thái.
 - **Khách hàng**: tìm theo tên, mã, MST, email, SĐT; lọc trạng thái (Mới đăng ký → Đã liên hệ → Thành viên / Tạm khoá / Từ chối) và người phụ trách; phân trang.
 - **Chi tiết khách hàng**: sửa thông tin doanh nghiệp, chân dung cơ hội, nhiều người liên hệ; đổi trạng thái, giao người phụ trách; ghi chú chăm sóc; lịch sử thay đổi đầy đủ (ai, lúc nào).
-- **Nhân viên** (chỉ quản trị viên): thêm tài khoản, đổi vai trò, khoá/mở, đặt lại mật khẩu.
-- **Phân quyền**: *Nhân viên* xem & chăm sóc khách hàng; *Quản trị viên* thêm quản lý tài khoản và xoá khách hàng.
+- **Nhân viên** (chỉ quản trị viên): thêm tài khoản, gán vai trò, khoá/mở, đặt lại mật khẩu.
+- **Vai trò & quyền** (`/admin/vai-tro`, chỉ quản trị viên): tạo vai trò và tick từng quyền, gán cho nhân viên; đổi quyền có hiệu lực ngay, không xoá được vai trò còn người giữ. *Quản trị viên* luôn có mọi quyền và là người duy nhất quản lý nhân viên, vai trò; nhân viên chưa gán vai trò thì không vào được gì. Danh mục quyền: `backend/app/permissions.py`; API mới phải gắn `Depends(require_perm("…"))` (`tests/test_roles.py` kiểm mọi route). Migration `c4f8a2d6e1b9` tạo sẵn vai trò "Nhân viên" với đúng quyền cũ và gán cho mọi nhân viên đang có.
 
 ## Cổng thành viên (`/thanh-vien`)
 
@@ -123,7 +123,7 @@ Theo tài liệu "Yêu cầu nghiệp vụ — Hệ thống làm giàu dữ li�
   - **Cột phụ nhận theo tiêu đề** (`EXTRA_HEADERS` trong `app/enrich/importer.py`, chỉ đọc sheet đầu): địa chỉ (tự tách tỉnh), tỉnh/thành, điện thoại, email, website, ngành nghề ĐKKD ("ngành nghề kinh doanh…"), **nhóm ngành** ("Ngành nghề" / "Nhóm ngành" trơn — phân loại của danh sách, không phải ngành ĐKKD), **nhóm sản phẩm**, **mã HS**, tình trạng, ngày thành lập, vốn. Mỗi giá trị là bằng chứng của nguồn *nhập lô* (tin cậy 0,5) → dữ liệu ĐKKD / nguồn chính thức nhập sau được ưu tiên hiển thị. Điện thoại / email chung vào bảng liên hệ doanh nghiệp (hiện ở hồ sơ, xuất được); số Excel đã đổi sang dạng khoa học (`8.4E+11`) hoặc thiếu mã vùng bị bỏ và liệt kê trong biên bản. Cột nhạy cảm (CCCD…) bị bỏ qua; cột không nhận ra chỉ nằm trong trích đoạn. Nhóm ngành / nhóm sản phẩm / mã HS lọc được ở Bộ lọc nâng cao và có trong cột xuất. Migration `a7b3c9d1e5f2`.
   - Nhận thêm tiêu đề: tên tiếng Anh, fax, năm thành lập, giới thiệu. Migration `b2c8d4e6f0a1`.
 - **Hồ sơ doanh nghiệp** (`/admin/lam-giau/<MST>`): Thông tin pháp lý (mỗi trường kèm nguồn, đường dẫn, thời điểm, số bằng chứng, cờ xung đột) · Người liên quan · Tín hiệu · Lịch sử thay đổi · Nguồn gốc.
-- **Vai trò** (gán ở trang Nhân viên, cột "Làm giàu theo MST"; quản trị viên mặc định là *Quản trị hệ thống*, nhân viên chưa gán thì không vào được phân hệ):
+- **Quyền**: nhân viên theo các quyền nhóm "Làm giàu theo MST" trong vai trò được gán. Quản trị viên mặc định *Quản trị hệ thống*, giảm được ở cột "Làm giàu theo MST" trang Nhân viên theo các mức (nhân viên có vai trò làm giàu cũ đã được chuyển sang vai trò có đúng quyền tương ứng):
 
   | Vai trò | Kho A | Tên, chức danh, liên hệ công việc | MST cá nhân, năm sinh | Tra cứu thẳng kho B | Nhập lô |
   |---|---|---|---|---|---|

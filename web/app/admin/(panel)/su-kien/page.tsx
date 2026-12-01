@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Can } from "@/components/admin/Can";
 import { EventWarning } from "@/components/admin/EventForm";
 import { SiteBadge } from "@/components/admin/SiteBadge";
 import { useAdminBrand } from "@/components/sites/SiteContext";
@@ -55,8 +56,8 @@ export default function EventsAdminPage() {
           <p>Đăng sự kiện lên trang <a href="/su-kien" target="_blank" rel="noopener" style={{ color: "var(--brand-600)" }}>/su-kien</a>. Người tham dự đăng ký, chuyển khoản theo mã QR và nộp ảnh biên lai ngay trên trang.</p>
         </div>
         <div className="adm-actions">
-          <Link className="adm-btn" href="/admin/su-kien/dang-ky"><Icon name="users" size={16} /> Đăng ký sự kiện</Link>
-          <Link className="adm-btn primary" href="/admin/su-kien/moi"><Icon name="plus" size={16} /> Tạo sự kiện</Link>
+          <Can perm="event_regs.view"><Link className="adm-btn" href="/admin/su-kien/dang-ky"><Icon name="users" size={16} /> Đăng ký sự kiện</Link></Can>
+          <Can perm="events.edit"><Link className="adm-btn primary" href="/admin/su-kien/moi"><Icon name="plus" size={16} /> Tạo sự kiện</Link></Can>
         </div>
       </div>
       <EventWarning meta={meta} />

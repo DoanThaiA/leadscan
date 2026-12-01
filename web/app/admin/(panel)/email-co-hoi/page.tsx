@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { useAdmin } from "@/components/admin/AdminContext";
 import { Dialog, Icon, Skeleton, StatusBadge } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fmtDateTime, fmtNum, fromNow } from "@/lib/admin/format";
@@ -74,6 +75,7 @@ const AI_LABELS: [string, string][] = [
 const PAGE = 20;
 
 export default function InboundEmailsPage() {
+  const { can } = useAdmin();
   const [meta, setMeta] = useState<Meta | null>(null);
   const [status, setStatus] = useState("drafted");
   const [q, setQ] = useState("");
@@ -214,8 +216,8 @@ export default function InboundEmailsPage() {
         footer={detail ? (
           <>
             <button className="adm-btn sm ghost" onClick={() => setOpenId(null)}>Đóng</button>
-            {!detail.blocked ? <button className="adm-btn sm ghost danger" disabled={busy} onClick={() => confirm(`Chặn ${detail.from_email}? Thư sau của người này sẽ bị bỏ qua.`) && act("block", { scope: "email" })}>Chặn người gửi</button> : null}
-            {!detail.opportunity && !["new", "processing"].includes(detail.status) && !detail.purged ? (
+            {can("inbound.edit") && !detail.blocked ? <button className="adm-btn sm ghost danger" disabled={busy} onClick={() => confirm(`Chặn ${detail.from_email}? Thư sau của người này sẽ bị bỏ qua.`) && act("block", { scope: "email" })}>Chặn người gửi</button> : null}
+            {can("inbound.edit") && !detail.opportunity && !["new", "processing"].includes(detail.status) && !detail.purged ? (
               <>
                 {meta?.ai_enabled ? <button className="adm-btn sm" disabled={busy} onClick={() => act("reprocess")}><Icon name="refresh" size={13} /> Xử lý lại bằng AI</button> : null}
                 {detail.status !== "rejected" ? <button className="adm-btn sm ghost danger" disabled={busy} onClick={() => act("reject", { reason: prompt("Lý do loại (không bắt buộc):") ?? "" })}>Loại</button> : null}

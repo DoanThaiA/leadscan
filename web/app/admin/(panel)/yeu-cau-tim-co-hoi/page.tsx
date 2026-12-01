@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { Can } from "@/components/admin/Can";
 import { Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fmtDateTime, fromNow } from "@/lib/admin/format";
@@ -96,9 +97,9 @@ export default function AdminSearchRequestsPage() {
                     {r.email_sent_at ? (
                       <span className="muted" style={{ fontSize: 12 }} title={fmtDateTime(r.email_sent_at)}><Icon name="mail" size={13} /> Đã gửi email</span>
                     ) : (
-                      <button className="adm-btn sm" onClick={() => resend(r)} disabled={busy === r.id} title="Email báo admin chưa gửi được">
+                      <Can perm="search_requests.edit"><button className="adm-btn sm" onClick={() => resend(r)} disabled={busy === r.id} title="Email báo admin chưa gửi được">
                         <Icon name="mail" size={13} /> Chưa gửi được email · Gửi lại
-                      </button>
+                      </button></Can>
                     )}
                     <span className="muted" style={{ fontSize: 12 }} title={r.match_error || undefined}>
                       {r.match_status === "error" ? "Lỗi so khớp" : r.match_status === "done" ? `${r.match_count ?? 0} cơ hội phù hợp${r.match_error ? " (không dùng ngữ nghĩa)" : ""}` : "Đang so khớp…"}
@@ -121,17 +122,17 @@ export default function AdminSearchRequestsPage() {
                 </div>
 
                 {r.status === "open" ? (
-                  <>
+                  <Can perm="search_requests.edit">
                     <textarea className="adm-input" style={{ minHeight: 80, height: "auto", padding: "8px 10px" }} placeholder={r.reply ? `Đã trả lời: ${r.reply}` : "Trả lời khách (hiện trong cổng thành viên), ví dụ: LeadScan đang enrich thêm 5 cơ hội cho bạn."} value={replies[r.id] ?? ""} onChange={(e) => setReplies((m) => ({ ...m, [r.id]: e.target.value }))} aria-label="Trả lời khách" />
                     <div className="adm-actions">
                       <button className="adm-btn sm ghost danger" onClick={() => resolve(r, "rejected")} disabled={busy === r.id}>Từ chối</button>
                       <button className="adm-btn sm primary" onClick={() => resolve(r, "open")} disabled={busy === r.id || !(replies[r.id] ?? "").trim()}>Gửi phản hồi</button>
                     </div>
-                  </>
+                  </Can>
                 ) : (
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                     <p className="muted">{r.reply ? <>Đã trả lời: {r.reply}</> : "Không có phản hồi."}</p>
-                    <button className="adm-btn sm ghost" onClick={() => resolve(r, "open")} disabled={busy === r.id}>Mở lại</button>
+                    <Can perm="search_requests.edit"><button className="adm-btn sm ghost" onClick={() => resolve(r, "open")} disabled={busy === r.id}>Mở lại</button></Can>
                   </div>
                 )}
               </article>

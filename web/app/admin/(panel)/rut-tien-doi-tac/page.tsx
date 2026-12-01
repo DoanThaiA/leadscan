@@ -30,8 +30,9 @@ function Flags({ w }: { w: AdminWithdrawal }) {
 
 /** Rút tiền đối tác: duyệt lệnh → lập lô theo ngày chi → xuất file chi → chuyển khoản → đánh dấu đã chi (brief mục 9). */
 export default function PartnerPayoutsPage() {
-  const { user } = useAdmin();
-  const isAdmin = user.role === "admin";
+  const { can } = useAdmin();
+  const canApprove = can("payouts.approve");
+  const canPay = can("payouts.pay");
   const [tab, setTab] = useState("open");
   const [list, setList] = useState<ListRes | null>(null);
   const [batches, setBatches] = useState<BatchRes | null>(null);
@@ -88,7 +89,7 @@ export default function PartnerPayoutsPage() {
         <Link className="adm-btn" href="/admin/doi-tac/cau-hinh">Ngưỡng rút, thuế, ngày chi</Link>
       </div>
       {msg ? <div className={msg.ok ? "adm-alert ok" : "adm-alert"} style={{ marginBottom: 16 }}>{msg.text}</div> : null}
-      {!isAdmin ? <div className="adm-alert warn" style={{ marginBottom: 16 }}>Chỉ quản trị viên duyệt lệnh, lập lô và xuất file chi.</div> : null}
+      {!canApprove && !canPay ? <div className="adm-alert warn" style={{ marginBottom: 16 }}>Vai trò của bạn không được duyệt lệnh, lập lô và xuất file chi.</div> : null}
 
       <div className="adm-grid side">
         <section className="adm-card">
@@ -124,17 +125,17 @@ export default function PartnerPayoutsPage() {
                         {w.batch ? <div className="sub">Lô {w.batch.code}</div> : null}
                         {w.reject_reason ? <div className="sub">{w.reject_reason}</div> : null}
                         {w.partner.kind === "org" && w.status !== "rejected" && w.status !== "cancelled" ? (
-                          <input className="adm-input" style={{ height: 28, marginTop: 4, width: 130 }} placeholder="Số hoá đơn" defaultValue={w.invoice_no}
+                          <input className="adm-input" style={{ height: 28, marginTop: 4, width: 130 }} placeholder="Số hoá đơn" readOnly={!can("payouts.edit")} defaultValue={w.invoice_no}
                             onBlur={(e) => e.target.value.trim() !== w.invoice_no && act(() => api.patch(`/partner-withdrawals/${w.id}`, { invoice_no: e.target.value }), `Đã lưu số hoá đơn cho ${w.code}.`)} />
                         ) : null}
                         {w.status === "paid" && w.tax_withheld ? (
-                          <input className="adm-input" style={{ height: 28, marginTop: 4, width: 130 }} placeholder="Số chứng từ thuế" defaultValue={w.tax_cert_no}
+                          <input className="adm-input" style={{ height: 28, marginTop: 4, width: 130 }} placeholder="Số chứng từ thuế" readOnly={!can("payouts.edit")} defaultValue={w.tax_cert_no}
                             onBlur={(e) => e.target.value.trim() !== w.tax_cert_no && act(() => api.patch(`/partner-withdrawals/${w.id}`, { tax_cert_no: e.target.value }), `Đã lưu số chứng từ khấu trừ cho ${w.code}.`)} />
                         ) : null}
                       </td>
                       <td style={{ whiteSpace: "nowrap" }}>
-                        {isAdmin && w.status === "requested" ? <button className="adm-btn primary sm" disabled={busy} onClick={() => act(() => api.post(`/partner-withdrawals/${w.id}/approve`), `Đã duyệt ${w.code}.`)}>Duyệt</button> : null}{" "}
-                        {isAdmin && (w.status === "requested" || w.status === "approved") ? <button className="adm-btn sm danger" disabled={busy} onClick={() => { setReason(""); setRejecting(w); }}>Từ chối</button> : null}
+                        {canApprove && w.status === "requested" ? <button className="adm-btn primary sm" disabled={busy} onClick={() => act(() => api.post(`/partner-withdrawals/${w.id}/approve`), `Đã duyệt ${w.code}.`)}>Duyệt</button> : null}{" "}
+                        {canApprove && (w.status === "requested" || w.status === "approved") ? <button className="adm-btn sm danger" disabled={busy} onClick={() => { setReason(""); setRejecting(w); }}>Từ chối</button> : null}
                       </td>
                     </tr>
                   ))}
@@ -149,7 +150,7 @@ export default function PartnerPayoutsPage() {
             <div className="hd"><h2>Lô chi</h2></div>
             <div className="bd" style={{ display: "grid", gap: 10 }}>
               <p className="muted" style={{ fontSize: 13 }}>{batches?.approved_unbatched ?? 0} lệnh đã duyệt chưa vào lô. Lệnh của tổ chức cần số hoá đơn mới vào lô.</p>
-              {isAdmin ? (
+              {canPay ? (
                 <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
                   <Field label="Ngày chi" htmlFor="b-date"><input id="b-date" className="adm-input" type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} /></Field>
                   <button className="adm-btn primary" disabled={busy || !batches?.approved_unbatched}
@@ -189,8 +190,8 @@ export default function PartnerPayoutsPage() {
       <Dialog open={!!batch} title={batch ? `Lô ${batch.code} — chi ngày ${fmtDate(batch.pay_date)}` : ""} onClose={() => setBatch(null)}
         footer={batch ? <>
           <button className="adm-btn" onClick={() => setBatch(null)}>Đóng</button>
-          {isAdmin && batch.status !== "paid" ? <a className="adm-btn" href={`/api/admin/partner-payout-batches/${batch.id}/export`} onClick={() => setTimeout(() => openBatch(batch), 1500)}>Tải file chi (CSV)</a> : null}
-          {isAdmin && batch.status === "exported" ? <button className="adm-btn primary" onClick={() => { setBankRef(""); setPaying(batch); }}>Đánh dấu đã chi</button> : null}
+          {canPay && batch.status !== "paid" ? <a className="adm-btn" href={`/api/admin/partner-payout-batches/${batch.id}/export`} onClick={() => setTimeout(() => openBatch(batch), 1500)}>Tải file chi (CSV)</a> : null}
+          {canPay && batch.status === "exported" ? <button className="adm-btn primary" onClick={() => { setBankRef(""); setPaying(batch); }}>Đánh dấu đã chi</button> : null}
         </> : null}>
         {batch ? (
           <div style={{ display: "grid", gap: 10, minWidth: "min(640px, 80vw)" }}>

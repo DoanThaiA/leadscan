@@ -10,10 +10,12 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_db, utcnow
 from app.models import AdminSession, AdminUser
+from app.permissions import ALL, permissions_of
 from app.security import client_ip, origin_allowed, sha256
 
 COOKIE = "ls_admin"
 COOKIE_PATH = "/api/admin"
+FORBIDDEN = "Vai trò của bạn không có quyền thực hiện thao tác này."
 
 # API tài khoản cổng sự kiện (AdminUser.site) được gọi. Mặc định CHẶN: API admin thêm sau này tự động không mở cho họ.
 SITE_USER_PATHS = ("/api/admin/auth/", "/api/admin/meta", "/api/admin/events", "/api/admin/event-registrations")
@@ -82,6 +84,27 @@ def login_allowed(user: AdminUser, request_site: str) -> str | None:
     if user.site == request_site or (user.site is None and user.role == "admin"):
         return None
     return "Tài khoản này không có quyền quản lý cổng sự kiện này."
+
+
+def require_perm(*perms: str):
+    """Dependency FastAPI: người dùng phải có ít nhất một trong các quyền `perms` (app/permissions.py)."""
+    unknown = set(perms) - ALL
+    if unknown or not perms:
+        raise RuntimeError(f"Quyền chưa khai báo: {unknown or perms}")
+
+    def dep(user: AdminUser = Depends(current_user)) -> AdminUser:
+        if not permissions_of(user).intersection(perms):
+            raise HTTPException(403, FORBIDDEN)
+        return user
+
+    dep.perms = perms  # test tự kiểm mọi route admin đều gắn quyền
+    return dep
+
+
+def check_perm(user: AdminUser, perm: str, message: str = "") -> None:
+    """Kiểm quyền bên trong hàm xử lý (khi quyền phụ thuộc nội dung yêu cầu)."""
+    if perm not in permissions_of(user):
+        raise HTTPException(403, message or FORBIDDEN)
 
 
 def require_admin(user: AdminUser = Depends(current_user)) -> AdminUser:

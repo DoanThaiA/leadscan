@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { Can } from "@/components/admin/Can";
 import { Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fromNow } from "@/lib/admin/format";
@@ -67,13 +68,13 @@ export default function AdminEnrichPage() {
                 </div>
                 <p style={{ whiteSpace: "pre-wrap", color: "var(--ink)" }}>{r.note}</p>
                 {r.status === "open" ? (
-                  <>
+                  <Can perm="enrich_requests.edit">
                     <textarea className="adm-input" placeholder="Trả lời khách (hiện trong trang phiếu của họ)" value={replies[r.id] ?? ""} onChange={(e) => setReplies((m) => ({ ...m, [r.id]: e.target.value }))} aria-label="Trả lời" />
                     <div className="adm-actions">
                       <button className="adm-btn sm ghost danger" onClick={() => resolve(r, "rejected")}>Từ chối</button>
                       <button className="adm-btn sm primary" onClick={() => resolve(r, "done")}>Đã bổ sung xong</button>
                     </div>
-                  </>
+                  </Can>
                 ) : r.reply ? <p className="muted">Đã trả lời: {r.reply}</p> : null}
               </div>
             ))}
