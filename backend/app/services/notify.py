@@ -2,6 +2,7 @@
 
 import base64
 import logging
+import re
 import smtplib
 import ssl
 from datetime import UTC
@@ -25,11 +26,21 @@ def _sender(cfg: Settings) -> str:
 Attachment = tuple[str, str, bytes]
 
 
+def recipients(to: str) -> list[str]:
+    """Tách danh sách người nhận: nhiều email cách nhau dấu phẩy / chấm phẩy / xuống dòng, bỏ trùng (không phân biệt hoa thường)."""
+    seen: dict[str, str] = {}
+    for x in re.split(r"[,;\n]", to or ""):
+        x = x.strip()
+        if x:
+            seen.setdefault(x.lower(), x)
+    return list(seen.values())
+
+
 def _send_resend(
     cfg: Settings, to: str, subject: str, body: str, reply_to: str = "", attachments: list[Attachment] | None = None, html: str = ""
 ) -> bool:
     """Gửi qua Resend HTTP API (https://resend.com/docs/api-reference/emails/send-email)."""
-    payload: dict = {"from": _sender(cfg), "to": [to], "subject": subject, "text": body}
+    payload: dict = {"from": _sender(cfg), "to": recipients(to), "subject": subject, "text": body}
     if html:
         payload["html"] = html
     if reply_to:
@@ -61,7 +72,7 @@ def _send_smtp(
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = _sender(cfg)
-    msg["To"] = to
+    msg["To"] = ", ".join(recipients(to))
     if reply_to:
         msg["Reply-To"] = reply_to
     msg.set_content(body)

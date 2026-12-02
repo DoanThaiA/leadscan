@@ -140,3 +140,15 @@ def test_quan_tri_can_dang_nhap_va_chi_admin_duoc_xoa(admin, staff, client):
     assert staff.delete(f"{REQS}/{rid}").status_code == 403
     assert admin.delete(f"{REQS}/{rid}").status_code == 204
     assert admin.get(REQS).json()["total"] == 0
+
+
+def test_gui_ve_nhieu_hop_thu(client, monkeypatch):
+    from app.services.notify import recipients
+
+    assert recipients(" a@x.vn, B@y.vn ;a@X.vn\nc@z.vn,, ") == ["a@x.vn", "B@y.vn", "c@z.vn"]
+    _mail(monkeypatch, resend_api_key="re_test", training_email="daotao@leadscan.net, kinhdoanh@leadscan.net;ceo@leadscan.net")
+    with respx.mock(assert_all_called=True) as m:
+        route = m.post("https://api.resend.com/emails").respond(200, json={"id": "e1"})
+        assert client.post("/api/training/requests", json=form(email="")).status_code == 200
+    sent = [json.loads(c.request.content) for c in route.calls]
+    assert sent[0]["to"] == ["daotao@leadscan.net", "kinhdoanh@leadscan.net", "ceo@leadscan.net"]
