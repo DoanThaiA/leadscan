@@ -129,10 +129,15 @@ GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
         ("event_regs.checkin", "Check-in tại cửa", "Tra mã vé và check-in, không cần quyền xem danh sách"),
         ("event_regs.delete", "Xoá đăng ký", ""),
     ]),
+    ("club_members", "Hội viên CLB (cổng CEO 1989)", [
+        ("club_members.view", "Xem hội viên", "Gồm SĐT, ngày sinh, địa chỉ giao quà"),
+        ("club_members.edit", "Thêm, sửa, nhập Excel", ""),
+        ("club_members.delete", "Xoá hội viên", ""),
+    ]),
 ]
 
 ALL: frozenset[str] = frozenset(p for _, _, items in GROUPS for p, _, _ in items)
-SITE_GROUPS = ("events.", "event_regs.")  # tài khoản cổng sự kiện chỉ dùng được các nhóm này
+SITE_GROUPS = ("events.", "event_regs.", "club_members.")  # tài khoản cổng sự kiện chỉ dùng được các nhóm này
 
 # Quyền cần kèm ngoài quy tắc chung "<nhóm>.* cần <nhóm>.view" (enrich.* cần enrich.a.read)
 _EXTRA = {

@@ -30,6 +30,7 @@ const ROUTES: [path: string, perms: string[]][] = [
   ["/admin/su-kien/moi", ["events.edit"]],
   ["/admin/su-kien/dang-ky", ["event_regs.view"]],
   ["/admin/su-kien/check-in", ["event_regs.checkin"]],
+  ["/admin/hoi-vien", ["club_members.view"]], // chỉ có ở cổng CEO 1989
 ];
 
 /** Quyền cần để mở một đường dẫn (khớp mục dài nhất); null = ai đăng nhập cũng vào được */

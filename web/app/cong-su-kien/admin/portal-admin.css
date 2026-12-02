@@ -1,3 +1,14 @@
 /* Trang quản trị cổng sự kiện: nút chính dùng màu nhấn của logo (xanh lá CEO 1989 / cam EPC) với chữ trắng cho đủ tương phản */
 .adm-portal .adm-btn.primary { color: var(--on-accent, #fff); }
 .adm-portal .adm-logo small { color: var(--brand-600); background: var(--brand-50); }
+
+/* Hội viên CLB */
+.hv-row { cursor: pointer; }
+.hv-stat-btn { text-align: left; font: inherit; cursor: pointer; border: 1px solid var(--line); }
+.hv-stat-btn:hover { border-color: var(--brand-600); }
+.hv-dl { display: grid; gap: 0; margin: 0; }
+.hv-dl > div { display: grid; grid-template-columns: 190px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.hv-dl > div:last-child { border-bottom: 0; }
+.hv-dl dt { color: var(--muted); }
+.hv-dl dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .hv-dl > div { grid-template-columns: 1fr; gap: 2px; } }

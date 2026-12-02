@@ -11,16 +11,18 @@ import { useSite } from "@/components/sites/SiteContext";
 import { canOpen } from "@/lib/admin/access";
 import { api } from "@/lib/admin/api";
 
-// Cổng chỉ quản lý sự kiện: 3 mục, không có khách hàng / thanh toán / bài viết của LeadScan
-const NAV = [
+// Cổng chỉ quản lý sự kiện (+ hội viên CLB ở cổng CEO 1989), không có khách hàng / thanh toán / bài viết của LeadScan
+const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
   { href: "/admin/su-kien", label: "Sự kiện", icon: "ticket" },
   { href: "/admin/su-kien/dang-ky", label: "Đăng ký sự kiện", icon: "users" },
+  { href: "/admin/hoi-vien", label: "Hội viên CLB", icon: "user", sites: ["c89"] },
   { href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key" },
 ];
 
 function active(path: string): string {
   if (path.startsWith("/admin/su-kien/dang-ky")) return "/admin/su-kien/dang-ky";
   if (path.startsWith("/admin/su-kien")) return "/admin/su-kien";
+  if (path.startsWith("/admin/hoi-vien")) return "/admin/hoi-vien";
   if (path.startsWith("/admin/tai-khoan")) return "/admin/tai-khoan";
   return "";
 }
@@ -65,7 +67,7 @@ function Shell({ children }: { children: ReactNode }) {
       <aside className={open ? "adm-side open" : "adm-side"}>
         <Link href="/admin/su-kien" className="adm-logo" style={{ gap: 10 }}>{logo}</Link>
         <nav className="adm-nav" aria-label="Quản trị sự kiện">
-          {NAV.filter((n) => canOpen(user, n.href)).map((n) => (
+          {NAV.filter((n) => (!n.sites || n.sites.includes(site.key)) && canOpen(user, n.href)).map((n) => (
             <Link key={n.href} href={n.href} className={on === n.href ? "on" : undefined} aria-current={on === n.href ? "page" : undefined}>
               <Icon name={n.icon} />
               {n.label}

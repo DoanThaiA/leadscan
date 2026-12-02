@@ -176,7 +176,7 @@ def test_ghi_chu_va_khoa_doi_tac_tach_quyen(admin):
 def test_tai_khoan_cong_chi_co_quyen_su_kien(admin):
     rid = make_role("Rộng", permissions.ALL)
     r = admin.post("/api/admin/users", json={"email": "c@c89.vn", "full_name": "C", "role_id": rid, "site": "c89", "password": PW})
-    assert {p.split(".")[0] for p in r.json()["permissions"]} == {"events", "event_regs"}
+    assert {p.split(".")[0] for p in r.json()["permissions"]} == {"events", "event_regs", "club_members"}
 
 
 def test_expand_bac_cau():

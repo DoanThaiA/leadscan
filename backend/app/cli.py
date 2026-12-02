@@ -481,6 +481,31 @@ def cmd_gen_data_key(_args) -> int:
     print("Đặt giá trị trên vào LEADSCAN_ENRICH_DATA_KEY trong .env và cất bản sao ở nơi an toàn (mất khoá = mất MST cá nhân + bản gốc đã mã hoá).", file=sys.stderr)
     return 0
 
+def cmd_import_club_members(args) -> int:
+    from app.models_club import CLUB_SITES
+    from app.services import club_members as svc
+
+    if args.site not in CLUB_SITES:
+        print(f"--site chỉ nhận: {', '.join(CLUB_SITES)}")
+        return 1
+    try:
+        data = Path(args.file).read_bytes()
+    except OSError as e:
+        print(f"Không đọc được file: {e}")
+        return 1
+    with new_session() as db:
+        try:
+            r = svc.import_xlsx(db, args.site, data, dry_run=args.dry_run)
+        except svc.ImportError_ as e:
+            print(e)
+            return 1
+    head = "XEM TRƯỚC (chưa lưu)" if args.dry_run else "Đã nhập"
+    print(f"{head}: {r['total']} hội viên — thêm mới {r['created']}, cập nhật {r['updated']}, không đổi {r['unchanged']}")
+    for w in r["warnings"]:
+        print(f"  dòng {w['row']} ({w['name']}): {w['message']}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m app.cli", description="Lệnh quản trị LeadScan")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -533,6 +558,11 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--purposes", required=True, help="Mục đích sử dụng được phép của lô, vd ban_hang_b2b,nghien_cuu_thi_truong")
     c.add_argument("--by", default="", help="Email quản trị ghi là người nhập (không bắt buộc)")
     c.set_defaults(fn=cmd_crawl_profit500)
+    cm = sub.add_parser("import-club-members", help="Nhập / cập nhật hội viên CLB từ file Excel (khớp theo SĐT)")
+    cm.add_argument("file")
+    cm.add_argument("--site", default="c89", help="Cổng của CLB (mặc định c89 = CLB CEO 1989)")
+    cm.add_argument("--dry-run", action="store_true", help="Chỉ xem trước, không lưu")
+    cm.set_defaults(fn=cmd_import_club_members)
     args = p.parse_args(argv)
     return args.fn(args)
 
