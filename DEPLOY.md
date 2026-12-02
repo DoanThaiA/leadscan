@@ -227,8 +227,18 @@ nano .env
 | `LEADSCAN_MEMBER_URL` | `https://leadscan.net/thanh-vien` |
 | `LEADSCAN_GOOGLE_CLIENT_ID` | OAuth client ID loại "Web application" (Google Cloud Console → Credentials). Để trống = ẩn nút "Tiếp tục với Google" |
 | `LEADSCAN_GOOGLE_CLIENT_SECRET` | Client secret của OAuth client trên |
-| `LEADSCAN_GOOGLE_REDIRECT_URI` | `https://leadscan.net/api/member/auth/google/callback` — khai báo đúng URI này trong "Authorized redirect URIs" của OAuth client |
+| `LEADSCAN_GOOGLE_REDIRECT_URI` | `https://leadscan.net/api/auth/google/callback` — khai báo đúng URI này trong "Authorized redirect URIs" của OAuth client (URI cũ `/api/member/auth/google/callback` vẫn chạy nếu đã khai báo) |
+| `LEADSCAN_SITE_URL` | `https://leadscan.net` — gốc các link trong email: `/dang-nhap`, `/dat-lai-mat-khau`, `/xac-thuc-email` |
 | `LEADSCAN_INVOICE_EMAIL` | Email kế toán nhận yêu cầu xuất hoá đơn |
+
+### Tài khoản đăng nhập (1 tài khoản cho mọi cổng)
+
+Đăng ký / đăng nhập dùng chung cho cổng thành viên và cổng đối tác (code: `backend/app/accounts.py`, `backend/app/routes/auth.py`):
+
+1. `/dang-ky` (Google, hoặc họ tên + email + mật khẩu) → 2. `/xac-thuc-email` (mã 6 số qua email; Google bỏ qua) → 3. `/bat-dau` chọn vai trò: hồ sơ doanh nghiệp (thành viên) hoặc hồ sơ đối tác → vào cổng.
+- `/dang-nhap`, `/quen-mat-khau`, `/dat-lai-mat-khau` dùng chung. Trang cũ `/thanh-vien/dang-nhap`, `/doi-tac/dang-nhap`, `/doi-tac/xac-thuc`, `/hoan-tat-dang-ky`… tự chuyển sang trang mới (link trong email đã gửi vẫn dùng được).
+- Bản cập nhật có migration `c4d8e2f6a1b3` gộp `member_users` / `partner_users` / tài khoản Google thành bảng `users` — **backup DB trước khi cập nhật** (Phần 12). Không ai bị đăng xuất: phiên cũ và link đặt lại mật khẩu đang chờ được chuyển sang.
+- Mã xác thực email cần gửi được email (Resend/SMTP, Phần 9). Chưa cấu hình → mã chỉ ghi trong log API (`docker compose logs api | grep OTP`).
 
 ### Thanh toán
 

@@ -2,8 +2,8 @@ import { createApi } from "@/lib/api";
 
 export { ApiError, errFields, errMsg, qs } from "@/lib/api";
 
-/** API cổng đối tác (/api/partner/*); hết phiên → chuyển tới trang đăng nhập đối tác */
-export const papi = createApi("/api/partner", "/doi-tac/dang-nhap");
+/** API cổng đối tác (/api/partner/*); hết phiên → /dang-nhap, chưa có hồ sơ đối tác → /bat-dau */
+export const papi = createApi("/api/partner", "/dang-nhap");
 
 export interface PartnerMe {
   id: number;

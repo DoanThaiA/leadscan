@@ -276,7 +276,7 @@ def test_migration_dien_gioi_tinh_theo_ma_dang_ky(tmp_path, monkeypatch):
     from pathlib import Path
 
     url = f"sqlite:///{(tmp_path / 'mig.db').as_posix()}"
-    cfg = Config(str(Path(__file__).parents[1] / "alembic.ini"))
+    cfg = Config()  # không nạp alembic.ini: logging.fileConfig trong env.py tắt logger của app → test chạy sau mất log
     cfg.set_main_option("script_location", str(Path(__file__).parents[1] / "migrations"))
     cfg.set_main_option("sqlalchemy.url", url)
     monkeypatch.setenv("LEADSCAN_DATABASE_URL", url)

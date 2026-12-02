@@ -9,7 +9,7 @@ import LandingEffects from "@/components/landing/LandingEffects";
 import AssistantChat from "@/components/assistant/AssistantChat";
 import MobileCta from "@/components/landing/MobileCta";
 import PartnerHeader from "@/components/partner/PartnerHeader";
-import SignupForm from "@/components/partner/SignupForm";
+import SignupForm from "@/components/auth/SignupForm";
 import { ACCEPTED, benefits, faq, GROUPS, howCombined, PROMISES, REJECTED, type Reward, vnd } from "@/lib/partner/content";
 import { getReward } from "@/lib/partner/reward-server";
 import { breadcrumbLd, faqLd, ldJson, orgRef, SITE_URL } from "@/lib/seo";
@@ -64,7 +64,7 @@ export default async function PartnerLandingPage() {
               <p className="hero-sub">LeadScan là sàn kết nối cơ hội kinh doanh B2B. Bạn đăng cơ hội mình biết, LeadScan xác minh rồi kết nối với người mua đang có nhu cầu. Không cần tự bán hàng.</p>
               <div className="hero-cta">
                 <a href="#dang-ky" className="btn btn-primary">Đăng ký đối tác <Ic name="arrow" /></a>
-                <a href="/doi-tac/dang-nhap" className="btn btn-outline">Đăng nhập đối tác</a>
+                <a href="/dang-nhap?next=/doi-tac/tong-quan" className="btn btn-outline">Đăng nhập đối tác</a>
               </div>
               <div className="hero-chips">
                 <span className="pill"><Ic name="check" />Đăng cơ hội miễn phí</span>
@@ -188,16 +188,16 @@ export default async function PartnerLandingPage() {
               <h2 className="h-display" style={{ marginTop: 16 }}>Đăng ký <b>trong khoảng 1 phút</b></h2>
               <p>Chỉ cần thông tin liên hệ. CCCD, mã số thuế cá nhân và tài khoản ngân hàng chỉ cần khi bạn rút tiền lần đầu.</p>
               <ol className="reg-next">
-                <li><b>Đăng ký</b>Điền form đăng ký, khoảng 1 phút.</li>
-                <li><b>Xác thực email</b>Nhập mã OTP gửi tới email để kích hoạt tài khoản.</li>
-                <li><b>Đăng cơ hội đầu tiên</b>Trong cổng đối tác, theo dõi trạng thái xác minh và số dư theo thời gian thực.</li>
+                <li><b>Tạo tài khoản</b>Bằng Google, hoặc email + mật khẩu.</li>
+                <li><b>Xác thực email</b>Nhập mã 6 số gửi tới email (đăng ký bằng Google thì bỏ qua bước này).</li>
+                <li><b>Hồ sơ đối tác</b>Số điện thoại, cá nhân hay tổ chức — rồi đăng cơ hội đầu tiên trong cổng đối tác.</li>
               </ol>
-              <p className="ptl-login-hint">Đã có tài khoản? <a href="/doi-tac/dang-nhap">Đăng nhập cổng đối tác</a></p>
-              <p className="ptl-login-hint">Đã là thành viên LeadScan? Bấm “Trở thành đối tác” trong cổng thành viên, không cần đăng ký lại.</p>
+              <p className="ptl-login-hint">Đã có tài khoản? <a href="/dang-nhap?next=/doi-tac/tong-quan">Đăng nhập</a></p>
+              <p className="ptl-login-hint">Đã là thành viên LeadScan? Đăng nhập rồi chọn “Trở thành đối tác” — dùng chung 1 tài khoản.</p>
               <p className="ptl-login-hint">Bạn cần tìm khách hàng? <a href="/#dang-ky">Đăng ký thành viên</a></p>
             </div>
             <div className="form-card reveal">
-              <SignupForm />
+              <SignupForm variant="landing" role="doi-tac" />
             </div>
           </div>
         </section>

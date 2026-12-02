@@ -1,4 +1,4 @@
-import RegisterForm from "./RegisterForm";
+import SignupForm from "@/components/auth/SignupForm";
 
 export default function Register() {
   return (
@@ -9,8 +9,8 @@ export default function Register() {
           <h2 className="h-display" style={{ marginTop: "16px" }}>Đăng ký người mua <b>trong 1 phút</b></h2>
           <p>Chỉ cần thông tin doanh nghiệp và người liên hệ. Sau đó vào cổng thành viên để đăng nhu cầu và xem cơ hội trên sàn.</p>
           <ol className="reg-next">
-            <li><b>Gửi đăng ký</b>Điền biểu mẫu bên cạnh, rồi thanh toán phí năm trong cổng thành viên.</li>
-            <li><b>Đăng nhu cầu</b>Vào “Cơ hội phù hợp”, chọn tiêu chí và mô tả khách hàng bạn cần tìm.</li>
+            <li><b>Tạo tài khoản</b>Bằng Google, hoặc email + mật khẩu — xác thực email bằng mã 6 số.</li>
+            <li><b>Hồ sơ doanh nghiệp</b>Nhập mã số thuế để tự điền, rồi thanh toán phí năm trong cổng thành viên.</li>
             <li><b>Xem trước, mua phiếu</b>Chọn cơ hội phù hợp, mua phiếu để mở khoá đầu mối hoặc lưu vào kho.</li>
           </ol>
           <div className="reg-trust">
@@ -21,7 +21,7 @@ export default function Register() {
         </div>
 
         <div className="form-card reveal">
-          <RegisterForm />
+          <SignupForm variant="landing" role="thanh-vien" nextFromUrl />
         </div>
       </div>
     </section>

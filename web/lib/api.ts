@@ -40,7 +40,14 @@ export function createApi(base: string, loginPath: string) {
       data = await res.json();
     } catch {}
     if (!res.ok) {
-      if (res.status === 401 && !path.startsWith("/auth/")) goLogin(loginPath);
+      if (res.status === 401 && !path.startsWith("/auth/")) {
+        // đã đăng nhập nhưng chưa có hồ sơ của cổng này → /bat-dau tạo hồ sơ rồi quay lại (backend gửi X-Auth-Next)
+        const step = res.headers.get("x-auth-next");
+        if (step === "/bat-dau" && typeof window !== "undefined") {
+          const role = base.includes("/partner") ? "doi-tac" : "thanh-vien";
+          location.replace(`/bat-dau?vai-tro=${role}&next=${encodeURIComponent(location.pathname + location.search)}`);
+        } else goLogin(loginPath);
+      }
       const msg = typeof data.detail === "string" ? data.detail : "Có lỗi xảy ra, vui lòng thử lại.";
       throw new ApiError(res.status, msg, data.fields ?? {});
     }

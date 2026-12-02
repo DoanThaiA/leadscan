@@ -4,7 +4,7 @@ import "./auth.css";
 
 import { useEffect, useState } from "react";
 
-import { accountState, googleStartUrl } from "@/lib/account";
+import { fetchMe, googleStartUrl } from "@/lib/account";
 
 /** Logo "G" nhiều màu theo hướng dẫn thương hiệu đăng nhập của Google */
 export function GoogleG({ size = 18 }: { size?: number }) {
@@ -19,7 +19,7 @@ export function GoogleG({ size = 18 }: { size?: number }) {
 }
 
 /**
- * Nút "Tiếp tục với Google" — chỉ hiện khi backend đã cấu hình Google (GET /api/member/auth/state → google).
+ * Nút "Tiếp tục với Google" — chỉ hiện khi backend đã cấu hình Google (GET /api/auth/me → google).
  * Là thẻ <a> thường: trình duyệt rời trang sang Google, không cần SDK phía client.
  */
 export default function GoogleButton({
@@ -38,7 +38,7 @@ export default function GoogleButton({
 }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    accountState().then((s) => setOn(s.google));
+    fetchMe().then((s) => setOn(s.google));
   }, []);
   if (!on) return null;
   return (

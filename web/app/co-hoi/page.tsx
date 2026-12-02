@@ -150,7 +150,7 @@ export default async function PublicOppsPage({ searchParams }: Props) {
           <p>Thành viên gửi yêu cầu tìm cơ hội theo ngành, khu vực, quy mô. AI quét đa nguồn, so khớp và chấm điểm phù hợp riêng cho doanh nghiệp bạn.</p>
           <div className="cta-actions">
             <a className="btn btn-primary" href="/#dang-ky">Đăng ký thành viên</a>
-            <a className="btn btn-ghost" href="/thanh-vien/dang-nhap">Đã là thành viên? Đăng nhập</a>
+            <a className="btn btn-ghost" href="/dang-nhap">Đã là thành viên? Đăng nhập</a>
           </div>
         </div>
       </section>

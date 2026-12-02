@@ -14,7 +14,7 @@ from app.routes import admin_inbound_emails, admin_opp_mail, gmail_webhook
 from app.routes import admin_club, admin_events, events
 from app.routes import assistant
 from app.routes import training
-from app.routes import google_auth
+from app.routes import auth as auth_routes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -46,7 +46,7 @@ app.include_router(articles.sections_admin)
 app.include_router(training.public)
 app.include_router(training.admin)
 app.include_router(member.router)
-app.include_router(google_auth.router)  # đăng nhập Google, trạng thái đăng nhập cho Header, hoàn tất hồ sơ
+app.include_router(auth_routes.router)  # tài khoản dùng chung: /api/auth/* (đăng ký, đăng nhập, Google, OTP, mật khẩu), /api/onboarding/*
 app.include_router(member_crm.router)
 app.include_router(partner.router)
 app.include_router(partner_mcp.portal)

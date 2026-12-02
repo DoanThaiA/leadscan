@@ -2,8 +2,8 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 
-import { goLogin, isUnauthorized } from "@/lib/api";
-import { accountState } from "@/lib/account";
+import { here, fetchMe, loginUrl, startUrl } from "@/lib/account";
+import { isUnauthorized } from "@/lib/api";
 import { mapi } from "@/lib/member/api";
 
 /** Hạng thành viên theo tổng nạp (backend services/tiers.py) */
@@ -61,13 +61,14 @@ export function MemberProvider({ children, fallback }: { children: ReactNode; fa
     setMe(await mapi.get<MemberMe>("/auth/me"));
   }, []);
   useEffect(() => {
-    // chưa đăng nhập (vd bấm "Dùng mã ngay" từ popup khuyến mãi) → sang trang đăng nhập, xong quay lại đúng trang này
+    // Không vào được cổng → đưa tới đúng bước rồi quay lại đúng trang này (vd bấm "Dùng mã ngay" từ popup khuyến mãi):
+    // chưa đăng nhập → /dang-nhap; chưa có hồ sơ doanh nghiệp → /bat-dau; hồ sơ bị khoá → /dang-nhap?loi=khoa
     refresh().catch((e) => {
       if (!isUnauthorized(e)) return;
-      // đăng nhập Google nhưng chưa hoàn tất hồ sơ doanh nghiệp → nhập nốt rồi quay lại đúng trang này
-      accountState().then((s) => {
-        if (s.status === "pending") location.replace(`/hoan-tat-dang-ky?next=${encodeURIComponent(location.pathname + location.search)}`);
-        else goLogin("/thanh-vien/dang-nhap");
+      fetchMe(true).then((s) => {
+        if (!s.user) location.replace(loginUrl(here()));
+        else if (!s.member) location.replace(startUrl("thanh-vien", here()));
+        else location.replace("/dang-nhap?loi=khoa");
       });
     });
   }, [refresh]);

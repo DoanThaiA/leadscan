@@ -48,7 +48,7 @@ export default function BuyButton({ id, code, disabled }: { id: number; code: st
           <b>Chỉ thành viên LeadScan mới mua được phiếu cơ hội.</b>
           <span>Đăng ký thành viên (khoảng 1 phút), phí 89.000đ/năm được cộng đủ thành điểm để mua phiếu.</span>
           <a className="btn btn-primary" href={`/?next=${encodeURIComponent(back)}#dang-ky`}>Đăng ký thành viên</a>
-          <a className="link-arrow" href={`/thanh-vien/dang-nhap?next=${encodeURIComponent(back)}`}>Đã là thành viên? Đăng nhập</a>
+          <a className="link-arrow" href={`/dang-nhap?next=${encodeURIComponent(back)}`}>Đã là thành viên? Đăng nhập</a>
         </div>
       ) : null}
       {state === "error" ? <p className="pub-err" role="alert">{error}</p> : null}

@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.db import new_session, utcnow
-from app.models import PartnerEvent, PartnerOtp, PartnerSession, PartnerUser
+from app.models import PartnerEvent, PartnerUser
+from app.models_auth import User, UserCode, UserSession
 from tests.conftest import MEMBER_PW, register
 
 PARTNER_PW = "matkhau-doitac-123"
@@ -39,7 +40,7 @@ def new_client() -> TestClient:
 @pytest.fixture
 def otp_mail(monkeypatch):
     """Bắt mã OTP thay vì gửi email: danh sách (email, mã) theo thứ tự gửi."""
-    from app.services import otp
+    from app.services import email_codes
 
     sent: list[tuple[str, str]] = []
 
@@ -47,7 +48,7 @@ def otp_mail(monkeypatch):
         sent.append((email, code))
         return "test"
 
-    monkeypatch.setattr(otp, "deliver", fake)
+    monkeypatch.setattr(email_codes, "deliver", fake)
     return sent
 
 
@@ -62,7 +63,7 @@ def partner(otp_mail) -> TestClient:
 def _rewind_otp(minutes: int = 2):
     """Lùi thời điểm gửi mã để qua thời gian chờ gửi lại / hết hạn."""
     with new_session() as db:
-        for o in db.scalars(select(PartnerOtp)):
+        for o in db.scalars(select(UserCode)):
             o.created_at -= timedelta(minutes=minutes)
             o.expires_at -= timedelta(minutes=minutes)
         db.commit()
@@ -92,7 +93,7 @@ def test_register_creates_unverified_partner_logged_in_and_sends_otp(otp_mail):
         p = db.scalar(select(PartnerUser))
         assert p.terms_version and p.terms_accepted_at
         assert db.scalar(select(PartnerEvent.kind).where(PartnerEvent.partner_id == p.id)) == "created"
-        otp = db.scalar(select(PartnerOtp))
+        otp = db.scalar(select(UserCode))
         assert otp_mail[0][1] not in otp.code_hash  # chỉ lưu hash
 
 
@@ -139,7 +140,9 @@ def test_member_email_becomes_partner_with_same_password(client, otp_mail):
     with new_session() as db:
         from app.models import MemberUser
 
-        assert db.scalar(select(PartnerUser.password_hash)) == db.scalar(select(MemberUser.password_hash))
+        # 1 tài khoản (User) cho cả 2 hồ sơ — mật khẩu nằm ở tài khoản
+        u = db.scalar(select(User))
+        assert db.scalar(select(PartnerUser.user_id)) == db.scalar(select(MemberUser.user_id)) == u.id
 
 
 # ------------------------------------------------------------------ OTP
@@ -221,7 +224,7 @@ def test_login_logout(partner):
     assert c.post("/api/partner/auth/login", json={"email": "binh@gmail.com", "password": "sai-mat-khau"}).status_code == 401
     r = c.post("/api/partner/auth/login", json={"email": " BINH@gmail.com ", "password": PARTNER_PW})
     assert r.status_code == 200 and r.json()["code"].startswith("DT-")
-    assert c.cookies.get("ls_partner")
+    assert c.cookies.get("ls_session")
     assert c.post("/api/partner/auth/logout").status_code == 204
     assert c.get("/api/partner/auth/me").status_code == 401
 
@@ -263,7 +266,7 @@ def test_partner_only_account_on_member_login(partner):
     c = new_client()
     r = c.post("/api/member/auth/login", json={"email": "binh@gmail.com", "password": PARTNER_PW})
     assert r.status_code == 200 and r.json()["portals"] == {"member": False, "partner": True}
-    assert r.json()["redirect"] == "/doi-tac/xac-thuc"  # chưa xác thực email
+    assert r.json()["redirect"] == "/xac-thuc-email"  # chưa xác thực email
     assert c.get("/api/partner/auth/me").status_code == 200
     assert c.get("/api/member/auth/me").status_code == 401
 
@@ -374,7 +377,7 @@ def test_lock_and_tier_admin_only(partner, staff, admin):
     # khoá → mất phiên, không đăng nhập lại được
     assert partner.get("/api/partner/auth/me").status_code == 401
     with new_session() as db:
-        assert db.scalar(select(PartnerSession.id)) is None
+        assert db.scalar(select(UserSession.id)) is None
     r = new_client().post("/api/partner/auth/login", json={"email": "binh@gmail.com", "password": PARTNER_PW})
     assert r.status_code == 403
 
@@ -404,8 +407,8 @@ def test_otp_email_is_sent_via_mail_or_logged(monkeypatch, caplog):
 
 def test_changing_email_invalidates_code(partner, otp_mail):
     with new_session() as db:
-        p = db.scalar(select(PartnerUser))
-        p.email = "khac@gmail.com"
+        u = db.scalar(select(User))  # email đăng nhập nằm ở tài khoản
+        u.email = "khac@gmail.com"
         db.commit()
     assert partner.post("/api/partner/auth/otp/verify", json={"code": otp_mail[-1][1]}).status_code == 400
 
@@ -433,7 +436,7 @@ def test_member_becomes_partner_without_retyping_password(client, otp_mail):
     r = m.post("/api/member/partner-join", json={"full_name": "Nguyễn Văn A", "phone": "0901 234 567", "kind": "personal",
                                                  "industries": ["Bao bì & in ấn"], "regions": ["Bắc Ninh"], "agree": True})
     assert r.status_code == 201, r.text
-    assert r.json()["redirect"] == "/doi-tac/xac-thuc" and r.json()["me"]["email"] == "a@minhan.vn"
+    assert r.json()["redirect"] == "/xac-thuc-email" and r.json()["me"]["email"] == "a@minhan.vn"
     assert otp_mail and otp_mail[-1][0] == "a@minhan.vn"  # mã OTP kích hoạt gửi về email
 
     # đã đăng nhập luôn cổng đối tác (chưa xác thực email), dùng chung mật khẩu thành viên

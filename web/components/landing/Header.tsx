@@ -5,7 +5,7 @@ import "@/components/auth/auth.css";
 import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/Logo";
-import { type AccountState, accountState, logoutAll } from "@/lib/account";
+import { type AuthMe, fetchMe, initials, logout, nextStep, shortName } from "@/lib/account";
 import { DEFAULT_SECTION, sectionHref } from "@/lib/blog";
 
 /**
@@ -21,32 +21,34 @@ type PostSection = { slug: string; name: string; count: number };
 // Hiện ngay khi chưa tải xong danh mục; Cẩm nang luôn có trang riêng
 const FALLBACK_SECTIONS: PostSection[] = [{ slug: DEFAULT_SECTION, name: "Cẩm nang", count: 0 }];
 
-function initialsOf(name = "") {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  return ((w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0]?.slice(0, 2)) || "?").toUpperCase();
-}
-
-function Avatar({ acct }: { acct: AccountState }) {
+function Avatar({ me }: { me: AuthMe }) {
   const [broken, setBroken] = useState(false);
-  return acct.picture && !broken ? (
+  const pic = me.user?.picture;
+  return pic && !broken ? (
     // ảnh đại diện Google: thẻ img thường, không qua next/image
-    <img className="acct-av" src={acct.picture} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+    <img className="acct-av" src={pic} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
   ) : (
-    <span className="acct-av" aria-hidden="true">{initialsOf(acct.name)}</span>
+    <span className="acct-av" aria-hidden="true">{initials(me.user?.full_name)}</span>
   );
 }
 
-/** Các mục menu tài khoản theo trạng thái (dùng cho cả menu xổ desktop và menu mobile) */
-function acctLinks(acct: AccountState): { href: string; label: string; warn?: boolean }[] {
-  if (acct.status === "pending") return [{ href: "/hoan-tat-dang-ky", label: "Hoàn tất hồ sơ doanh nghiệp", warn: true }];
-  const out: { href: string; label: string }[] = [];
-  if (acct.portals?.member) out.push({ href: "/thanh-vien", label: "Cổng thành viên" }, { href: "/thanh-vien/tai-khoan", label: "Tài khoản" });
-  if (acct.portals?.partner || acct.status === "partner") out.push({ href: acct.status === "partner" ? acct.home || "/doi-tac/tong-quan" : "/doi-tac/tong-quan", label: "Cổng đối tác" });
-  if (acct.status === "partner" && !acct.portals?.member) out.push({ href: "/#dang-ky", label: "Đăng ký thành viên doanh nghiệp" });
+/** Các mục menu tài khoản theo hồ sơ đang có (dùng cho cả menu xổ desktop và menu mobile) */
+function acctLinks(me: AuthMe): { href: string; label: string; warn?: boolean }[] {
+  const out: { href: string; label: string; warn?: boolean }[] = [];
+  const step = nextStep(me);
+  if (step.pending) out.push({ href: step.href, label: step.label === "Hoàn tất hồ sơ" ? "Hoàn tất hồ sơ (chọn vai trò)" : step.label, warn: true });
+  if (me.member?.active) out.push({ href: "/thanh-vien", label: "Cổng thành viên" }, { href: "/thanh-vien/tai-khoan", label: "Tài khoản" });
+  if (me.partner?.active && me.partner.verified) out.push({ href: "/doi-tac/tong-quan", label: "Cổng đối tác" });
+  if (me.user?.email_verified && (me.member || me.partner) && !(me.member && me.partner)) {
+    out.push(me.member ? { href: "/bat-dau?vai-tro=doi-tac", label: "Trở thành đối tác" } : { href: "/bat-dau?vai-tro=thanh-vien", label: "Thêm hồ sơ doanh nghiệp" });
+  }
   return out;
 }
 
-function AccountMenu({ acct, onLogout }: { acct: AccountState; onLogout: () => void }) {
+/** Dòng phụ dưới tên: doanh nghiệp (thành viên) hoặc email */
+const subLine = (me: AuthMe) => me.member?.company || me.user?.email || "";
+
+function AccountMenu({ me, onLogout }: { me: AuthMe; onLogout: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -62,20 +64,19 @@ function AccountMenu({ acct, onLogout }: { acct: AccountState; onLogout: () => v
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
-  const first = (acct.name || acct.email || "").trim().split(/\s+/).pop();
   return (
     <div ref={ref} className={open ? "acct open" : "acct"}>
       <button type="button" className="acct-btn" aria-haspopup="menu" aria-expanded={open} aria-controls="acctMenu" onClick={() => setOpen((o) => !o)}>
-        <Avatar acct={acct} />
-        <span className="nm">{first}</span>
+        <Avatar me={me} />
+        <span className="nm">{shortName(me)}</span>
         <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       <div className="acct-menu" id="acctMenu" role="menu" aria-label="Tài khoản">
         <div className="acct-head">
-          <b>{acct.name}</b>
-          <span>{acct.status === "member" ? acct.company : acct.email}</span>
+          <b>{me.user?.full_name}</b>
+          <span>{subLine(me)}</span>
         </div>
-        {acctLinks(acct).map((l) => (
+        {acctLinks(me).map((l) => (
           <a key={l.href} role="menuitem" href={l.href} className={l.warn ? "acct-warn" : undefined}>{l.label}</a>
         ))}
         <button type="button" role="menuitem" className="acct-out" onClick={onLogout}>Đăng xuất</button>
@@ -135,13 +136,13 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
     };
   }, []);
 
-  // Đã đăng nhập (thành viên / đối tác / Google chưa hoàn tất hồ sơ) → thay nút Đăng nhập / Đăng ký bằng menu tài khoản
-  const [acct, setAcct] = useState<AccountState | null>(null);
+  // Đã đăng nhập → thay nút Đăng nhập / Đăng ký bằng nút "bước tiếp theo" + menu tài khoản (GET /api/auth/me)
+  const [acct, setAcct] = useState<AuthMe | null>(null);
   useEffect(() => {
-    accountState().then((s) => setAcct(s.status === "anon" ? null : s));
+    fetchMe().then((m) => setAcct(m.user ? m : null));
   }, []);
-  async function logout() {
-    await logoutAll();
+  async function signOut() {
+    await logout();
     setAcct(null);
     location.reload();
   }
@@ -203,16 +204,12 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
           <div className="nav-actions">
             {acct ? (
               <>
-                {acct.status === "pending" ? (
-                  <a href="/hoan-tat-dang-ky" className="btn btn-primary btn-sm">Hoàn tất hồ sơ</a>
-                ) : (
-                  <a href={acct.home || "/thanh-vien"} className="btn btn-primary btn-sm">{acct.status === "partner" ? "Cổng đối tác" : "Cổng thành viên"}</a>
-                )}
-                <AccountMenu acct={acct} onLogout={logout} />
+                <a href={nextStep(acct).href} className="btn btn-primary btn-sm">{nextStep(acct).label}</a>
+                <AccountMenu me={acct} onLogout={signOut} />
               </>
             ) : (
               <>
-                <a href="/thanh-vien/dang-nhap" className="login">Đăng nhập</a>
+                <a href="/dang-nhap" className="login">Đăng nhập</a>
                 <a href="/doi-tac#dang-ky" className="btn btn-outline btn-sm">Đăng ký đối tác</a>
                 <a href={`${base}#dang-ky`} className="btn btn-primary btn-sm">Đăng ký thành viên</a>
               </>
@@ -243,20 +240,20 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
           {acct ? (
             <>
               <div className="mobile-acct">
-                <Avatar acct={acct} />
+                <Avatar me={acct} />
                 <div>
-                  <b>{acct.name}</b>
-                  <span>{acct.status === "member" ? acct.company : acct.email}</span>
+                  <b>{acct.user?.full_name}</b>
+                  <span>{subLine(acct)}</span>
                 </div>
               </div>
               {acctLinks(acct).map((l) => (
                 <a key={l.href} href={l.href} onClick={close}>{l.label}</a>
               ))}
-              <button type="button" className="mobile-out" onClick={logout}>Đăng xuất</button>
+              <button type="button" className="mobile-out" onClick={signOut}>Đăng xuất</button>
             </>
           ) : (
             <>
-              <a href="/thanh-vien/dang-nhap" onClick={close}>Đăng nhập</a>
+              <a href="/dang-nhap" onClick={close}>Đăng nhập</a>
               <a href={`${base}#dang-ky`} className="btn btn-primary" onClick={close}>Đăng ký thành viên</a>
               <a href="/doi-tac#dang-ky" className="btn btn-outline" onClick={close}>Đăng ký đối tác</a>
             </>

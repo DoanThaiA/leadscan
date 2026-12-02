@@ -1,7 +1,8 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 
+import { authPost } from "@/lib/account";
 import { lookupBusiness, normalizeTaxCode } from "@/lib/business-lookup";
 
 type Errors = Record<string, string>;
@@ -17,15 +18,13 @@ const REGIONS = [
   "Bắc Giang", "Hải Dương", "Hưng Yên", "Vĩnh Phúc", "Thái Nguyên", "Quảng Ninh", "Đồng Nai", "Bình Dương", "Long An",
   "Bà Rịa - Vũng Tàu", "Cần Thơ",
 ];
-const ORDER = ["full_name", "phone", "email", "password", "kind", "org_name", "org_tax_code", "agree"];
+const ORDER = ["full_name", "phone", "kind", "org_name", "org_tax_code", "agree"];
 
 function validate(f: FormData, kind: string): Errors {
   const v = (n: string) => String(f.get(n) ?? "").trim();
   const e: Errors = {};
   if (v("full_name").length < 2) e.full_name = "Vui lòng nhập họ và tên.";
   if (!/^(0|\+?84)\d{9,10}$/.test(v("phone").replace(/[\s.\-()]/g, ""))) e.phone = "Số điện thoại chưa đúng định dạng.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v("email"))) e.email = "Email chưa đúng định dạng.";
-  if (String(f.get("password") ?? "").length < 8) e.password = "Mật khẩu cần ít nhất 8 ký tự.";
   if (!kind) e.kind = "Vui lòng chọn Cá nhân hoặc Tổ chức.";
   if (kind === "org") {
     if (!v("org_name")) e.org_name = "Vui lòng nhập tên tổ chức.";
@@ -35,19 +34,17 @@ function validate(f: FormData, kind: string): Errors {
   return e;
 }
 
-/** Form đăng ký đối tác — 7 trường (brief mục 7.2). Thành công → đã đăng nhập, chuyển sang bước nhập mã OTP gửi qua email. */
-export default function SignupForm() {
+/**
+ * Hồ sơ đối tác cho tài khoản đang đăng nhập (/bat-dau?vai-tro=doi-tac) — POST /api/onboarding/partner.
+ * Email / mật khẩu là của tài khoản; email đã xác thực → kích hoạt ngay, chưa → nhập mã OTP ở /xac-thuc-email.
+ */
+export default function PartnerProfileForm({ fullName }: { fullName: string }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const startedAt = useRef(0);
   const [kind, setKind] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [banner, setBanner] = useState("");
   const [busy, setBusy] = useState(false);
   const [taxNote, setTaxNote] = useState("");
-
-  useEffect(() => {
-    startedAt.current = Date.now();
-  }, []);
 
   function showErrors(er: Errors) {
     setErrors(er);
@@ -86,29 +83,21 @@ export default function SignupForm() {
     if (Object.keys(er).length) return showErrors(er);
     const v = (n: string) => String(f.get(n) ?? "").trim();
     const body = {
-      full_name: v("full_name"), phone: v("phone"), email: v("email"), password: String(f.get("password") ?? ""),
-      kind, org_name: v("org_name"), org_tax_code: v("org_tax_code"),
-      industries: f.getAll("industries").map(String), regions: f.getAll("regions").map(String),
-      agree: true, website_url: v("website_url"), elapsed_ms: Date.now() - startedAt.current,
+      full_name: v("full_name"), phone: v("phone"), kind, org_name: v("org_name"), org_tax_code: v("org_tax_code"),
+      industries: f.getAll("industries").map(String), regions: f.getAll("regions").map(String), agree: true,
     };
     setBusy(true);
-    try {
-      const r = await fetch("/api/partner/auth/register", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-      });
-      let j: { detail?: string; fields?: Errors } = {};
-      try {
-        j = await r.json();
-      } catch {}
-      if (r.ok) {
-        location.href = "/doi-tac/xac-thuc";
-        return;
-      }
-      if (j.fields && Object.keys(j.fields).length) showErrors(j.fields);
-      setBanner(j.detail || "Không gửi được đăng ký. Vui lòng thử lại sau ít phút.");
-    } catch {
-      setBanner("Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.");
+    const r = await authPost<{ redirect?: string }>("/api/onboarding/partner", body);
+    if (r.ok) {
+      location.href = r.data.redirect || "/doi-tac/tong-quan";
+      return;
     }
+    if (r.status === 401) {
+      location.href = `/dang-nhap?next=${encodeURIComponent(location.pathname + location.search)}`;
+      return;
+    }
+    if (r.data.fields && Object.keys(r.data.fields).length) showErrors(r.data.fields);
+    setBanner(r.data.detail || "Không lưu được hồ sơ. Vui lòng thử lại sau ít phút.");
     setBusy(false);
   }
 
@@ -122,26 +111,14 @@ export default function SignupForm() {
       <div className="fgrid">
         <div className="fld full">
           <label htmlFor="p_full_name">Họ và tên <span className="req">*</span></label>
-          <input type="text" id="p_full_name" name="full_name" maxLength={100} autoComplete="name" placeholder="Nguyễn Văn A" {...inv("full_name")} />
+          <input type="text" id="p_full_name" name="full_name" maxLength={100} autoComplete="name" placeholder="Nguyễn Văn A" defaultValue={fullName} {...inv("full_name")} />
           {err("full_name")}
         </div>
-        <div className="fld">
+        <div className="fld full">
           <label htmlFor="p_phone">Điện thoại / Zalo <span className="req">*</span></label>
           <input type="tel" id="p_phone" name="phone" maxLength={20} autoComplete="tel" placeholder="0901 234 567" {...inv("phone")} />
           {err("phone")}
         </div>
-        <div className="fld">
-          <label htmlFor="p_email">Email <span className="req">*</span> <span className="opt-t">(dùng để đăng nhập)</span></label>
-          <input type="email" id="p_email" name="email" maxLength={150} autoComplete="email" placeholder="ten@email.com" {...inv("email")} />
-          {err("email")}
-        </div>
-        <div className="fld full">
-          <label htmlFor="p_password">Mật khẩu <span className="req">*</span></label>
-          <input type="password" id="p_password" name="password" maxLength={200} autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" {...inv("password")} />
-          {err("password")}
-          <span className="hint">Đã là thành viên LeadScan? Nhập đúng email và mật khẩu đang dùng — 1 tài khoản cho cả 2 cổng.</span>
-        </div>
-
         <div className="fld full">
           <span className="lbl" id="p_l_kind">Bạn là <span className="req">*</span></span>
           <div className="ptl-seg" role="radiogroup" aria-labelledby="p_l_kind" {...(errors.kind ? { "aria-describedby": "pe_kind" } : {})}>
@@ -190,8 +167,6 @@ export default function SignupForm() {
         </details>
       </div>
 
-      <div className="hp" aria-hidden="true"><label>Để trống<input type="text" name="website_url" tabIndex={-1} autoComplete="off" /></label></div>
-
       <label className="agree">
         <input type="checkbox" name="agree" {...inv("agree")} />
         <span>Tôi đồng ý với <a href="/doi-tac/dieu-khoan" target="_blank">Điều khoản đối tác</a> và <a href="/doi-tac/dieu-khoan#bao-mat" target="_blank">Chính sách bảo mật</a> của LeadScan.</span>
@@ -201,9 +176,9 @@ export default function SignupForm() {
       <div className="form-actions">
         <button type="submit" className={busy ? "btn btn-primary loading" : "btn btn-primary"} disabled={busy}>
           <span className="spin" aria-hidden="true"></span>
-          <span>{busy ? "Đang gửi…" : "Đăng ký đối tác"}</span>
+          <span>{busy ? "Đang lưu…" : "Hoàn tất hồ sơ đối tác"}</span>
         </button>
-        <small>Miễn phí. Sau khi đăng ký, nhập mã OTP gửi tới email của bạn để kích hoạt tài khoản. Không hỏi CCCD hay tài khoản ngân hàng ở bước này.</small>
+        <small>Miễn phí. Không hỏi CCCD hay tài khoản ngân hàng ở bước này.</small>
       </div>
     </form>
   );

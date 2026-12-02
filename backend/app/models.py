@@ -18,7 +18,8 @@ Company            doanh nghiệp đăng ký / thành viên
 Opportunity        cơ hội kinh doanh (nhập tay; sau này do crawl + AI tạo)
   └─ OpportunityContact   đầu mối liên hệ — chỉ hiện sau khi mua phiếu
 AdminUser / AdminSession / AdminRole   nhân viên quản trị và phiên đăng nhập
-MemberSession / PasswordReset   phiên đăng nhập & đặt lại mật khẩu của thành viên
+User / UserSession / UserIdentity / UserCode   tài khoản đăng nhập dùng chung mọi cổng (app/models_auth.py)
+MemberSession / PasswordReset   CŨ (trước khi có User) — chỉ còn để chuyển dữ liệu, không dùng
 RateHit                    đếm lượt để giới hạn tần suất (đăng ký, đăng nhập)
 ApiUsage                   đếm số lần gọi API ngoài theo tháng (Cohere: khoá Trial giới hạn 1.000 lần/tháng)
 JobPost                    bài tuyển dụng đăng trên /tuyen-dung
@@ -281,14 +282,17 @@ class MemberUser(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    # Tài khoản đăng nhập (models_auth.User) — mật khẩu, phiên, xác thực email nằm ở đó. email = User.email.
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), unique=True)
     email: Mapped[str] = mapped_column(String(150), unique=True)
     full_name: Mapped[str] = mapped_column(String(100))
-    password_hash: Mapped[str] = mapped_column(String(255))
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    password_hash: Mapped[str] = mapped_column(String(255), default="")  # CŨ — không dùng nữa, xoá ở bản sau (dùng User)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)  # khoá riêng cổng thành viên
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
 
     company: Mapped[Company] = relationship(lazy="joined")
+    user: Mapped["User | None"] = relationship(back_populates="member")  # noqa: F821
 
 
 class MemberSession(Base):
@@ -891,11 +895,14 @@ class PartnerUser(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(20), unique=True)  # mã đối tác nguồn, vd DT-7K2QX9
+    # Tài khoản đăng nhập (models_auth.User) — mật khẩu, phiên, xác thực email nằm ở đó. email = User.email.
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), unique=True)
     email: Mapped[str] = mapped_column(String(150), unique=True)
-    password_hash: Mapped[str] = mapped_column(String(255))
+    password_hash: Mapped[str] = mapped_column(String(255), default="")  # CŨ — không dùng nữa, xoá ở bản sau (dùng User)
     full_name: Mapped[str] = mapped_column(String(100))
     phone: Mapped[str] = mapped_column(String(20), unique=True)  # dạng 0xxxxxxxxx — 1 SĐT chỉ 1 tài khoản đối tác
-    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)  # kích hoạt tài khoản
+    # Kích hoạt cổng đối tác = email đã xác thực (đồng bộ từ User.email_verified_at — app/accounts.mark_email_verified)
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
     phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime)
     phone_verified_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))  # admin xác nhận tay
     kind: Mapped[str] = mapped_column(String(10), default="personal")
@@ -915,6 +922,8 @@ class PartnerUser(Base):
     signup_ua: Mapped[str] = mapped_column(String(300), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    user: Mapped["User | None"] = relationship(back_populates="partner")  # noqa: F821
 
 
 class PartnerSession(Base):
@@ -1339,4 +1348,4 @@ from app import models_opp_mail  # noqa: E402, F401  — gửi phiếu cơ hội
 from app import models_events  # noqa: E402, F401  — sự kiện /su-kien và đăng ký tham dự
 from app import models_club  # noqa: E402, F401  — hội viên CLB của cổng sự kiện (c89)
 from app import models_training  # noqa: E402, F401  — đào tạo AI doanh nghiệp: đăng ký nhu cầu
-from app import models_google  # noqa: E402, F401  — đăng nhập bằng Google: tài khoản Google, phiên chưa hoàn tất hồ sơ
+from app import models_auth  # noqa: E402, F401  — tài khoản đăng nhập dùng chung: User, phiên, Google, mã OTP

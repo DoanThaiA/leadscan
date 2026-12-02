@@ -21,7 +21,6 @@ Kết quả:
 import hmac
 import json
 import re
-import secrets
 from datetime import timedelta
 
 from fastapi import APIRouter, Request
@@ -30,12 +29,13 @@ from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
 from app import accounts
+from app.services import email_codes
 from app.config import Settings, get_settings
-from app.db import new_session, utcnow
-from app.models import Company, Contact, MemberUser, PasswordReset
+from app.db import new_session
+from app.models import Company, Contact, MemberUser
 from app.registration_form import SIZES, normalize, tax_key
 from app.routes.public import MAX_BODY, ApiError, fail, insert_member
-from app.security import add_hit, client_ip, hash_password, rate_limited, sha256, verify_password
+from app.security import add_hit, client_ip, hash_password, rate_limited, sha256
 from app.worker import enqueue, notify_new_registration_task, send_account_setup_task, send_welcome_task
 
 router = APIRouter(prefix="/api/registrations")
@@ -120,31 +120,29 @@ def _save(data: dict, ip: str, ua: str, cfg: Settings) -> dict:
             if d["email"] in emails:
                 return {"ok": True, "duplicate": True, "code": existing.code, "company_id": existing.id}
             raise ApiError(409, "Mã số thuế này đã được đăng ký.", {"tax_code": "Mã số thuế đã được đăng ký."})
-        if accounts.member_by_email(db, d["email"]):
+        user = accounts.user_by_email(db, d["email"])
+        if user and user.member:
             raise ApiError(409, "Email này đã có tài khoản thành viên LeadScan.", {"email": "Email đã có tài khoản."})
 
-        # Cùng email với đối tác = cùng 1 tài khoản (app/accounts.py): dùng mật khẩu đối tác đang dùng
-        partner = accounts.partner_by_email(db, d["email"])
+        # Email đã có tài khoản (vd đối tác) = cùng 1 tài khoản (app/accounts.py): giữ mật khẩu đang dùng
+        partner = user.partner if user else None
         setup_token = ""
-        if partner:
-            if password and not verify_password(password, partner.password_hash):
+        if user:
+            if password and accounts.has_password(user) and not accounts.check_password(user, password):
                 raise ApiError(409, "Email này đã là đối tác LeadScan với mật khẩu khác — bỏ trống password để dùng chung tài khoản.",
                                {"password": "Mật khẩu không khớp tài khoản đối tác của email này."})
-            pw_hash = partner.password_hash
-        elif password:
-            pw_hash = hash_password(password)
+            if password and not accounts.has_password(user):
+                user.password_hash = hash_password(password)
         else:
-            pw_hash = hash_password(secrets.token_urlsafe(32))  # mật khẩu ngẫu nhiên không ai biết → khách tự đặt qua email
-            setup_token = secrets.token_urlsafe(32)
+            # không gửi mật khẩu → tài khoản chưa có mật khẩu, khách tự đặt qua link trong email
+            user, _ = accounts.get_or_create_user(db, d["email"], d["contact_name"], hash_password(password) if password else None)
+        if not accounts.has_password(user):
+            setup_token = email_codes.new_reset_token(db, user, timedelta(days=cfg.registration_setup_days))
+        db.commit()
 
         label = source.removeprefix("webhook").lstrip(":")
-        company = insert_member(db, d, pw_hash, ip, ua, source=source,
+        company = insert_member(db, d, user, ip, ua, source=source,
                                 activity="Đăng ký thành viên qua webhook" + (f" (nguồn: {label})" if label else ""))
-        if setup_token:
-            user = db.scalar(select(MemberUser).where(MemberUser.company_id == company.id))
-            db.add(PasswordReset(token_hash=sha256(setup_token), user_id=user.id,
-                                 expires_at=utcnow() + timedelta(days=cfg.registration_setup_days)))
-            db.commit()
         company_id, code = company.id, company.code
 
     enqueue(notify_new_registration_task, company_id)  # email báo quản trị như đăng ký trên web

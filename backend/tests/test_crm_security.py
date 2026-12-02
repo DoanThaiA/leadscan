@@ -169,7 +169,12 @@ def test_chi_nguoi_viet_moi_xoa_duoc_ghi_chu(world, client):
 
     with new_session() as db:
         a = db.query(MemberUser).filter_by(email="a@minhan.vn").one()
-        db.add(MemberUser(company_id=a.company_id, email="dongnghiep@minhan.vn", full_name="Đồng Nghiệp", password_hash=hash_password(MEMBER_PW)))
+        from app import accounts
+
+        u, _ = accounts.get_or_create_user(db, "dongnghiep@minhan.vn", "Đồng Nghiệp", hash_password(MEMBER_PW))
+        m = MemberUser(company_id=a.company_id, full_name="Đồng Nghiệp")
+        accounts.attach_member(u, m)
+        db.add(m)
         db.commit()
     mate = member_client("dongnghiep@minhan.vn")
     lid, nid = world["ids"]["lead_id"], world["ids"]["note_id"]

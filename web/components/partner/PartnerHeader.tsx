@@ -49,7 +49,7 @@ export default function PartnerHeader() {
             {LINKS.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
           </nav>
           <div className="nav-actions">
-            <a href="/doi-tac/dang-nhap" className="login">Đăng nhập đối tác</a>
+            <a href="/dang-nhap?next=/doi-tac/tong-quan" className="login">Đăng nhập</a>
             <a href="#dang-ky" className="btn btn-primary btn-sm">Đăng ký đối tác</a>
           </div>
           <button className="burger" aria-label={open ? "Đóng menu" : "Mở menu"} aria-expanded={open} aria-controls="ptlMenu" onClick={() => setOpen((o) => !o)}>
@@ -58,7 +58,7 @@ export default function PartnerHeader() {
         </div>
         <div className={open ? "mobile-menu open" : "mobile-menu"} id="ptlMenu">
           {LINKS.map(([href, label]) => <a key={href} href={href} onClick={close}>{label}</a>)}
-          <a href="/doi-tac/dang-nhap" onClick={close}>Đăng nhập đối tác</a>
+          <a href="/dang-nhap?next=/doi-tac/tong-quan" onClick={close}>Đăng nhập</a>
           <a href="#dang-ky" className="btn btn-primary" onClick={close}>Đăng ký đối tác</a>
         </div>
       </header>

@@ -16,6 +16,7 @@ from app.db import get_db, utcnow
 from app.models import PARTNER_KINDS, PARTNER_STATUSES, PARTNER_TIERS, AdminUser, PartnerEvent, PartnerUser
 from app.partner_auth import end_all_sessions
 from app.routes.partner import me_out
+from app import accounts
 from app.services import partner_reports, partner_wallet
 from app.services.partner_submissions import partner_stats
 
@@ -134,9 +135,13 @@ def verify_email(partner_id: int, body: VerifyEmailIn, user: AdminUser = Depends
     p = _get(db, partner_id)
     if p.email_verified_at:
         raise HTTPException(409, "Email đã được xác thực.")
-    p.email_verified_at = utcnow()
     note = f": {body.note.strip()}" if body.note.strip() else ""
-    db.add(PartnerEvent(partner_id=p.id, kind="email_verified", actor_id=user.id, content=f"Quản trị kích hoạt tay — xác nhận email {p.email}{note}"[:500]))
+    how = f"Quản trị kích hoạt tay — xác nhận email {p.email}{note}"
+    if p.user:  # xác thực email của tài khoản → kích hoạt đối tác (accounts.mark_email_verified ghi nhật ký)
+        accounts.mark_email_verified(db, p.user, how, actor_id=user.id)
+    else:
+        p.email_verified_at = utcnow()
+        db.add(PartnerEvent(partner_id=p.id, kind="email_verified", actor_id=user.id, content=how[:500]))
     db.commit()
     return _detail(db, p)
 

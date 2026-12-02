@@ -94,7 +94,6 @@ def _save(data: dict, ip: str, ua: str, cfg: Settings) -> tuple[int, str]:
         errors["password_confirm"] = "Mật khẩu nhập lại không khớp."
     if errors:
         raise ApiError(422, "Vui lòng kiểm tra lại thông tin.", errors)
-    pw_hash = hash_password(password)
 
     rl_key = "reg:" + sha256(ip)
     tkey = tax_key(d["tax_code"])
@@ -104,25 +103,31 @@ def _save(data: dict, ip: str, ua: str, cfg: Settings) -> tuple[int, str]:
             raise ApiError(429, "Bạn đã gửi quá nhiều lần. Vui lòng thử lại sau ít phút.")
         if db.scalar(select(Company.id).where(Company.tax_key == tkey)):
             raise ApiError(409, *DUP_TAX)
-        if db.scalar(select(MemberUser.id).where(MemberUser.email == d["email"])):
+        user = accounts.user_by_email(db, d["email"])
+        if user and user.member:
             raise ApiError(
                 409,
                 "Email này đã có tài khoản LeadScan. Vui lòng đăng nhập hoặc dùng email khác.",
                 {"email": "Email đã có tài khoản."},
             )
-        # Email đã là đối tác → cùng 1 tài khoản: phải nhập đúng mật khẩu đang dùng, hồ sơ thành viên dùng chung mật khẩu đó
-        try:
-            pw_hash = accounts.other_hash_for_signup(db, accounts.partner_by_email(db, d["email"]), password) or pw_hash
-        except ValueError:
+        if user and not accounts.has_password(user):
+            # tài khoản tạo bằng Google / webhook — không cho form đăng ký "chiếm" bằng mật khẩu mới
+            raise ApiError(409, "Email này đã có tài khoản LeadScan. Vui lòng đăng nhập (bằng Google hoặc Quên mật khẩu) rồi tạo hồ sơ doanh nghiệp.",
+                           {"email": "Email đã có tài khoản."})
+        # Email đã có tài khoản (vd đối tác) → cùng 1 tài khoản: phải nhập đúng mật khẩu đang dùng
+        if user and not accounts.check_password(user, password):
             add_hit(db, rl_key)  # chặn dò mật khẩu qua form đăng ký
             db.commit()
             raise ApiError(
                 409,
-                "Email này đã có tài khoản đối tác LeadScan. Nhập đúng mật khẩu của tài khoản đó để dùng chung cho cổng thành viên.",
+                "Email này đã có tài khoản LeadScan (đối tác). Nhập đúng mật khẩu của tài khoản đó để dùng chung cho cổng thành viên.",
                 {"password": "Mật khẩu chưa khớp với tài khoản đối tác của email này."},
-            ) from None
+            )
+        if not user:
+            user, _ = accounts.get_or_create_user(db, d["email"], d["contact_name"], hash_password(password))
+            db.commit()
 
-        company = insert_member(db, d, pw_hash, ip, ua, source="landing", activity="Đăng ký thành viên trên landing page",
+        company = insert_member(db, d, user, ip, ua, source="landing", activity="Đăng ký thành viên trên landing page",
                                 before_commit=lambda: add_hit(db, rl_key))
         return company.id, company.code
 
@@ -130,11 +135,12 @@ def _save(data: dict, ip: str, ua: str, cfg: Settings) -> tuple[int, str]:
 DUP_TAX = ("Mã số thuế này đã được đăng ký. Nếu cần hỗ trợ, vui lòng liên hệ LeadScan.", {"tax_code": "Mã số thuế đã được đăng ký."})
 
 
-def insert_member(db, d: dict, pw_hash: str, ip: str, ua: str, *, source: str, activity: str, before_commit=None) -> Company:
-    """Tạo doanh nghiệp + người liên hệ chính + chân dung + tài khoản thành viên từ dữ liệu đã chuẩn hoá (normalize()).
+def insert_member(db, d: dict, user, ip: str, ua: str, *, source: str, activity: str, before_commit=None) -> Company:
+    """Tạo doanh nghiệp + người liên hệ chính + chân dung + hồ sơ thành viên gắn tài khoản `user` (đã lưu DB).
 
-    Dùng chung cho form đăng ký trên web và webhook nhận đăng ký (routes/registration_webhook.py).
-    Trùng MST / email (kể cả 2 request đồng thời) → ApiError 409.
+    d: dữ liệu đã chuẩn hoá (normalize()); email người liên hệ chính = d["email"].
+    Dùng chung cho /bat-dau (routes/auth.py), form đăng ký cũ, webhook đăng ký, quản trị.
+    Trùng MST / tài khoản đã có hồ sơ thành viên (kể cả 2 request đồng thời) → ApiError 409.
     """
     tkey = tax_key(d["tax_code"])
     for _ in range(5):
@@ -169,7 +175,9 @@ def insert_member(db, d: dict, pw_hash: str, ip: str, ua: str, *, source: str, a
         db.add(company)
         try:
             db.flush()
-            db.add(MemberUser(company_id=company.id, email=d["email"], full_name=d["contact_name"], password_hash=pw_hash))
+            m = MemberUser(company_id=company.id, full_name=d["contact_name"] or user.full_name)
+            accounts.attach_member(user, m)
+            db.add(m)
             if before_commit:
                 before_commit()
             db.commit()
@@ -179,7 +187,7 @@ def insert_member(db, d: dict, pw_hash: str, ip: str, ua: str, *, source: str, a
             # Unique constraint đảm bảo 2 request đồng thời cùng MST/email không lọt qua
             if db.scalar(select(Company.id).where(Company.tax_key == tkey)):
                 raise ApiError(409, *DUP_TAX) from None
-            if db.scalar(select(MemberUser.id).where(MemberUser.email == d["email"])):
+            if db.scalar(select(MemberUser.id).where((MemberUser.email == user.email) | (MemberUser.user_id == user.id))):
                 raise ApiError(409, "Email này đã có tài khoản LeadScan.", {"email": "Email đã có tài khoản."}) from None
             # còn lại là trùng mã đăng ký → sinh mã khác
     raise ApiError(500, "Hệ thống bận, vui lòng thử lại.")

@@ -108,7 +108,7 @@ def test_dang_ky_moi_bao_quan_tri_va_chao_mung_khach(client, monkeypatch):
     welcome = sent["a@minhan.vn"]
     assert welcome["subject"] == "[LeadScan] Chào mừng Công ty TNHH Bao Bì Minh An — đăng ký thành công"
     assert "Chào Nguyễn Văn A" in welcome["text"] and code in welcome["text"]
-    assert "https://leadscan.net/thanh-vien/dang-nhap" in welcome["text"]
+    assert "https://leadscan.net/dang-nhap" in welcome["text"]
     assert "10.000.000đ/năm" in welcome["text"] and "10.000.000 điểm" in welcome["text"]
     assert "matkhau" not in welcome["text"].lower().replace(" ", "")  # không bao giờ gửi mật khẩu qua email
 

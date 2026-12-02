@@ -202,8 +202,26 @@ def send_invoice_request(cfg: Settings, inv) -> bool:
     return send_mail(cfg, f"[LeadScan] Yêu cầu xuất hoá đơn {o.code} — {inv.company_name}", body, to=cfg.invoice_email)
 
 
+def _site(cfg: Settings) -> str:
+    """Gốc trang web — đăng nhập, đặt lại mật khẩu, xác thực email dùng chung mọi cổng (/dang-nhap, /dat-lai-mat-khau…)."""
+    return cfg.site_url.rstrip("/")
+
+
+def send_verify_code(cfg: Settings, email: str, name: str, code: str) -> bool:
+    """Mã xác thực email tài khoản LeadScan (đăng ký bằng email; kích hoạt luôn hồ sơ đối tác nếu có)."""
+    body = (
+        f"Chào {name},\n\n"
+        f"Mã xác thực email tài khoản LeadScan của bạn là:\n\n    {code}\n\n"
+        f"Mã có hiệu lực {cfg.otp_ttl_minutes} phút. Nhập mã tại {_site(cfg)}/xac-thuc-email để hoàn tất.\n"
+        "Không chia sẻ mã này với bất kỳ ai, kể cả nhân viên LeadScan.\n\n"
+        "Nếu bạn không đăng ký LeadScan, hãy bỏ qua email này.\n\n"
+        "Trân trọng,\nĐội ngũ LeadScan\n"
+    )
+    return send_mail(cfg, f"[LeadScan] Mã xác thực {code}", body, to=email)
+
+
 def send_password_reset(cfg: Settings, email: str, name: str, token: str) -> bool:
-    link = f"{cfg.member_url.rstrip('/')}/dat-lai-mat-khau?token={token}"
+    link = f"{_site(cfg)}/dat-lai-mat-khau?token={token}"
     body = (
         f"Chào {name},\n\n"
         "Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản LeadScan B2B.\n"
@@ -214,7 +232,7 @@ def send_password_reset(cfg: Settings, email: str, name: str, token: str) -> boo
 
 
 def send_partner_password_reset(cfg: Settings, email: str, name: str, token: str) -> bool:
-    link = f"{cfg.partner_url.rstrip('/')}/dat-lai-mat-khau?token={token}"
+    link = f"{_site(cfg)}/dat-lai-mat-khau?token={token}"
     body = (
         f"Chào {name},\n\n"
         "Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản Đối tác LeadScan.\n"
@@ -225,16 +243,15 @@ def send_partner_password_reset(cfg: Settings, email: str, name: str, token: str
 
 
 def send_partner_welcome(cfg: Settings, email: str, name: str, code: str) -> bool:
-    base = cfg.partner_url.rstrip("/")
     body = (
         f"Chào {name},\n\n"
         "Cảm ơn bạn đã đăng ký Đối tác LeadScan.\n"
         f"Mã đối tác của bạn: {code}\n\n"
-        f"  • Đăng nhập cổng đối tác: {base}/dang-nhap\n"
+        f"  • Đăng nhập: {_site(cfg)}/dang-nhap\n"
         f"  • Email đăng nhập: {email}\n\n"
         "Bước tiếp theo: nhập mã xác thực (gửi trong email riêng) để kích hoạt tài khoản, rồi gửi cơ hội đầu tiên.\n"
         "Mỗi cơ hội đạt xác minh nhận ít nhất 1 ly cafe cảm ơn; khi phiếu được bán, bạn nhận hoa hồng theo từng lượt bán.\n\n"
-        f"Quên mật khẩu? Đặt lại tại {base}/quen-mat-khau\n\n"
+        f"Quên mật khẩu? Đặt lại tại {_site(cfg)}/quen-mat-khau\n\n"
         "Trân trọng,\nĐội ngũ LeadScan\n"
     )
     return send_mail(cfg, "[Đối tác LeadScan] Chào mừng bạn", body, to=email)
@@ -244,7 +261,7 @@ def send_partner_otp(cfg: Settings, email: str, name: str, code: str) -> bool:
     body = (
         f"Chào {name},\n\n"
         f"Mã xác thực tài khoản Đối tác LeadScan của bạn là:\n\n    {code}\n\n"
-        f"Mã có hiệu lực {cfg.otp_ttl_minutes} phút. Nhập mã tại {cfg.partner_url.rstrip('/')}/xac-thuc để kích hoạt tài khoản.\n"
+        f"Mã có hiệu lực {cfg.otp_ttl_minutes} phút. Nhập mã tại {_site(cfg)}/xac-thuc-email để kích hoạt tài khoản.\n"
         "Không chia sẻ mã này với bất kỳ ai, kể cả nhân viên LeadScan.\n\n"
         "Nếu bạn không đăng ký Đối tác LeadScan, hãy bỏ qua email này.\n\n"
         "Trân trọng,\nĐội ngũ LeadScan\n"
@@ -320,15 +337,14 @@ def send_welcome(cfg: Settings, c: Company, email: str, name: str) -> bool:
         f"Cảm ơn bạn đã đăng ký LeadScan cho {c.name}.\n"
         f"Mã đăng ký: {c.code}\n\n"
         "Tài khoản thành viên của bạn đã được tạo:\n"
-        f"  • Đăng nhập: {base}/dang-nhap\n"
-        f"  • Email đăng nhập: {email}\n"
-        "  • Mật khẩu: mật khẩu bạn đã đặt khi đăng ký\n\n"
+        f"  • Đăng nhập: {_site(cfg)}/dang-nhap\n"
+        f"  • Email đăng nhập: {email} (mật khẩu bạn đã đặt, hoặc nút \"Tiếp tục với Google\" nếu bạn đăng ký bằng Google)\n\n"
         "Bước tiếp theo:\n"
         f"  1. Thanh toán phí thành viên {_vnd(cfg.membership_fee)}/năm trong cổng thành viên ({base}/nap-tien).\n"
         f"     Toàn bộ số tiền được cộng thành {cfg.membership_points:,} điểm để mua phiếu cơ hội.\n".replace(",", ".")
         + "  2. Cập nhật chân dung cơ hội để AI tìm đúng khách hàng bạn cần.\n"
         "  3. Đội ngũ LeadScan sẽ liên hệ xác nhận và hỗ trợ bạn bắt đầu.\n\n"
-        f"Quên mật khẩu? Đặt lại tại {base}/quen-mat-khau\n\n"
+        f"Quên mật khẩu? Đặt lại tại {_site(cfg)}/quen-mat-khau\n\n"
         "Trân trọng,\nĐội ngũ LeadScan\n"
     )
     return send_mail(cfg, f"[LeadScan] Chào mừng {c.name} — đăng ký thành công", body, to=email)
@@ -342,15 +358,15 @@ def send_account_setup(cfg: Settings, c: Company, email: str, name: str, token: 
         f"LeadScan đã nhận đăng ký thành viên cho {c.name}.\n"
         f"Mã đăng ký: {c.code}\n\n"
         "Tài khoản thành viên của bạn đã được tạo. Mở liên kết sau để đặt mật khẩu và đăng nhập\n"
-        f"(hiệu lực {cfg.registration_setup_days} ngày):\n\n{base}/dat-lai-mat-khau?token={token}\n\n"
+        f"(hiệu lực {cfg.registration_setup_days} ngày):\n\n{_site(cfg)}/dat-lai-mat-khau?token={token}\n\n"
         f"  • Email đăng nhập: {email}\n"
-        f"  • Đăng nhập: {base}/dang-nhap\n\n"
+        f"  • Đăng nhập: {_site(cfg)}/dang-nhap\n\n"
         "Bước tiếp theo:\n"
         f"  1. Thanh toán phí thành viên {_vnd(cfg.membership_fee)}/năm trong cổng thành viên ({base}/nap-tien).\n"
         f"     Toàn bộ số tiền được cộng thành {cfg.membership_points:,} điểm để mua phiếu cơ hội.\n".replace(",", ".")
         + "  2. Cập nhật chân dung cơ hội để AI tìm đúng khách hàng bạn cần.\n"
         "  3. Đội ngũ LeadScan sẽ liên hệ xác nhận và hỗ trợ bạn bắt đầu.\n\n"
-        f"Link hết hạn? Đặt lại mật khẩu tại {base}/quen-mat-khau\n"
+        f"Link hết hạn? Đặt lại mật khẩu tại {_site(cfg)}/quen-mat-khau\n"
         "Nếu bạn không đăng ký LeadScan, hãy bỏ qua email này.\n\n"
         "Trân trọng,\nĐội ngũ LeadScan\n"
     )

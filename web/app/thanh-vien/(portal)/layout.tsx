@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { Icon, initials } from "@/components/admin/ui";
@@ -31,7 +31,6 @@ function Shell({ children }: { children: ReactNode }) {
   const { me } = useMember();
   const { unread } = useNotices();
   const path = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
@@ -41,7 +40,7 @@ function Shell({ children }: { children: ReactNode }) {
 
   async function logout() {
     await mapi.post("/auth/logout").catch(() => {});
-    router.replace("/thanh-vien/dang-nhap");
+    location.replace("/dang-nhap"); // tải lại hẳn: Header / trang khác đọc lại trạng thái đăng nhập
   }
 
   return (

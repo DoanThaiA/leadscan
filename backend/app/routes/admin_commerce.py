@@ -25,7 +25,6 @@ from app.models import (
     Company,
     EnrichRequest,
     InvoiceRequest,
-    MemberSession,
     MemberUser,
     Opportunity,
     OpportunityAttachment,
@@ -633,18 +632,23 @@ def create_member(company_id: int, body: MemberCreateIn, user: AdminUser = Depen
     c = db.get(Company, company_id)
     if not c:
         raise HTTPException(404, "Không tìm thấy khách hàng.")
-    if db.scalar(select(MemberUser.id).where(MemberUser.email == body.email)):
+    u = accounts.user_by_email(db, body.email)
+    if (u and u.member) or db.scalar(select(MemberUser.id).where(MemberUser.email == accounts.norm_email(body.email))):
         raise HTTPException(409, "Email này đã có tài khoản.")
-    # Email đã là đối tác → cùng 1 tài khoản: dùng mật khẩu đối tác đang dùng (không đổi mật khẩu của người ta)
-    partner = accounts.partner_by_email(db, body.email)
-    m = MemberUser(company_id=c.id, email=body.email, full_name=body.full_name,
-                   password_hash=partner.password_hash if partner else hash_password(body.password))
+    # Email đã có tài khoản (vd đối tác) → cùng 1 tài khoản: giữ mật khẩu đang dùng (không đổi mật khẩu của người ta)
+    shared = bool(u and accounts.has_password(u))
+    if not u:
+        u, _ = accounts.get_or_create_user(db, body.email, body.full_name, hash_password(body.password))
+    elif not shared:
+        u.password_hash = hash_password(body.password)
+    m = MemberUser(company_id=c.id, full_name=body.full_name)
+    accounts.attach_member(u, m)
     db.add(m)
-    note = " (dùng chung mật khẩu tài khoản đối tác)" if partner else ""
+    note = " (dùng chung mật khẩu tài khoản đã có)" if shared else ""
     db.add(Activity(company_id=c.id, kind="update", actor_id=user.id, content=f"Tạo tài khoản đăng nhập cho {body.email}{note}"))
     db.commit()
     db.refresh(m)
-    return {**_member_out(m), "shared_with_partner": bool(partner)}
+    return {**_member_out(m), "shared_with_partner": shared}
 
 
 @router.patch("/members/{member_id}")
@@ -654,10 +658,9 @@ def update_member(member_id: int, body: MemberUpdateIn, user: AdminUser = Depend
         raise HTTPException(404, "Không tìm thấy tài khoản.")
     if body.is_active is not None:
         m.is_active = body.is_active
-    if body.password:  # cùng 1 tài khoản → đổi luôn mật khẩu cổng đối tác, đăng xuất mọi phiên
-        accounts.sync_password(db, m.email, hash_password(body.password), end_sessions=True)
-    if body.is_active is False:
-        db.query(MemberSession).filter(MemberSession.user_id == m.id).delete()
+    if body.password and m.user:  # 1 tài khoản cho mọi cổng → đổi mật khẩu đăng nhập, đăng xuất mọi phiên
+        accounts.set_password(db, m.user, hash_password(body.password), end_sessions=True)
+    # khoá: phiên vẫn còn nhưng không vào được cổng thành viên (member_auth kiểm is_active mỗi request)
     db.add(Activity(company_id=m.company_id, kind="update", actor_id=user.id, content=f"Cập nhật tài khoản đăng nhập {m.email}"))
     db.commit()
     db.refresh(m)

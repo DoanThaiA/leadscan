@@ -2,7 +2,6 @@
 
 import logging
 import re
-import secrets
 from datetime import timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query, Request, Response
@@ -27,7 +26,6 @@ from app.models import (
     MemberNotification,
     MemberUser,
     Opportunity,
-    PasswordReset,
     PartnerUser,
     PaymentOrder,
     Profile,
@@ -42,8 +40,8 @@ from app.registration_form import AREAS, CUSTOMER_SIZES, INDUSTRIES, MAX_INDUSTR
 from app.registration_form import _valid_url as valid_url
 from app.schemas import LoginIn, PasswordChangeIn
 from app.schemas_commerce import EnrichIn, EnrichOut, InvoiceIn, OrderCreateIn, OrderOut, TxOut
-from app.security import add_hit, client_ip, hash_password, origin_allowed, rate_limited, sha256, verify_password
-from app.services import attachments, catalog, crm, mcv_payments, payments, promos, tiers
+from app.security import add_hit, client_ip, hash_password, origin_allowed, rate_limited, sha256
+from app.services import attachments, catalog, crm, email_codes, mcv_payments, payments, promos, tiers
 from app.services import products as prod
 from app.services.mcv import McvClient, McvError
 from app.worker import enqueue, issue_einvoice_task, match_request_now, send_invoice_request_task, send_password_reset_task, send_search_request_task
@@ -71,7 +69,7 @@ def _me(user: MemberUser) -> dict:
             "crm": dict(zip(("access", "reason"), crm.access(c))),  # CRM Lite: hạng Vàng (+ danh sách chạy thử nếu có)
         },
         "portals": accounts.portals_of(user),  # cùng email dùng được cổng nào (hiện nút chuyển cổng)
-        "has_password": accounts.has_password(user.password_hash),  # False: tạo bằng Google, chưa đặt mật khẩu
+        "has_password": accounts.has_password(user.user),  # False: vào bằng Google / tạo qua webhook, chưa đặt mật khẩu
     }
 
 
@@ -90,25 +88,28 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     key = "mlogin:" + sha256(client_ip(request, cfg))
     if rate_limited(db, key, cfg.login_attempts_per_15min, timedelta(minutes=15)):
         raise HTTPException(429, "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.")
-    # 1 tài khoản cho cả 2 cổng: mở phiên thành viên + phiên đối tác (nếu email có hồ sơ đối tác)
-    user, partner = accounts.authenticate(db, body.email, body.password)
-    if not user and not partner:
+    # 1 tài khoản, 1 phiên cho mọi cổng (app/accounts.py)
+    user = accounts.authenticate(db, body.email, body.password)
+    if not user:
         add_hit(db, key)
         db.commit()
         raise HTTPException(401, "Email hoặc mật khẩu không đúng.")
-    if user and not accounts.member_usable(user):
+    if not accounts.user_usable(user):
         raise HTTPException(403, "Tài khoản đang bị khoá. Vui lòng liên hệ LeadScan.")
-    if not user and not accounts.partner_usable(partner):
+    m, partner = user.member, user.partner
+    if m and not accounts.member_usable(m):
+        raise HTTPException(403, "Tài khoản đang bị khoá. Vui lòng liên hệ LeadScan.")
+    if not m and partner and not accounts.partner_usable(partner):
         raise HTTPException(403, "Tài khoản đối tác đang bị khoá. Vui lòng liên hệ LeadScan.")
-    accounts.open_sessions(db, user, partner, request, response)
-    if not user:  # chỉ có hồ sơ đối tác → trang đăng nhập cho chọn vào cổng đối tác hoặc đăng ký thành viên
-        return {"portals": {"member": False, "partner": True}, "redirect": accounts.PARTNER_HOME if partner.email_verified_at else "/doi-tac/xac-thuc"}
-    return _me(user)
+    accounts.open_session(db, user, request, response)
+    if not m:  # chưa có hồ sơ thành viên → trang đăng nhập cho chọn cổng đối tác hoặc tạo hồ sơ doanh nghiệp
+        return {"portals": accounts.portals_of(user), "redirect": accounts.home_for(user)}
+    return _me(m)
 
 
 @router.post("/auth/logout", status_code=204)
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
-    accounts.logout_all(db, request, response)  # đăng xuất cả cổng đối tác (cùng 1 tài khoản)
+    accounts.logout(db, request, response)  # 1 phiên cho mọi cổng
 
 
 @router.get("/auth/me")
@@ -118,10 +119,10 @@ def me(user: MemberUser = Depends(current_member)):
 
 @router.post("/auth/password", status_code=204)
 def change_password(body: PasswordChangeIn, user: MemberUser = Depends(current_member), db: Session = Depends(get_db)):
-    # tài khoản tạo bằng Google chưa có mật khẩu → đặt lần đầu không cần mật khẩu hiện tại
-    if accounts.has_password(user.password_hash) and not verify_password(body.current_password, user.password_hash):
+    # tài khoản chưa có mật khẩu (vào bằng Google) → đặt lần đầu không cần mật khẩu hiện tại
+    if accounts.has_password(user.user) and not accounts.check_password(user.user, body.current_password):
         raise HTTPException(400, "Mật khẩu hiện tại không đúng.")
-    accounts.sync_password(db, user.email, hash_password(body.new_password), end_sessions=False)  # áp dụng cả cổng đối tác
+    accounts.set_password(db, user.user, hash_password(body.new_password), end_sessions=False)  # 1 tài khoản cho mọi cổng
     db.commit()
 
 
@@ -142,24 +143,22 @@ def forgot(body: ForgotIn, request: Request, db: Session = Depends(get_db)):
     if rate_limited(db, key, 5, timedelta(hours=1)):
         raise HTTPException(429, "Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau.")
     add_hit(db, key)
-    user = db.scalar(select(MemberUser).where(MemberUser.email == body.email.strip().lower(), MemberUser.is_active))
-    if user:
-        token = secrets.token_urlsafe(32)
-        db.add(PasswordReset(token_hash=sha256(token), user_id=user.id, expires_at=utcnow() + timedelta(hours=1)))
+    m = db.scalar(select(MemberUser).where(MemberUser.email == body.email.strip().lower(), MemberUser.is_active))
+    if m and m.user and accounts.user_usable(m.user):
+        token = email_codes.new_reset_token(db, m.user)
         db.commit()
-        enqueue(send_password_reset_task, user.email, user.full_name, token)
+        enqueue(send_password_reset_task, m.email, m.full_name, token)
     db.commit()
     return {"ok": True, "message": "Nếu email có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu (hiệu lực 60 phút)."}
 
 
 @router.post("/auth/reset", status_code=204)
 def reset(body: ResetIn, db: Session = Depends(get_db)):
-    pr = db.scalar(select(PasswordReset).where(PasswordReset.token_hash == sha256(body.token)))
-    if not pr or pr.used_at or pr.expires_at < utcnow():
+    user = email_codes.use_reset_token(db, body.token)
+    if not user:
         raise HTTPException(400, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.")
-    user = db.get(MemberUser, pr.user_id)
-    pr.used_at = utcnow()
-    accounts.sync_password(db, user.email, hash_password(body.password), end_sessions=True)  # cả 2 cổng
+    accounts.set_password(db, user, hash_password(body.password), end_sessions=True)  # mọi cổng
+    accounts.mark_email_verified(db, user, "Xác thực email qua link đặt lại mật khẩu")
     db.commit()
 
 
@@ -172,7 +171,7 @@ def reset(body: ResetIn, db: Session = Depends(get_db)):
 def partner_join_info(user: MemberUser = Depends(current_member), db: Session = Depends(get_db)):
     c = _primary_contact(db, user.company_id)
     return {
-        "already_partner": accounts.partner_by_email(db, user.email) is not None,
+        "already_partner": user.user is not None and user.user.partner is not None,
         "prefill": {"full_name": user.full_name, "email": user.email, "phone": partner_routes.norm_phone(c.phone) if c else ""},
         "industries": INDUSTRIES,
         "regions": AREAS,
@@ -185,24 +184,24 @@ def partner_join(request: Request, response: Response, raw: dict | None = Body(N
                  user: MemberUser = Depends(current_member), db: Session = Depends(get_db)):
     if not isinstance(raw, dict):
         raise HTTPException(400, "Dữ liệu gửi lên không hợp lệ.")
-    if accounts.partner_by_email(db, user.email):
+    if user.user.partner:
         raise HTTPException(409, "Tài khoản của bạn đã là đối tác — bấm \"Sang cổng đối tác\" để vào.")
     rl_key = "pjoin:" + str(user.id)
     if rate_limited(db, rl_key, 10, timedelta(hours=1)):
         raise HTTPException(429, "Bạn đã gửi quá nhiều lần. Vui lòng thử lại sau ít phút.")
-    # email & mật khẩu lấy từ tài khoản thành viên (mật khẩu tạm chỉ để qua bước kiểm tra form, không dùng)
+    # email & mật khẩu là của tài khoản đang đăng nhập (mật khẩu tạm chỉ để qua bước kiểm tra form, không dùng)
     d, errors = partner_routes.normalize_signup({**raw, "email": user.email, "password": "khong-dung-toi"})
-    d.pop("password")
     if errors:
         return JSONResponse({"detail": "Vui lòng kiểm tra lại thông tin.", "fields": errors}, status_code=422)
     if db.scalar(select(PartnerUser.id).where(PartnerUser.phone == d["phone"])):
         return partner_routes._taken_phone()
     out = partner_routes.create_partner(
-        db, request, response, d, user.password_hash, rl_key,
+        db, request, response, d, user.user, rl_key,
         f"Thành viên {user.company.name} ({user.company.code}) đăng ký đối tác ({PARTNER_KINDS[d['kind']]}) từ cổng thành viên",
+        login=False,
     )
-    if isinstance(out, dict):
-        out["redirect"] = "/doi-tac/xac-thuc"  # nhập mã OTP đã gửi qua email để kích hoạt
+    if isinstance(out, dict):  # chưa xác thực email → nhập mã OTP đã gửi qua email để kích hoạt
+        out["redirect"] = accounts.PARTNER_HOME if out["me"]["email_verified"] else accounts.PARTNER_VERIFY
     return out
 
 

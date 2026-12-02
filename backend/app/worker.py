@@ -105,12 +105,15 @@ def cleanup_task() -> None:
     """Xoá phiên đăng nhập hết hạn, lượt đếm rate limit cũ, tệp đính kèm upload bỏ dở."""
     from app.db import new_session, utcnow
     from app.models import AdminSession, MemberSession, PartnerOtp, PartnerSession, PaymentOrder, RateHit
+    from app.models_auth import UserCode, UserSession
 
     with new_session() as db:
         s = db.execute(delete(AdminSession).where(AdminSession.expires_at < utcnow())).rowcount
-        s += db.execute(delete(MemberSession).where(MemberSession.expires_at < utcnow())).rowcount
-        s += db.execute(delete(PartnerSession).where(PartnerSession.expires_at < utcnow())).rowcount
+        s += db.execute(delete(UserSession).where(UserSession.expires_at < utcnow())).rowcount
+        s += db.execute(delete(MemberSession).where(MemberSession.expires_at < utcnow())).rowcount  # bảng cũ — chỉ dọn
+        s += db.execute(delete(PartnerSession).where(PartnerSession.expires_at < utcnow())).rowcount  # bảng cũ — chỉ dọn
         db.execute(delete(PartnerOtp).where(PartnerOtp.created_at < utcnow() - timedelta(days=1)))
+        db.execute(delete(UserCode).where(UserCode.expires_at < utcnow() - timedelta(days=1)))
         db.query(PaymentOrder).filter(PaymentOrder.status == "pending", PaymentOrder.expires_at < utcnow()).update(
             {"status": "expired"}, synchronize_session=False
         )
@@ -234,6 +237,13 @@ def send_partner_password_reset_task(email: str, name: str, token: str) -> None:
     from app.services.notify import send_partner_password_reset
 
     send_partner_password_reset(get_settings(), email, name, token)
+
+
+@celery_app.task(name="leadscan.send_verify_code")
+def send_verify_code_task(email: str, name: str, code: str) -> None:
+    from app.services.notify import send_verify_code
+
+    send_verify_code(get_settings(), email, name, code)
 
 
 @celery_app.task(name="leadscan.send_partner_otp")
