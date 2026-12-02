@@ -9,7 +9,7 @@ import { OrderLines } from "./OrderLines";
 
 type Errors = Record<string, string>;
 
-const FIELDS = ["full_name", "phone", "email", "company", "position", "items", "needs", "profile_file", "agree"];
+const FIELDS = ["full_name", "gender", "phone", "email", "company", "position", "items", "needs", "profile_file", "agree"];
 const NEEDS_MAX = 5000;
 const PDF_EXT = /\.pdf$/i;
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
@@ -188,6 +188,7 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
         email: val("email"),
         company: val("company"),
         position: val("position"),
+        gender: val("gender"),
         items: lines.map(({ id, qty }) => ({ id, qty })),
         needs: val("needs"),
         profile_file: file ? { name: file.name, data: await readAsDataUrl(file) } : null,
@@ -253,10 +254,19 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
       {banner ? <div className="form-alert show" role="alert">{banner}</div> : null}
 
       <div className="fgrid">
-        <div className="fld full">
+        <div className="fld">
           <label htmlFor="ev-name">Họ và tên <span className="req">*</span></label>
           <input id="ev-name" name="full_name" type="text" autoComplete="name" maxLength={100} placeholder="Nguyễn Văn A" {...aria("full_name")} />
           {err("full_name")}
+        </div>
+        <div className="fld">
+          <label htmlFor="ev-gender">Giới tính <span className="opt-t">(không bắt buộc)</span></label>
+          <select id="ev-gender" name="gender" defaultValue="" {...aria("gender")}>
+            <option value="">— Chọn —</option>
+            <option value="male">Nam</option>
+            <option value="female">Nữ</option>
+          </select>
+          {err("gender")}
         </div>
         <div className="fld">
           <label htmlFor="ev-phone">Số điện thoại <span className="req">*</span></label>

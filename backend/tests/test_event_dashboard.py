@@ -245,3 +245,50 @@ def test_admin_sua_tay_nhom_ca_cong_ty(admin, client, e):
     assert admin.patch(f"{REGS}/{a}", json={"board_group": "khong-co"}).status_code == 422
     assert admin.patch(f"{REGS}/{b}", json={"board_group": ""}).status_code == 200
     assert [c["group"] for c in board(client, e)["companies"]] == ["other"]
+
+
+def test_gioi_tinh_hien_tren_loi_chao(admin, client, e):
+    a = add(e["id"], "Nguyễn Văn An", gender="male")
+    b = add(e["id"], "Trần Thị Bình")
+    assert admin.patch(f"{REGS}/{b}", json={"gender": "female"}).json()["gender"] == "female"
+    assert admin.patch(f"{REGS}/{b}", json={"gender": "khac"}).status_code == 422
+    for rid in (a, b):
+        admin.post(f"{REGS}/{rid}/check-in")
+    assert [x["gender"] for x in board(client, e)["checkins"]] == ["male", "female"]
+
+
+def test_form_dang_ky_nhan_gioi_tinh():
+    from pydantic import ValidationError
+
+    from app.schemas_events import RegisterIn
+
+    base = {"full_name": "An", "phone": "0912345678", "email": "a@b.vn", "items": [{"id": "x", "qty": 1}], "needs": "Tìm đối tác phân phối"}
+    assert RegisterIn.model_validate(base).gender == ""
+    assert RegisterIn.model_validate({**base, "gender": "female"}).gender == "female"
+    with pytest.raises(ValidationError):
+        RegisterIn.model_validate({**base, "gender": "x"})
+
+
+def test_migration_dien_gioi_tinh_theo_ma_dang_ky(tmp_path, monkeypatch):
+    import sqlalchemy as sa
+    from alembic import command
+    from alembic.config import Config
+    from pathlib import Path
+
+    url = f"sqlite:///{(tmp_path / 'mig.db').as_posix()}"
+    cfg = Config(str(Path(__file__).parents[1] / "alembic.ini"))
+    cfg.set_main_option("script_location", str(Path(__file__).parents[1] / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    monkeypatch.setenv("LEADSCAN_DATABASE_URL", url)
+    from tests.conftest import _clear_caches
+    _clear_caches()
+    command.upgrade(cfg, "e2a7c5d9f4b1")
+    eng = sa.create_engine(url)
+    with eng.begin() as c:
+        for code in ("SKKAVDQT", "SKTL64XG", "SKZZZZZZ"):
+            c.execute(sa.text("INSERT INTO event_registrations (event_title, site, code, status, full_name, phone, email, company, position, items, quantity, ticket_summary, needs, amount, profile_key, profile_filename, profile_mime, profile_size, proof_key, proof_filename, proof_mime, proof_size, ocr_status, ocr_text, ocr_message, ocr_tries, checked_in, board_group, note, ip, user_agent, created_at) VALUES ('x','c89',:c,'paid','n','0','e','','','[]',1,'','',0,'','','',0,'','','',0,'none','','',0,0,'','','','', '2026-12-01')"), {"c": code})
+    command.upgrade(cfg, "f4c8b2e6a9d3")
+    with eng.connect() as c:
+        got = dict(c.execute(sa.text("SELECT code, gender FROM event_registrations")).all())
+    eng.dispose()
+    assert got == {"SKKAVDQT": "male", "SKTL64XG": "female", "SKZZZZZZ": ""}

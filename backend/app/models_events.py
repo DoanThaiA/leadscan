@@ -18,6 +18,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, utcnow
 
+GENDERS = {"male": "Nam", "female": "Nữ"}  # trống = chưa rõ
+
 EVENT_STATUSES = {"draft": "Bản nháp", "published": "Đang mở", "closed": "Đã đóng"}
 
 EVENT_REG_STATUSES = {
@@ -118,6 +120,8 @@ class EventRegistration(Base):
     email: Mapped[str] = mapped_column(String(150))
     company: Mapped[str] = mapped_column(String(200), default="")
     position: Mapped[str] = mapped_column(String(120), default="")
+    # Giới tính (GENDERS): chọn ở form đăng ký / admin sửa; dashboard check-in dùng để hiện ảnh chào nam / nữ
+    gender: Mapped[str] = mapped_column(String(8), default="", server_default="")
     # Vé đã đặt trong đơn: [{"id": "member", "name": "Thành viên CLB", "price": 500000, "qty": 2}, …]
     # Tên và giá chụp lại lúc đăng ký → sửa / xoá hạng vé không đổi đăng ký đã nhận.
     items: Mapped[list] = mapped_column(JSON, default=list)

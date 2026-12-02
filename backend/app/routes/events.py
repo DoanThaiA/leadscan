@@ -219,6 +219,7 @@ def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg
             email=form.email,
             company=form.company,
             position=form.position,
+            gender=form.gender,
             items=items,
             quantity=quantity,
             ticket_summary=ev.ticket_summary(items),

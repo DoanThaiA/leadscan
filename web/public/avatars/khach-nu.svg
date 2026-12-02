@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Khách nữ">
+  <defs>
+    <radialGradient id="skin" cx="45%" cy="38%" r="65%"><stop offset="0" stop-color="#ffe3cf"/><stop offset="1" stop-color="#f1bd9b"/></radialGradient>
+    <linearGradient id="suit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4442"/><stop offset="1" stop-color="#2a2524"/></linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5532"/><stop offset="1" stop-color="#4f2c16"/></linearGradient>
+  </defs>
+  <!-- tóc sau (bob) -->
+  <path d="M54 110c-6-58 26-88 66-88s72 30 66 88c-2 26 2 46 10 60-24 4-50-2-76-2s-52 6-76 2c8-14 12-34 10-60z" fill="url(#hair)"/>
+  <!-- thân áo vest -->
+  <path d="M40 240c0-50 30-74 80-74s80 24 80 74z" fill="url(#suit)"/>
+  <!-- sơ mi trắng -->
+  <path d="M100 166h40l-20 44z" fill="#f7f7f5"/>
+  <path d="M100 166l-6 14 14 18zM140 166l6 14-14 18z" fill="#e6e6e2"/>
+  <!-- ve áo -->
+  <path d="M100 166l-18 10 34 52-6-34z" fill="#3b3534"/>
+  <path d="M140 166l18 10-34 52 6-34z" fill="#3b3534"/>
+  <!-- nút áo -->
+  <circle cx="120" cy="222" r="3.5" fill="#1d1918"/>
+  <!-- cổ -->
+  <path d="M106 140h28v26c-7 5-21 5-28 0z" fill="#efba97"/>
+  <!-- mặt -->
+  <ellipse cx="120" cy="102" rx="50" ry="56" fill="url(#skin)"/>
+  <!-- tóc trước: mái lệch -->
+  <path d="M68 108c-4-46 22-72 54-72 30 0 54 22 52 62-14-24-36-38-64-42-10 18-26 34-42 52z" fill="url(#hair)"/>
+  <path d="M100 44c20-6 44-2 58 14-18-6-38-10-58-14z" fill="#b07548" opacity=".5"/>
+  <!-- lông mày -->
+  <path d="M90 88q10-6 20-1" stroke="#5a3218" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M130 87q10-5 20 1" stroke="#5a3218" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- mắt -->
+  <ellipse cx="100" cy="105" rx="7.5" ry="9" fill="#2a1a10"/>
+  <ellipse cx="140" cy="105" rx="7.5" ry="9" fill="#2a1a10"/>
+  <circle cx="102.5" cy="102" r="2.5" fill="#fff"/>
+  <circle cx="142.5" cy="102" r="2.5" fill="#fff"/>
+  <path d="M91 97l-4-3M149 97l4-3" stroke="#2a1a10" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- má -->
+  <ellipse cx="88" cy="124" rx="9" ry="5" fill="#f28b80" opacity=".4"/>
+  <ellipse cx="152" cy="124" rx="9" ry="5" fill="#f28b80" opacity=".4"/>
+  <!-- miệng cười -->
+  <path d="M106 128q14 16 28 0z" fill="#c94a46"/>
+  <path d="M109 129q11 5 22 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

@@ -96,6 +96,12 @@
 .evd .welcome { flex: none; height: 234px; border: 1.5px solid var(--line); border-radius: 22px; padding: 12px 18px; text-align: center; overflow: hidden; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(160deg, rgba(7, 94, 69, .85), rgba(6, 44, 32, .9)); box-shadow: 0 10px 26px rgba(0, 0, 0, .32); }
 .evd .welcome.hot { border-color: var(--champagne); background: linear-gradient(150deg, #f8e7b0, #d4af37 60%, #b8912a); color: #2b2200; animation: evd-glow 1.8s ease-in-out infinite; }
 .evd .w-in { animation: evd-in .7s cubic-bezier(.2, .9, .3, 1.2); }
+/* ảnh chào nam / nữ: ảnh bên trái, chữ bên phải */
+.evd .w-in.has-av { display: flex; align-items: center; gap: 14px; text-align: left; }
+.evd .w-in.has-av .w-txt { flex: 1; min-width: 0; }
+.evd .w-in.has-av .w-meta { justify-content: flex-start; }
+.evd .w-av { flex: none; width: 168px; height: 168px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fff8e1, #f3d98a); box-shadow: 0 6px 18px rgba(80, 60, 0, .35), inset 0 0 0 4px rgba(255, 255, 255, .7); animation: evd-in .8s cubic-bezier(.2, .9, .3, 1.3); }
+.evd .w-av-sm { flex: none; width: 38px; height: 38px; border-radius: 50%; background: rgba(245, 222, 155, .9); }
 .evd .w-lab { font-family: var(--head); font-size: 23px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--champagne); }
 .evd .hot .w-lab { color: #5a4300; font-size: 22px; letter-spacing: .2em; }
 .evd .w-name { font-size: 38px; font-weight: 700; line-height: 1.25; color: #06301f; margin: 4px 0; overflow-wrap: anywhere; }
@@ -206,6 +212,7 @@
 .evd.flow .cb { min-height: 120px; }
 .evd.flow .cb .row { flex: none; height: 64px; }
 .evd.flow .welcome { height: auto; min-height: 200px; }
+.evd.flow .w-av { width: 120px; height: 120px; }
 .evd.flow .w-name { font-size: 30px; }
 .evd.flow .tl-h { flex-wrap: wrap; justify-content: center; }
 .evd.flow .tl ol { overflow: visible; }

@@ -274,7 +274,7 @@ def active_regs(db: Session, event_id: int) -> list[EventRegistration]:
             .where(R.event_id == event_id, R.status != "cancelled")
             .options(
                 lazyload(R.event),
-                load_only(R.id, R.full_name, R.company, R.needs, R.quantity, R.checked_in, R.checked_in_at, R.board_group),
+                load_only(R.id, R.full_name, R.gender, R.company, R.needs, R.quantity, R.checked_in, R.checked_in_at, R.board_group),
             )
             .order_by(R.id)
         )
@@ -344,6 +344,7 @@ def public(db: Session, e: Event) -> dict:
             {
                 "id": r.id,
                 "name": mask(r.full_name),
+                "gender": r.gender,  # dashboard hiện ảnh chào nam / nữ
                 "company": unit(r),
                 "group": group_of[r.id],
                 "qty": _qty(r),

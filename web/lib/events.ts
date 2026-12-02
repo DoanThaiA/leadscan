@@ -175,6 +175,7 @@ export interface BoardCompany {
 export interface BoardCheckin {
   id: number;
   name: string;
+  gender: "" | "male" | "female";
   company: string;
   group: string;
   qty: number;
@@ -209,6 +210,7 @@ export interface EventRegistration {
   email: string;
   company: string;
   position: string;
+  gender: "" | "male" | "female";
   items: OrderItem[];
   quantity: number;
   ticket_summary: string;

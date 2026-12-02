@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Khách nam">
+  <defs>
+    <radialGradient id="skin" cx="45%" cy="38%" r="65%"><stop offset="0" stop-color="#ffe1cc"/><stop offset="1" stop-color="#f0bb98"/></radialGradient>
+    <linearGradient id="suit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6578"/><stop offset="1" stop-color="#2f3644"/></linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4250"/><stop offset="1" stop-color="#151a22"/></linearGradient>
+    <linearGradient id="tie" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0553f"/><stop offset="1" stop-color="#c2311f"/></linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4e5868"/><stop offset="1" stop-color="#2b313c"/></linearGradient>
+  </defs>
+  <!-- thân áo vest -->
+  <path d="M38 240c0-52 30-76 82-76s82 24 82 76z" fill="url(#suit)"/>
+  <!-- sơ mi -->
+  <path d="M96 166h48l-10 74h-28z" fill="#bcd9f5"/>
+  <!-- cà vạt -->
+  <path d="M113 172h14l4 10-7 50-6 6-6-6-7-50z" fill="url(#tie)"/>
+  <path d="M113 172h14l-3 9h-8z" fill="#a52818"/>
+  <!-- ve áo -->
+  <path d="M96 164l-18 10 22 54 10-50z" fill="#434c5c"/>
+  <path d="M144 164l18 10-22 54-10-50z" fill="#434c5c"/>
+  <!-- cổ -->
+  <path d="M104 140h32v28c-8 6-24 6-32 0z" fill="#efb995"/>
+  <!-- tai -->
+  <ellipse cx="66" cy="104" rx="11" ry="15" fill="#f2bf9c"/>
+  <ellipse cx="174" cy="104" rx="11" ry="15" fill="#f2bf9c"/>
+  <!-- mặt -->
+  <ellipse cx="120" cy="100" rx="54" ry="58" fill="url(#skin)"/>
+  <!-- tóc -->
+  <path d="M64 96c-6-44 22-70 58-70 34 0 60 22 56 66-6-14-12-22-20-26-18 10-46 12-72 4-8 6-16 14-22 26z" fill="url(#hair)"/>
+  <path d="M86 42c22-10 56-8 74 10-22-6-48-6-74-10z" fill="#5a6475" opacity=".55"/>
+  <!-- lông mày -->
+  <path d="M86 86q12-7 24 0" stroke="#2a303b" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M130 86q12-7 24 0" stroke="#2a303b" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- mắt -->
+  <ellipse cx="98" cy="104" rx="8" ry="9" fill="#1d222b"/>
+  <ellipse cx="142" cy="104" rx="8" ry="9" fill="#1d222b"/>
+  <circle cx="100.5" cy="101" r="2.5" fill="#fff"/>
+  <circle cx="144.5" cy="101" r="2.5" fill="#fff"/>
+  <!-- má -->
+  <ellipse cx="86" cy="124" rx="9" ry="5" fill="#f39b8a" opacity=".35"/>
+  <ellipse cx="154" cy="124" rx="9" ry="5" fill="#f39b8a" opacity=".35"/>
+  <!-- miệng -->
+  <path d="M104 130q16 14 32 0" stroke="#b5483c" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- cặp táp -->
+  <path d="M168 196q0-12 12-12h8q12 0 12 12" stroke="#7a4b2a" stroke-width="6" fill="none"/>
+  <rect x="160" y="196" width="52" height="42" rx="8" fill="url(#bag)"/>
+  <rect x="160" y="210" width="52" height="4" fill="#232832"/>
+</svg>

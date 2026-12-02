@@ -8,7 +8,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES
+from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, GENDERS
 from app.schemas import Email, Line, Out, Phone, UtcDatetime
 from app.schemas_jobs import clean_cover, slugify
 
@@ -261,12 +261,20 @@ def decode_proof(f: UploadFile, max_mb: int) -> tuple[str, str, bytes]:
     return _decode(f, PROOF_TYPES, max_mb, "bien-lai.jpg")
 
 
+def _check_gender(v) -> str:
+    v = str(v or "").strip()
+    if v and v not in GENDERS:
+        raise ValueError("Giới tính không hợp lệ.")
+    return v
+
+
 class RegisterIn(BaseModel):
     full_name: Line = Field(min_length=2, max_length=100)
     phone: Phone
     email: Email
     company: Line = Field("", max_length=200)
     position: Line = Field("", max_length=120)
+    gender: str = ""
     # vé khách tích chọn; hạng vé còn hay không thì kiểm tra theo sự kiện khi lưu
     items: list[OrderLine] = Field(default_factory=list, validate_default=True)
     needs: str = Field("", max_length=5000)
@@ -292,6 +300,11 @@ class RegisterIn(BaseModel):
         if not str(v or "").strip():
             raise ValueError("Vui lòng nhập email.")
         return v
+
+    @field_validator("gender", mode="before")
+    @classmethod
+    def _gender(cls, v):
+        return _check_gender(v)
 
     @field_validator("items")
     @classmethod
@@ -324,6 +337,12 @@ class RegistrationAdminIn(BaseModel):
     note: str | None = Field(None, max_length=5000)
     checked_in: bool | None = None
     board_group: str | None = Field(None, max_length=40)  # nhóm trên dashboard; "" = tự xếp
+    gender: str | None = None  # "male" / "female" / "" = chưa rõ
+
+    @field_validator("gender", mode="before")
+    @classmethod
+    def _gender(cls, v):
+        return None if v is None else _check_gender(v)
 
     @field_validator("status")
     @classmethod
@@ -345,6 +364,7 @@ class RegistrationOut(Out):
     email: str
     company: str
     position: str
+    gender: str = ""
     items: list[OrderItem]
     quantity: int
     ticket_summary: str

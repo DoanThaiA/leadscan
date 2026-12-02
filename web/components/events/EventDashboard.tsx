@@ -43,6 +43,14 @@ const arrived = (c: BoardCompany) => c.people.some((p) => p.checked_in);
 const people = (c: BoardCompany) => c.people.map((p) => p.name + (p.qty > 1 ? ` (+${p.qty - 1})` : "")).join(", ");
 const vn = (local: string) => Date.parse(`${local}+07:00`); // giờ lịch trình là giờ Việt Nam, không kèm múi giờ
 const checkinKey = (c: BoardCheckin) => `${c.id}:${c.at}`;
+// Ảnh chào theo giới tính khách (cột gender của đăng ký); chưa rõ giới tính → không hiện ảnh
+const AVATAR: Record<string, string> = { male: "/avatars/khach-nam.svg", female: "/avatars/khach-nu.svg" };
+
+function Avatar({ gender, className }: { gender: string; className: string }) {
+  const src = AVATAR[gender];
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img className={className} src={src} alt="" aria-hidden="true" /> : null;
+}
 
 const CLOCK = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const DAY = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -388,16 +396,19 @@ function Welcome({ current, waiting, data, groups }: { current: BoardCheckin | n
     const g = groups[current.group];
     return (
       <section className="welcome hot" aria-live="polite">
-        <div className="w-in" key={checkinKey(current)}>
-          <div className="w-lab">Chào mừng</div>
-          <div className={current.name.length > 22 ? "w-name sm" : "w-name"}>{current.name}</div>
-          {current.company ? <div className="w-co">{current.company}</div> : null}
-          <div className="w-meta">
-            <span className="ok"><Ico n="check" />Check-in thành công</span>
-            {current.qty > 1 ? <span>Đoàn {current.qty} người</span> : null}
-            {g ? <span>{g.name}</span> : null}
+        <div className={AVATAR[current.gender] ? "w-in has-av" : "w-in"} key={checkinKey(current)}>
+          <Avatar gender={current.gender} className="w-av" />
+          <div className="w-txt">
+            <div className="w-lab">Chào mừng</div>
+            <div className={current.name.length > 22 ? "w-name sm" : "w-name"}>{current.name}</div>
+            {current.company ? <div className="w-co">{current.company}</div> : null}
+            <div className="w-meta">
+              <span className="ok"><Ico n="check" />Check-in thành công</span>
+              {current.qty > 1 ? <span>Đoàn {current.qty} người</span> : null}
+              {g ? <span>{g.name}</span> : null}
+            </div>
+            {waiting ? <div className="w-wait">và {waiting} khách vừa đến</div> : null}
           </div>
-          {waiting ? <div className="w-wait">và {waiting} khách vừa đến</div> : null}
         </div>
       </section>
     );
@@ -410,7 +421,7 @@ function Welcome({ current, waiting, data, groups }: { current: BoardCheckin | n
           <ul className="w-list">
             {recent.map((c) => (
               <li key={checkinKey(c)}>
-                <Ico n="check" />
+                {AVATAR[c.gender] ? <Avatar gender={c.gender} className="w-av-sm" /> : <Ico n="check" />}
                 <span><b>{c.name}</b>{c.company ? <small>{c.company}</small> : null}</span>
                 {c.at ? <time>{HM.format(Date.parse(c.at))}</time> : null}
               </li>

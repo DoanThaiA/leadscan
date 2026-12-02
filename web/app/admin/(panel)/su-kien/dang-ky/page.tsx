@@ -241,6 +241,7 @@ function RegistrationDialog({
   const [status, setStatus] = useState(r.status);
   const [note, setNote] = useState(r.note);
   const [checkedIn, setCheckedIn] = useState(r.checked_in);
+  const [gender, setGender] = useState(r.gender ?? "");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [showText, setShowText] = useState(false);
@@ -259,7 +260,7 @@ function RegistrationDialog({
 
   const save = () =>
     run("save", async () => {
-      onChange(await api.patch<EventRegistration>(`/event-registrations/${r.id}`, { status, note, checked_in: checkedIn }));
+      onChange(await api.patch<EventRegistration>(`/event-registrations/${r.id}`, { status, note, checked_in: checkedIn, gender }));
       setMsg({ ok: true, text: "Đã lưu." });
     });
   const recheck = () =>
@@ -282,7 +283,7 @@ function RegistrationDialog({
     });
   };
 
-  const dirty = status !== r.status || note !== r.note || checkedIn !== r.checked_in;
+  const dirty = status !== r.status || note !== r.note || checkedIn !== r.checked_in || gender !== (r.gender ?? "");
   const checks = r.ocr_checks ?? {};
 
   return (
@@ -367,6 +368,13 @@ function RegistrationDialog({
         </div>
       ) : null}
 
+      <Field label="Giới tính (ảnh chào trên dashboard check-in)" htmlFor="rg-gender">
+        <select id="rg-gender" className="adm-input" value={gender} onChange={(e) => setGender(e.target.value as typeof gender)}>
+          <option value="">Chưa rõ</option>
+          <option value="male">Nam</option>
+          <option value="female">Nữ</option>
+        </select>
+      </Field>
       <Field label="Trạng thái" htmlFor="rg-status">
         <select id="rg-status" className="adm-input" value={status} onChange={(e) => setStatus(e.target.value)}>
           {Object.entries(REG_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

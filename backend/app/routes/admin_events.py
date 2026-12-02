@@ -359,6 +359,8 @@ def update_registration(rid: int, body: RegistrationAdminIn, request: Request, u
             r.paid_at = None
     if body.note is not None:
         r.note = body.note.strip()
+    if body.gender is not None:
+        r.gender = body.gender
     if body.checked_in is not None and body.checked_in != r.checked_in:
         _set_checked_in(r, body.checked_in, user)
     db.commit()
