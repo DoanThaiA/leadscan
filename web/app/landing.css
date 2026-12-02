@@ -54,6 +54,10 @@ header.scrolled{border-color:var(--line)}
 .nav-links a{white-space:nowrap}
 .nav-links a:hover{color:var(--ink)}
 @media (max-width:1200px){.nav{gap:22px}.nav-links{gap:18px;font-size:14.5px}.nav-actions{gap:10px}}
+/* Thanh menu trang công khai rộng hơn khung nội dung: logo sát góc trái, Đăng nhập / Đăng ký sát góc phải */
+.nav.nav-wide{max-width:1560px;padding:0 32px}
+.nav.nav-wide .nav-links{margin:0 auto 0 8px}
+@media (max-width:640px){.nav.nav-wide{padding:0 24px}}
 .nav-actions{display:flex;align-items:center;gap:14px;font-size:15px}
 .nav-actions .login{color:var(--ink-2);font-weight:500;white-space:nowrap}
 .burger{display:none;background:none;border:0;cursor:pointer;color:var(--ink);margin-left:auto}

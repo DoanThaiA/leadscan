@@ -12,8 +12,7 @@ export default function TrainingLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <IconSprite />
-      {/* Trang con của Giới thiệu (menu đã chật, không thêm mục mới) */}
-      <Header base="/" extra={[{ href: "/gioi-thieu", label: "Giới thiệu", active: true }]} />
+      <Header base="/" extra={[{ href: "/dao-tao-ai-doanh-nghiep", label: "Đào tạo", active: true }]} />
       <main id="main">{children}</main>
       <Footer base="/" />
       <AssistantChat audience="guest" />

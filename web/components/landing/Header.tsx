@@ -5,11 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { DEFAULT_SECTION, sectionHref } from "@/lib/blog";
 
-const LINKS = [
-  ["#cach-hoat-dong", "Cách hoạt động"],
-  ["#tham-gia", "Người mua & Đối tác"],
-] as const;
-
 /**
  * base: tiền tố cho link neo khi dùng ngoài trang chủ (vd "/" trên /tuyen-dung → "/#bang-gia").
  * extra: link thêm vào menu (vd mục "Tuyển dụng" đang xem).
@@ -17,14 +12,14 @@ const LINKS = [
 type NavLink = { href: string; label: string; active?: boolean; posts?: boolean };
 
 /** Trang riêng luôn có trên menu (không phải link neo trong trang chủ). posts = xổ xuống các danh mục bài viết. */
-const PAGES: NavLink[] = [{ href: "/gioi-thieu", label: "Giới thiệu" }, { href: "/co-hoi", label: "Cơ hội" }, { href: "/su-kien", label: "Sự kiện" }, { href: "/bai-viet", label: "Bài viết", posts: true }];
+const PAGES: NavLink[] = [{ href: "/gioi-thieu", label: "Giới thiệu" }, { href: "/co-hoi", label: "Cơ hội" }, { href: "/su-kien", label: "Sự kiện" }, { href: "/dao-tao-ai-doanh-nghiep", label: "Đào tạo" }, { href: "/bai-viet", label: "Bài viết", posts: true }];
 
 type PostSection = { slug: string; name: string; count: number };
 // Hiện ngay khi chưa tải xong danh mục; Cẩm nang luôn có trang riêng
 const FALLBACK_SECTIONS: PostSection[] = [{ slug: DEFAULT_SECTION, name: "Cẩm nang", count: 0 }];
 
 export default function Header({ base = "", extra = [] }: { base?: string; extra?: NavLink[] }) {
-  const links: NavLink[] = [...PAGES, ...LINKS.map(([href, label]) => ({ href: base + href, label }))];
+  const links: NavLink[] = [...PAGES];
   for (const e of extra) {
     const i = links.findIndex((l) => l.href === e.href); // trùng link sẵn có → thay tại chỗ (vd đánh dấu đang xem)
     if (i >= 0) links[i] = { ...links[i], ...e };
@@ -87,7 +82,7 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
       </div>
 
       <header id="top" className={scrolled ? "scrolled" : undefined}>
-        <div className="container nav">
+        <div className="container nav nav-wide">
           <a href={base || "#top"} className="logo" aria-label={base ? "LeadScan – trang chủ" : "LeadScan – về đầu trang"}>
             <Logo height={26} />
           </a>
