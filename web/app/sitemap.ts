@@ -64,6 +64,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/co-hoi`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/doi-tac`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/gioi-thieu`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/dao-tao-ai-doanh-nghiep`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/tuyen-dung`, lastModified: now, changeFrequency: "weekly", priority: 0.5 },
     { url: `${SITE_URL}/su-kien`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
   ];

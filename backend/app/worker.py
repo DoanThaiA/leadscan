@@ -721,6 +721,62 @@ def enqueue_job_application(app_id: int) -> None:
         deliver_application_receipt(app_id)
 
 
+# ------------------------------------------------------------------ đào tạo AI doanh nghiệp
+
+
+def deliver_training_request(req_id: int) -> bool:
+    """Email đăng ký đào tạo về hộp thư đào tạo; gửi được thì ghi email_sent_at."""
+    from app.db import new_session, utcnow
+    from app.models_training import TrainingRequest
+    from app.services.notify import send_training_request
+
+    with new_session() as db:
+        t = db.get(TrainingRequest, req_id)
+        if not t:
+            return False
+        if t.email_sent_at:
+            return True
+        if not send_training_request(get_settings(), t):
+            return False
+        t.email_sent_at = utcnow()
+        db.commit()
+        return True
+
+
+def deliver_training_receipt(req_id: int) -> bool:
+    from app.db import new_session
+    from app.models_training import TrainingRequest
+    from app.services.notify import send_training_receipt
+
+    with new_session() as db:
+        t = db.get(TrainingRequest, req_id)
+        return bool(t) and send_training_receipt(get_settings(), t)
+
+
+@celery_app.task(name="leadscan.send_training_request", bind=True, max_retries=3)
+def send_training_request_task(self, req_id: int) -> None:
+    from app.services.notify import mail_provider
+
+    cfg = get_settings()
+    if not deliver_training_request(req_id) and mail_provider(cfg) and not cfg.celery_eager:
+        if self.request.retries < self.max_retries:
+            raise self.retry(countdown=120 * 2**self.request.retries)
+
+
+@celery_app.task(name="leadscan.send_training_receipt")
+def send_training_receipt_task(req_id: int) -> None:
+    deliver_training_receipt(req_id)
+
+
+def enqueue_training_request(req_id: int) -> None:
+    """Đăng ký đã lưu DB → email về hộp thư đào tạo + xác nhận cho khách. Không có Redis thì gửi luôn trong request."""
+    if enqueue(send_training_request_task, req_id):
+        enqueue(send_training_receipt_task, req_id)
+    else:
+        deliver_training_request(req_id)
+        deliver_training_receipt(req_id)
+
+
 # ------------------------------------------------------------------ làm giàu dữ liệu theo MST (app/enrich/runner.py)
 
 

@@ -207,6 +207,15 @@ Chưa làm: tự dò đường dẫn tài liệu trên trang công bố HOSE / H
 - Nội dung bài viết bằng định dạng nhẹ: `## ` tiêu đề nhóm, `- ` gạch đầu dòng, `1. ` danh sách số, `**đậm**`.
 - Nginx: endpoint `/api/jobs/<slug>/apply` được nới `client_max_body_size 8m` (file CV gửi kèm) — cập nhật `deploy/nginx.conf` lên VPS.
 
+## Đào tạo AI doanh nghiệp (`/dao-tao-ai-doanh-nghiep`)
+
+- **Trang công khai**: chuyên gia đào tạo (bấm "Xem thêm hồ sơ" ra chương trình Nhân bản trí tuệ CEO), **thư viện chương trình**, 4 phương án đào tạo kèm giá, form đăng ký nhu cầu. Link từ `/gioi-thieu` (mảng 01) và footer.
+- **Thư viện chương trình = bài viết danh mục "Đào tạo"** (`/bai-viet/dao-tao`, slug `dao-tao`). Mỗi bài đang hiện = 1 chương trình: tiêu đề, mô tả ngắn, chủ đề; **Đơn vị được đào tạo** (`org_name`) hiện trên dải chọn; **Ngày đào tạo** (`event_date`) sau hôm nay → nhãn "Sắp triển khai" và lên đầu. Ảnh = ảnh bìa + các ảnh `![chú thích](…)` trong nội dung (tối đa 12). Hai ô Đơn vị / Ngày đào tạo chỉ hiện trong trình soạn khi chọn danh mục Đào tạo.
+- **12 bài sẵn có** (từ bản thiết kế, ảnh trong `web/public/dao-tao/`): `uv run python -m app.cli import-articles data/articles/dao-tao` — khớp theo slug, chạy lại = cập nhật; file ghi `"section": "dao-tao"` (lệnh tự tạo danh mục nếu chưa có) và `"status": "published"`.
+- **Form đăng ký**: doanh nghiệp, người liên hệ, SĐT **hoặc** email, phòng ban, vấn đề, cần tư vấn, phương án quan tâm (bấm "Chọn phương án này" hoặc link `?phuong-an=ai-agent`), đồng ý liên hệ; lưu nguồn + UTM. Chống spam như form tuyển dụng (honeypot, thời gian điền tối thiểu, tối đa 5 lượt/IP/giờ — `LEADSCAN_TRAINING_RATE_LIMIT_PER_HOUR`).
+- **Email**: mỗi đăng ký gửi về `LEADSCAN_TRAINING_EMAIL` (trống = `LEADSCAN_NOTIFY_EMAIL`), Reply-To = email khách; khách để lại email thì nhận thư xác nhận kèm quy trình tiếp theo.
+- **Quản trị** `/admin/dao-tao`: danh sách đăng ký, đổi trạng thái (Mới nhận → Đã liên hệ → Đã gửi phương án → Đã chốt lịch / Không tiếp tục), ghi chú, gửi lại email. Quyền `training.view / edit / delete` (vai trò "Nhân viên" có sẵn được cấp xem + xử lý). Phương án & giá sửa ở `backend/app/models_training.py` (`TRAINING_PLANS`).
+
 ## Sự kiện (`/su-kien`)
 
 - **Trang công khai** `/su-kien`: danh sách sự kiện đang mở đăng ký (sắp diễn ra trước) và 4 bước đăng ký. `/su-kien/<slug>`: poster, nội dung đánh số 01–05 (tổng quan, chương trình chi tiết, khung nội dung chia sẻ, kết nối giao thương, chuẩn bị & lưu ý), cột "Thông tin chung", form đăng ký, JSON-LD `BusinessEvent`.
@@ -263,6 +272,7 @@ Các email hệ thống gửi:
 | Khách gửi thông tin xuất hoá đơn | Kế toán (`LEADSCAN_INVOICE_EMAIL`) |
 | Khách bấm "Quên mật khẩu" | Khách: link đặt lại mật khẩu (60 phút) |
 | Ứng viên gửi hồ sơ trên /tuyen-dung | Tuyển dụng (`LEADSCAN_RECRUIT_EMAIL` hoặc email riêng của bài): hồ sơ + file CV đính kèm · Ứng viên: xác nhận đã nhận hồ sơ |
+| Khách gửi form trên /dao-tao-ai-doanh-nghiep | Đào tạo (`LEADSCAN_TRAINING_EMAIL`, trống = `LEADSCAN_NOTIFY_EMAIL`): thông tin + nhu cầu + phương án · Khách (nếu có email): xác nhận đã nhận nhu cầu |
 | Khách đăng ký sự kiện trên /su-kien | Ban tổ chức (`LEADSCAN_EVENT_EMAIL` hoặc email riêng của sự kiện): thông tin + nhu cầu + profile PDF đính kèm · Khách: xác nhận đã nhận đăng ký kèm hướng dẫn chuyển khoản |
 | Ảnh chuyển khoản khớp mã + số tiền (OCR) | Ban tổ chức: đã nhận phí tham dự · Khách: xác nhận đăng ký hoàn tất |
 

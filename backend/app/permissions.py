@@ -118,6 +118,11 @@ GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
         ("applications.edit", "Xử lý hồ sơ", "Trạng thái, ghi chú, gửi lại email"),
         ("applications.delete", "Xoá hồ sơ", ""),
     ]),
+    ("training", "Đăng ký đào tạo AI", [
+        ("training.view", "Xem đăng ký đào tạo", "Từ form trang /dao-tao-ai-doanh-nghiep"),
+        ("training.edit", "Xử lý đăng ký", "Trạng thái, ghi chú, gửi lại email"),
+        ("training.delete", "Xoá đăng ký", ""),
+    ]),
     ("events", "Sự kiện", [
         ("events.view", "Xem sự kiện", ""),
         ("events.edit", "Thêm, sửa, đăng sự kiện", ""),

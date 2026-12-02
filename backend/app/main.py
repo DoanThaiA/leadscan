@@ -13,6 +13,7 @@ from app.routes import admin, articles, admin_commerce, admin_enrich, admin_enri
 from app.routes import admin_inbound_emails, admin_opp_mail, gmail_webhook
 from app.routes import admin_club, admin_events, events
 from app.routes import assistant
+from app.routes import training
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -41,6 +42,8 @@ app.include_router(events.router)
 app.include_router(articles.public)
 app.include_router(articles.admin)
 app.include_router(articles.sections_admin)
+app.include_router(training.public)
+app.include_router(training.admin)
 app.include_router(member.router)
 app.include_router(member_crm.router)
 app.include_router(partner.router)

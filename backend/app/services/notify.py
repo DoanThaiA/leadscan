@@ -540,6 +540,83 @@ def send_application_receipt(cfg: Settings, a) -> bool:
     return send_mail(cfg, f"[LeadScan] Đã nhận hồ sơ ứng tuyển {a.job_title}", "\n".join(lines) + "\n", to=a.email)
 
 
+# ------------------------------------------------------------------ đào tạo AI doanh nghiệp
+
+
+def training_inbox(cfg: Settings) -> str:
+    """Hộp thư nhận đăng ký đào tạo: LEADSCAN_TRAINING_EMAIL → LEADSCAN_NOTIFY_EMAIL."""
+    return (cfg.training_email or cfg.notify_email or "").strip()
+
+
+def send_training_request(cfg: Settings, t) -> bool:
+    """Báo đăng ký nhu cầu đào tạo mới về hộp thư đào tạo (Reply-To = email khách nếu có)."""
+    to = training_inbox(cfg)
+    if not to:
+        log.warning("Chưa cấu hình email nhận đăng ký đào tạo (LEADSCAN_TRAINING_EMAIL) — đăng ký #%s chỉ lưu trong hệ thống", t.id)
+        return False
+    utm = " · ".join(x for x in (t.utm_source, t.utm_medium, t.utm_campaign) if x)
+    lines = [
+        "ĐĂNG KÝ NHU CẦU ĐÀO TẠO AI — LeadScan",
+        "=====================================",
+        "",
+        f"Doanh nghiệp      : {t.company_name}",
+        f"Người liên hệ     : {t.contact_name}",
+        f"Điện thoại / Zalo : {t.phone or '—'}",
+        f"Email             : {t.email or '—'}",
+        f"Phòng ban         : {', '.join(t.departments or []) or '—'}",
+        f"Phương án quan tâm: {t.plan_name or '—'}",
+        f"Cần tư vấn thêm   : {'Có — chưa xác định rõ nhu cầu' if t.needs_consultation else 'Không'}",
+        f"Gửi lúc           : {_vn(t.created_at)}",
+        f"Nguồn             : {t.source or '—'}{f' ({utm})' if utm else ''}",
+        "",
+        "VẤN ĐỀ / NHU CẦU",
+        t.problem or "—",
+        "",
+        f"Xử lý đăng ký     : {cfg.admin_url.rstrip('/')}/dao-tao?id={t.id}",
+        "",
+        "Trả lời email này để liên hệ trực tiếp với khách." if t.email else "Khách không để lại email — liên hệ qua số điện thoại.",
+    ]
+    return send_mail(
+        cfg,
+        f"[Đào tạo AI] {t.company_name} — {t.contact_name}",
+        "\n".join(lines) + "\n",
+        to=to,
+        reply_to=t.email,
+    )
+
+
+def send_training_receipt(cfg: Settings, t) -> bool:
+    """Xác nhận cho khách: LeadScan đã nhận nhu cầu đào tạo (chỉ khi khách để lại email)."""
+    if not t.email:
+        return False
+    site = cfg.site_url.rstrip("/")
+    lines = [
+        f"Chào {t.contact_name},",
+        "",
+        f"Cảm ơn anh/chị đã quan tâm tới chương trình đào tạo AI thực chiến cho {t.company_name}.",
+        "LeadScan đã tiếp nhận nhu cầu của anh/chị. Chuyên gia đào tạo sẽ liên hệ trong vòng 1–2 ngày làm việc",
+        "để trao đổi bài toán cụ thể và đề xuất phương án phù hợp với đội ngũ.",
+        "",
+        "Thông tin anh/chị đã gửi:",
+        f"  • Doanh nghiệp       : {t.company_name}",
+        f"  • Điện thoại / Zalo  : {t.phone or '—'}",
+        f"  • Phòng ban          : {', '.join(t.departments or []) or '—'}",
+        f"  • Phương án quan tâm : {t.plan_name or 'Cần tư vấn'}",
+        "",
+        "Quy trình tiếp theo:",
+        "  1. Thống nhất phương án, đối tượng học viên và nhu cầu riêng của doanh nghiệp.",
+        "  2. Chốt lịch, địa điểm hoặc nền tảng học, điều chỉnh nội dung sát nghiệp vụ.",
+        "  3. Tổ chức đào tạo, tổng kết và đề xuất bước tiếp theo.",
+        "",
+        f"Xem các chương trình đã triển khai: {site}/dao-tao-ai-doanh-nghiep",
+        "Cần trao đổi gấp: Hotline +848 7777 0788 · contact@leadscan.net",
+        "",
+        "Trân trọng,",
+        "Đội ngũ Đào tạo LeadScan",
+    ]
+    return send_mail(cfg, "[LeadScan] Đã nhận nhu cầu đào tạo AI của doanh nghiệp", "\n".join(lines) + "\n", to=t.email)
+
+
 # ------------------------------------------------------------------ sự kiện (/su-kien)
 
 

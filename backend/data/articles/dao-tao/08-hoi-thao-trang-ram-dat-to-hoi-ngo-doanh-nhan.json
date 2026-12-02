@@ -1,0 +1,32 @@
+{
+  "_note": "Bài danh mục Đào tạo — nhập bằng: uv run python -m app.cli import-articles data/articles/dao-tao (hiện trên /dao-tao-ai-doanh-nghiep và /bai-viet/dao-tao)",
+  "section": "dao-tao",
+  "status": "published",
+  "title": "Hội thảo Trăng Rằm Đất Tổ – Hội ngộ Doanh nhân tại Phú Thọ",
+  "slug": "hoi-thao-trang-ram-dat-to-hoi-ngo-doanh-nhan",
+  "category": "Cộng đồng doanh nhân",
+  "org_name": "JCI Grace · Trăng Rằm Đất Tổ",
+  "excerpt": "Chuyên gia Tony Xuân Phúc tham gia hội thảo \"Trăng Rằm Đất Tổ – Hội ngộ Doanh nhân\" tại Phú Thọ do JCI Grace tổ chức.",
+  "cover_image": "/dao-tao/jci-trang-ram-1.webp",
+  "author_name": "LeadScan",
+  "published_at": "2026-12-01T08:04:00Z",
+  "body": [
+    "Chuyên gia **Tony Xuân Phúc** tham gia hội thảo **\"Trăng Rằm Đất Tổ – Hội ngộ Doanh nhân\"** tại Phú Thọ, do **JCI Grace** tổ chức.",
+    "",
+    "![Ảnh tập thể tại hội thảo Trăng Rằm Đất Tổ – Hội ngộ Doanh nhân](/dao-tao/jci-trang-ram-1.webp)",
+    "",
+    "## Kết nối cộng đồng doanh nhân",
+    "",
+    "Hội thảo là dịp để các doanh nhân gặp gỡ, kết nối và cùng trao đổi về những thay đổi trong cách vận hành doanh nghiệp, trong đó có việc ứng dụng AI vào công việc hằng ngày.",
+    "",
+    "",
+    "## Đưa chương trình này về doanh nghiệp của bạn",
+    "Mỗi chương trình đào tạo AI của LeadScan được may đo theo bài toán thực tế của từng đơn vị: thống nhất đối tượng học viên, chọn tình huống nghiệp vụ, rồi thực hành ngay trên công việc hằng ngày.",
+    "",
+    "- **Lớp lớn** cho toàn thể nhân sự: cùng mặt bằng nhận thức về AI và an toàn thông tin.",
+    "- **Lớp AI agent** dưới 30 người: mỗi học viên tự xây trợ lý AI cho công việc của mình.",
+    "- **Kèm cặp 1-1** trực tuyến cho lãnh đạo và nhân sự bận lịch.",
+    "",
+    "> Chưa biết bắt đầu từ đâu? [Đăng ký nhu cầu đào tạo](/dao-tao-ai-doanh-nghiep#dang-ky) — LeadScan sẽ cùng bạn xác định bài toán và đề xuất phương án phù hợp."
+  ]
+}

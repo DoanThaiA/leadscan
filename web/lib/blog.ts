@@ -12,6 +12,8 @@ export interface ArticleCard {
   published_at: string | null;
   updated_at: string | null;
   reading_minutes: number;
+  org_name?: string; // danh mục Đào tạo: đơn vị được đào tạo
+  event_date?: string | null; // danh mục Đào tạo: ngày đào tạo (YYYY-MM-DD)
 }
 
 export interface Article extends ArticleCard {

@@ -50,6 +50,7 @@ const NAV: NavGroup[] = [
     id: "content", label: "Nội dung", items: [
       { href: "/admin/bai-viet", label: "Bài viết", icon: "note", tree: "articles", also: ["/admin/tuyen-dung", "/admin/tuyen-dung/ho-so"] },
       { href: "/admin/su-kien", label: "Sự kiện", icon: "ticket", tree: "events", also: ["/admin/su-kien/dang-ky", "/admin/su-kien/check-in"] },
+      { href: "/admin/dao-tao", label: "Đăng ký đào tạo", icon: "brief" },
     ],
   },
   { id: "me", label: "Cá nhân", items: [{ href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key" }] },

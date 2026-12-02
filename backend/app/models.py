@@ -828,6 +828,9 @@ class Article(Base):
     cover_image: Mapped[str] = mapped_column(String(500), default="")
     body: Mapped[str] = mapped_column(Text, default="")
     author_name: Mapped[str] = mapped_column(String(120), default="")  # trống = "LeadScan"
+    # Danh mục Đào tạo (models_training): đơn vị được đào tạo và ngày đào tạo (sau hôm nay = "Sắp triển khai")
+    org_name: Mapped[str] = mapped_column(String(200), default="")
+    event_date: Mapped[date | None] = mapped_column(Date)
     published_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -1335,3 +1338,4 @@ from app import models_inbound  # noqa: E402, F401  — thu thập cơ hội t�
 from app import models_opp_mail  # noqa: E402, F401  — gửi phiếu cơ hội cho khách qua email
 from app import models_events  # noqa: E402, F401  — sự kiện /su-kien và đăng ký tham dự
 from app import models_club  # noqa: E402, F401  — hội viên CLB của cổng sự kiện (c89)
+from app import models_training  # noqa: E402, F401  — đào tạo AI doanh nghiệp: đăng ký nhu cầu

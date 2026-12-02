@@ -160,6 +160,10 @@ class Settings(BaseSettings):
     apply_cv_max_mb: int = 5
     site_url: str = "https://leadscan.net"  # link bài tuyển dụng trong email
 
+    # Đào tạo AI doanh nghiệp (/dao-tao-ai-doanh-nghiep): đăng ký nhu cầu gửi về email này. Trống = dùng notify_email.
+    training_email: str = ""
+    training_rate_limit_per_hour: int = 5  # số lượt đăng ký tối đa mỗi IP / giờ
+
     # Sự kiện (/su-kien): đăng ký tham dự, đính kèm profile PDF, nộp ảnh chuyển khoản
     event_email: str = ""  # email ban tổ chức nhận báo đăng ký mới (trống = email riêng của sự kiện → notify_email)
     event_rate_limit_per_hour: int = 10  # số lượt đăng ký tối đa mỗi IP / giờ

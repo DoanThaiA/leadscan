@@ -323,6 +323,21 @@ def cmd_import_job(args) -> int:
     return 0
 
 
+def _section_id(db, slug: str) -> int:
+    """Danh mục theo slug; "dao-tao" (Đào tạo) tự tạo nếu DB chưa có. Danh mục khác phải tạo trước trong trang quản trị."""
+    from app.models import ArticleSection
+    from app.models_training import TRAINING_SECTION_DESC, TRAINING_SECTION_NAME, TRAINING_SECTION_SLUG
+
+    sec = db.scalar(select(ArticleSection).where(ArticleSection.slug == slug))
+    if not sec and slug == TRAINING_SECTION_SLUG:
+        sec = ArticleSection(slug=slug, name=TRAINING_SECTION_NAME, description=TRAINING_SECTION_DESC, sort_order=4)
+        db.add(sec)
+        db.flush()
+    if not sec:
+        raise SystemExit(f"Chưa có danh mục '{slug}' — tạo trong /admin/bai-viet trước.")
+    return sec.id
+
+
 def cmd_import_articles(args) -> int:
     """Đăng / cập nhật bài cẩm nang từ file JSON (1 bài hoặc danh sách; trường như form admin) hoặc thư mục *.json.
 
@@ -346,11 +361,14 @@ def cmd_import_articles(args) -> int:
         items += raw if isinstance(raw, list) else [raw]
 
     bodies: list[ArticleIn] = []
+    section_of: dict[int, str] = {}  # vị trí bài → slug danh mục ghi trong file ("section": "dao-tao")
     for i, it in enumerate(items, 1):
         if not isinstance(it, dict):
             print(f"#{i}: không phải object")
             return 1
         it = {k: v for k, v in it.items() if not k.startswith("_")}
+        if isinstance(it.get("section"), str):
+            section_of[len(bodies)] = it.pop("section").strip()
         if isinstance(it.get("body"), list):  # cho phép viết body thành mảng dòng cho dễ đọc
             it["body"] = "\n".join(it["body"])
         if args.status:
@@ -367,7 +385,9 @@ def cmd_import_articles(args) -> int:
 
     with new_session() as db:
         admin_id = db.scalar(select(AdminUser.id).where(AdminUser.email == args.by)) if args.by else None
-        for b in bodies:
+        for idx, b in enumerate(bodies):
+            if idx in section_of:
+                b.section_id = _section_id(db, section_of[idx])
             a = db.scalar(select(Article).where(Article.slug == b.slug))
             action = "cập nhật" if a else "thêm"
             if not a:
@@ -375,7 +395,8 @@ def cmd_import_articles(args) -> int:
             apply(db, a, b)
             db.add(a)
             db.flush()
-            print(f"  {action} [{a.status}] /cam-nang/{a.slug} — {a.title}")
+            where = "/cam-nang" if not a.section or a.section.slug == "cam-nang" else f"/bai-viet/{a.section.slug}"
+            print(f"  {action} [{a.status}] {where}/{a.slug} — {a.title}")
         if args.dry_run:
             db.rollback()
             print("Chạy thử: dữ liệu hợp lệ, chưa lưu gì.")
@@ -535,7 +556,7 @@ def main(argv: list[str] | None = None) -> int:
     jb.add_argument("--dry-run", action="store_true", help="Chỉ kiểm tra, không lưu")
     jb.add_argument("--by", default="", help="Email quản trị ghi là người tạo (không bắt buộc)")
     jb.set_defaults(fn=cmd_import_job)
-    ar = sub.add_parser("import-articles", help="Đăng / cập nhật bài cẩm nang từ file JSON hoặc thư mục *.json (khớp theo slug)")
+    ar = sub.add_parser("import-articles", help="Đăng / cập nhật bài viết từ file JSON hoặc thư mục *.json (khớp theo slug; \"section\": slug danh mục)")
     ar.add_argument("path")
     ar.add_argument("--status", choices=["draft", "published"], default="", help="Ép trạng thái (mặc định theo file, không ghi = nháp)")
     ar.add_argument("--dry-run", action="store_true", help="Chỉ kiểm tra, không lưu")

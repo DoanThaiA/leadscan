@@ -7,7 +7,7 @@ Bài hiện công khai khi status = "published", published_at ≤ hiện tại (
 
 import math
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
@@ -62,6 +62,7 @@ def card_out(a: Article) -> dict:
         "slug": a.slug, "title": a.title, "excerpt": a.excerpt, "category": a.category, "area": a.area, "cover_image": a.cover_image,
         "section": a.section.slug if a.section else DEFAULT_SECTION_SLUG, "section_name": a.section.name if a.section else "Cẩm nang",
         "published_at": _iso(a.published_at), "updated_at": _iso(a.updated_at), "reading_minutes": reading_minutes(a.body),
+        "org_name": a.org_name, "event_date": a.event_date.isoformat() if a.event_date else None,
     }
 
 
@@ -153,6 +154,8 @@ class ArticleIn(BaseModel):
     cover_image: str = Field("", max_length=500)
     body: str = Field("", max_length=100_000)
     author_name: Line = Field("", max_length=120)
+    org_name: Line = Field("", max_length=200)  # danh mục Đào tạo: đơn vị được đào tạo
+    event_date: date | None = None  # danh mục Đào tạo: ngày đào tạo (sau hôm nay = sắp triển khai)
     published_at: datetime | None = None  # trống + đăng = đăng ngay; ngày tương lai = hẹn giờ
 
     @field_validator("cover_image")

@@ -13,7 +13,8 @@ import { CoverImageField } from "./CoverImageField";
 import { Field, Icon } from "./ui";
 
 type Values = Record<string, string>;
-const KEYS = ["title", "slug", "section_id", "status", "seo_title", "excerpt", "category", "area", "cover_image", "body", "author_name", "published_at"] as const;
+const KEYS = ["title", "slug", "section_id", "status", "seo_title", "excerpt", "category", "area", "cover_image", "body", "author_name", "org_name", "event_date", "published_at"] as const;
+const TRAINING_SECTION = "dao-tao"; // danh mục Đào tạo → hiện thêm Đơn vị, Ngày đào tạo (trang /dao-tao-ai-doanh-nghiep)
 
 const TEMPLATE = [
   "Mở đầu 2–3 câu: người đọc gặp vấn đề gì, bài này giúp gì.",
@@ -105,7 +106,10 @@ export function ArticleForm({
     setErrors({});
     setMsg("");
     try {
-      await onSubmit({ ...v, section_id: v.section_id ? Number(v.section_id) : null, published_at: v.published_at ? new Date(v.published_at).toISOString() : null });
+      await onSubmit({
+        ...v, section_id: v.section_id ? Number(v.section_id) : null, event_date: v.event_date || null,
+        published_at: v.published_at ? new Date(v.published_at).toISOString() : null,
+      });
     } catch (err) {
       setMsg(errMsg(err));
       setErrors(errFields(err));
@@ -117,6 +121,7 @@ export function ArticleForm({
   // Danh mục chưa tải xong / bài cũ chưa có danh mục → coi như Cẩm nang
   const section = sections.find((x) => String(x.id) === v.section_id) ?? sections.find((x) => x.slug === DEFAULT_SECTION);
   const isGuide = !section || section.slug === DEFAULT_SECTION;
+  const isTraining = section?.slug === TRAINING_SECTION || Boolean(v.org_name || v.event_date);
   const base = sectionHref(section?.slug ?? DEFAULT_SECTION); // "/cam-nang" | "/bai-viet/tuyen-dung"
   const topicList = [...new Set([...(topics[v.section_id] ?? []), ...(v.category ? [v.category] : [])])];
   const seoTitle = `${v.seo_title || v.title || "Tiêu đề bài viết"} | ${section?.name ?? "Cẩm nang"} LeadScan`;
@@ -174,6 +179,20 @@ export function ArticleForm({
                   <optgroup label="Tỉnh / thành">{AREA_PAGES.filter((x) => x.kind === "province").map((x) => <option key={x.slug} value={x.slug}>{x.name}</option>)}</optgroup>
                 </select>
               </Field>
+              ) : null}
+              {isTraining ? (
+                <>
+                  <Field label="Đơn vị được đào tạo" error={errors.org_name} htmlFor="a-org">
+                    <input id="a-org" className="adm-input" value={v.org_name} onChange={set("org_name")} maxLength={200} placeholder="VD: BIDV, Cộng đồng CEO 1989" />
+                  </Field>
+                  <Field label="Ngày đào tạo" error={errors.event_date} htmlFor="a-event">
+                    <input id="a-event" className="adm-input" type="date" value={v.event_date} onChange={set("event_date")} />
+                  </Field>
+                  <p className="muted" style={{ fontSize: 12.5, gridColumn: "1 / -1", marginTop: -4 }}>
+                    Bài hiện trong thư viện chương trình trang <a href="/dao-tao-ai-doanh-nghiep#chuong-trinh" target="_blank" rel="noopener" style={{ color: "var(--brand-600)" }}>Đào tạo AI doanh nghiệp</a>:
+                    tên đơn vị lên dải chọn, ngày sau hôm nay = nhãn “Sắp triển khai”. Ảnh của chương trình = ảnh bìa + các ảnh <code>![chú thích](…)</code> trong nội dung.
+                  </p>
+                </>
               ) : null}
               <Field label="Tác giả" error={errors.author_name} htmlFor="a-author">
                 <input id="a-author" className="adm-input" value={v.author_name} onChange={set("author_name")} maxLength={120} placeholder="Để trống = LeadScan" />

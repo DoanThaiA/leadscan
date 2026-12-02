@@ -79,7 +79,7 @@ def client():
 STAFF_PERMS = (
     "dashboard.view companies.edit companies.account partners.edit partners.reports opportunities.edit opportunities.mail "
     "search_requests.edit submissions.decide inbound.edit enrich_requests.edit payments.cancel invoices.edit promos.view "
-    "payouts.edit articles.edit jobs.edit applications.edit events.edit event_regs.edit event_regs.checkin"
+    "payouts.edit articles.edit jobs.edit applications.edit training.edit events.edit event_regs.edit event_regs.checkin"
 ).split()
 
 

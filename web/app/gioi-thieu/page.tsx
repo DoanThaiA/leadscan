@@ -220,9 +220,12 @@ export default function AboutPage() {
             <div className="ab-programs">
               <h4>Một số chương trình đã triển khai</h4>
               <ul>{PROGRAMS.map((t) => <li key={t}>{t}</li>)}</ul>
-              <a href={`${CONTACT}?subject=${encodeURIComponent("Đăng ký workshop / đào tạo AI cho doanh nghiệp")}`} className="btn btn-outline btn-sm">
-                Đặt lịch workshop cho doanh nghiệp <Sprite id="i-arrow" size={16} />
-              </a>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                <a href="/dao-tao-ai-doanh-nghiep" className="btn btn-primary btn-sm">
+                  Xem chương trình &amp; phương án đào tạo <Sprite id="i-arrow" size={16} />
+                </a>
+                <a href="/dao-tao-ai-doanh-nghiep#dang-ky" className="btn btn-outline btn-sm">Đặt lịch workshop cho doanh nghiệp</a>
+              </div>
             </div>
           </div>
         </section>
