@@ -71,6 +71,7 @@ def _me(user: MemberUser) -> dict:
             "crm": dict(zip(("access", "reason"), crm.access(c))),  # CRM Lite: hạng Vàng (+ danh sách chạy thử nếu có)
         },
         "portals": accounts.portals_of(user),  # cùng email dùng được cổng nào (hiện nút chuyển cổng)
+        "has_password": accounts.has_password(user.password_hash),  # False: tạo bằng Google, chưa đặt mật khẩu
     }
 
 
@@ -117,7 +118,8 @@ def me(user: MemberUser = Depends(current_member)):
 
 @router.post("/auth/password", status_code=204)
 def change_password(body: PasswordChangeIn, user: MemberUser = Depends(current_member), db: Session = Depends(get_db)):
-    if not verify_password(body.current_password, user.password_hash):
+    # tài khoản tạo bằng Google chưa có mật khẩu → đặt lần đầu không cần mật khẩu hiện tại
+    if accounts.has_password(user.password_hash) and not verify_password(body.current_password, user.password_hash):
         raise HTTPException(400, "Mật khẩu hiện tại không đúng.")
     accounts.sync_password(db, user.email, hash_password(body.new_password), end_sessions=False)  # áp dụng cả cổng đối tác
     db.commit()

@@ -1,8 +1,11 @@
 "use client";
 
+import "@/components/auth/auth.css";
+
 import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/Logo";
+import { type AccountState, accountState, logoutAll } from "@/lib/account";
 import { DEFAULT_SECTION, sectionHref } from "@/lib/blog";
 
 /**
@@ -17,6 +20,69 @@ const PAGES: NavLink[] = [{ href: "/gioi-thieu", label: "Giới thiệu" }, { hr
 type PostSection = { slug: string; name: string; count: number };
 // Hiện ngay khi chưa tải xong danh mục; Cẩm nang luôn có trang riêng
 const FALLBACK_SECTIONS: PostSection[] = [{ slug: DEFAULT_SECTION, name: "Cẩm nang", count: 0 }];
+
+function initialsOf(name = "") {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return ((w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0]?.slice(0, 2)) || "?").toUpperCase();
+}
+
+function Avatar({ acct }: { acct: AccountState }) {
+  const [broken, setBroken] = useState(false);
+  return acct.picture && !broken ? (
+    // ảnh đại diện Google: thẻ img thường, không qua next/image
+    <img className="acct-av" src={acct.picture} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+  ) : (
+    <span className="acct-av" aria-hidden="true">{initialsOf(acct.name)}</span>
+  );
+}
+
+/** Các mục menu tài khoản theo trạng thái (dùng cho cả menu xổ desktop và menu mobile) */
+function acctLinks(acct: AccountState): { href: string; label: string; warn?: boolean }[] {
+  if (acct.status === "pending") return [{ href: "/hoan-tat-dang-ky", label: "Hoàn tất hồ sơ doanh nghiệp", warn: true }];
+  const out: { href: string; label: string }[] = [];
+  if (acct.portals?.member) out.push({ href: "/thanh-vien", label: "Cổng thành viên" }, { href: "/thanh-vien/tai-khoan", label: "Tài khoản" });
+  if (acct.portals?.partner || acct.status === "partner") out.push({ href: acct.status === "partner" ? acct.home || "/doi-tac/tong-quan" : "/doi-tac/tong-quan", label: "Cổng đối tác" });
+  if (acct.status === "partner" && !acct.portals?.member) out.push({ href: "/#dang-ky", label: "Đăng ký thành viên doanh nghiệp" });
+  return out;
+}
+
+function AccountMenu({ acct, onLogout }: { acct: AccountState; onLogout: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  const first = (acct.name || acct.email || "").trim().split(/\s+/).pop();
+  return (
+    <div ref={ref} className={open ? "acct open" : "acct"}>
+      <button type="button" className="acct-btn" aria-haspopup="menu" aria-expanded={open} aria-controls="acctMenu" onClick={() => setOpen((o) => !o)}>
+        <Avatar acct={acct} />
+        <span className="nm">{first}</span>
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      <div className="acct-menu" id="acctMenu" role="menu" aria-label="Tài khoản">
+        <div className="acct-head">
+          <b>{acct.name}</b>
+          <span>{acct.status === "member" ? acct.company : acct.email}</span>
+        </div>
+        {acctLinks(acct).map((l) => (
+          <a key={l.href} role="menuitem" href={l.href} className={l.warn ? "acct-warn" : undefined}>{l.label}</a>
+        ))}
+        <button type="button" role="menuitem" className="acct-out" onClick={onLogout}>Đăng xuất</button>
+      </div>
+    </div>
+  );
+}
 
 export default function Header({ base = "", extra = [] }: { base?: string; extra?: NavLink[] }) {
   const links: NavLink[] = [...PAGES];
@@ -68,6 +134,17 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
       window.removeEventListener("keydown", onKey);
     };
   }, []);
+
+  // Đã đăng nhập (thành viên / đối tác / Google chưa hoàn tất hồ sơ) → thay nút Đăng nhập / Đăng ký bằng menu tài khoản
+  const [acct, setAcct] = useState<AccountState | null>(null);
+  useEffect(() => {
+    accountState().then((s) => setAcct(s.status === "anon" ? null : s));
+  }, []);
+  async function logout() {
+    await logoutAll();
+    setAcct(null);
+    location.reload();
+  }
 
   const close = () => setOpen(false);
 
@@ -124,9 +201,22 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
             )}
           </nav>
           <div className="nav-actions">
-            <a href="/thanh-vien/dang-nhap" className="login">Đăng nhập</a>
-            <a href="/doi-tac#dang-ky" className="btn btn-outline btn-sm">Đăng ký đối tác</a>
-            <a href={`${base}#dang-ky`} className="btn btn-primary btn-sm">Đăng ký thành viên</a>
+            {acct ? (
+              <>
+                {acct.status === "pending" ? (
+                  <a href="/hoan-tat-dang-ky" className="btn btn-primary btn-sm">Hoàn tất hồ sơ</a>
+                ) : (
+                  <a href={acct.home || "/thanh-vien"} className="btn btn-primary btn-sm">{acct.status === "partner" ? "Cổng đối tác" : "Cổng thành viên"}</a>
+                )}
+                <AccountMenu acct={acct} onLogout={logout} />
+              </>
+            ) : (
+              <>
+                <a href="/thanh-vien/dang-nhap" className="login">Đăng nhập</a>
+                <a href="/doi-tac#dang-ky" className="btn btn-outline btn-sm">Đăng ký đối tác</a>
+                <a href={`${base}#dang-ky`} className="btn btn-primary btn-sm">Đăng ký thành viên</a>
+              </>
+            )}
           </div>
           <button
             className="burger"
@@ -150,9 +240,27 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
               ) : null}
             </div>
           ))}
-          <a href="/thanh-vien/dang-nhap" onClick={close}>Đăng nhập</a>
-          <a href={`${base}#dang-ky`} className="btn btn-primary" onClick={close}>Đăng ký thành viên</a>
-          <a href="/doi-tac#dang-ky" className="btn btn-outline" onClick={close}>Đăng ký đối tác</a>
+          {acct ? (
+            <>
+              <div className="mobile-acct">
+                <Avatar acct={acct} />
+                <div>
+                  <b>{acct.name}</b>
+                  <span>{acct.status === "member" ? acct.company : acct.email}</span>
+                </div>
+              </div>
+              {acctLinks(acct).map((l) => (
+                <a key={l.href} href={l.href} onClick={close}>{l.label}</a>
+              ))}
+              <button type="button" className="mobile-out" onClick={logout}>Đăng xuất</button>
+            </>
+          ) : (
+            <>
+              <a href="/thanh-vien/dang-nhap" onClick={close}>Đăng nhập</a>
+              <a href={`${base}#dang-ky`} className="btn btn-primary" onClick={close}>Đăng ký thành viên</a>
+              <a href="/doi-tac#dang-ky" className="btn btn-outline" onClick={close}>Đăng ký đối tác</a>
+            </>
+          )}
         </div>
       </header>
     </>

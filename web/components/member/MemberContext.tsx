@@ -3,6 +3,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 
 import { goLogin, isUnauthorized } from "@/lib/api";
+import { accountState } from "@/lib/account";
 import { mapi } from "@/lib/member/api";
 
 /** Hạng thành viên theo tổng nạp (backend services/tiers.py) */
@@ -36,6 +37,8 @@ export interface MemberMe {
   };
   /** cùng email (cùng 1 tài khoản) dùng được cổng nào */
   portals?: { member: boolean; partner: boolean };
+  /** false: tài khoản tạo bằng Google, chưa đặt mật khẩu */
+  has_password?: boolean;
 }
 
 interface Ctx {
@@ -60,7 +63,12 @@ export function MemberProvider({ children, fallback }: { children: ReactNode; fa
   useEffect(() => {
     // chưa đăng nhập (vd bấm "Dùng mã ngay" từ popup khuyến mãi) → sang trang đăng nhập, xong quay lại đúng trang này
     refresh().catch((e) => {
-      if (isUnauthorized(e)) goLogin("/thanh-vien/dang-nhap");
+      if (!isUnauthorized(e)) return;
+      // đăng nhập Google nhưng chưa hoàn tất hồ sơ doanh nghiệp → nhập nốt rồi quay lại đúng trang này
+      accountState().then((s) => {
+        if (s.status === "pending") location.replace(`/hoan-tat-dang-ky?next=${encodeURIComponent(location.pathname + location.search)}`);
+        else goLogin("/thanh-vien/dang-nhap");
+      });
     });
   }, [refresh]);
   if (!me) return <>{fallback}</>;

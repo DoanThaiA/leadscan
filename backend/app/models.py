@@ -1339,3 +1339,4 @@ from app import models_opp_mail  # noqa: E402, F401  — gửi phiếu cơ hội
 from app import models_events  # noqa: E402, F401  — sự kiện /su-kien và đăng ký tham dự
 from app import models_club  # noqa: E402, F401  — hội viên CLB của cổng sự kiện (c89)
 from app import models_training  # noqa: E402, F401  — đào tạo AI doanh nghiệp: đăng ký nhu cầu
+from app import models_google  # noqa: E402, F401  — đăng nhập bằng Google: tài khoản Google, phiên chưa hoàn tất hồ sơ

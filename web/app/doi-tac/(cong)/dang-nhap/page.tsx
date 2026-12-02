@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useState } from "react";
 
+import GoogleButton from "@/components/auth/GoogleButton";
 import { Logo } from "@/components/brand/Logo";
+import { GOOGLE_ERRORS } from "@/lib/account";
 import { errMsg, papi, type PartnerMe } from "@/lib/partner/api";
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => GOOGLE_ERRORS[params.get("loi") ?? ""] ?? "");
   const [busy, setBusy] = useState(false);
   // 1 tài khoản cho cả 2 cổng: email chỉ có hồ sơ thành viên → cho chọn vào cổng thành viên hoặc đăng ký đối tác
   const [memberOnly, setMemberOnly] = useState<string | null>(null);
@@ -64,6 +66,7 @@ function LoginForm() {
         <p className="muted" style={{ marginTop: 4, fontSize: 12.5 }}>Một tài khoản LeadScan dùng cho cả cổng đối tác và cổng thành viên.</p>
       </div>
       {error ? <div className="adm-alert" role="alert">{error}</div> : null}
+      <GoogleButton label="Đăng nhập bằng Google" next="/doi-tac/tong-quan" divider="hoặc đăng nhập bằng email" />
       <div className="adm-field">
         <label htmlFor="email">Email</label>
         <input className="adm-input" id="email" name="email" type="email" autoComplete="username" required autoFocus />

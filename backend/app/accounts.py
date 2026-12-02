@@ -8,6 +8,7 @@ nhưng cùng EMAIL = cùng 1 tài khoản: dùng chung mật khẩu, đăng nh�
   hồ sơ mới dùng lại đúng mật khẩu đó.
 - Đổi / đặt lại mật khẩu ở cổng nào cũng áp dụng cho cả 2 cổng.
 - Đăng xuất ở cổng nào cũng đăng xuất cả 2 cổng.
+- Đăng nhập bằng Google (app/google_oauth.py) mở phiên cho hồ sơ cùng email đã xác thực như đăng nhập mật khẩu.
 - Dữ liệu cũ có 2 hồ sơ cùng email nhưng khác mật khẩu: mật khẩu khớp hồ sơ nào thì mở hồ sơ đó; lần đổi / đặt
   lại mật khẩu tiếp theo sẽ đồng bộ cả 2.
 """
@@ -77,8 +78,26 @@ def open_sessions(db: Session, m: MemberUser | None, p: PartnerUser | None, requ
 
 
 def logout_all(db: Session, request: Request, response: Response) -> None:
+    from app import google_oauth  # tránh import vòng
+
     member_auth.destroy_session(db, request, response)
     partner_auth.destroy_session(db, request, response)
+    google_oauth.destroy_pending(db, request, response)  # phiên Google chưa hoàn tất hồ sơ
+
+
+# Tài khoản tạo bằng Google chưa đặt mật khẩu: hash không phải scrypt → verify_password luôn False (không đăng nhập
+# bằng mật khẩu được), đổi mật khẩu lần đầu không hỏi mật khẩu hiện tại. "Quên mật khẩu" vẫn đặt được như thường.
+NO_PASSWORD_PREFIX = "google$"
+
+
+def no_password_hash() -> str:
+    import secrets
+
+    return NO_PASSWORD_PREFIX + secrets.token_hex(16)
+
+
+def has_password(pw_hash: str) -> bool:
+    return not (pw_hash or "").startswith(NO_PASSWORD_PREFIX)
 
 
 def other_hash_for_signup(db: Session, other: MemberUser | PartnerUser | None, password: str) -> str | None:

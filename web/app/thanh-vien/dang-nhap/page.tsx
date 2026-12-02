@@ -4,13 +4,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useState } from "react";
 
+import GoogleButton from "@/components/auth/GoogleButton";
+import { GOOGLE_ERRORS } from "@/lib/account";
 import { errMsg, mapi } from "@/lib/member/api";
 import { Logo } from "@/components/brand/Logo";
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const [error, setError] = useState("");
+  // lỗi đăng nhập Google chuyển về đây với ?loi=… (backend routes/google_auth.py)
+  const [error, setError] = useState(() => GOOGLE_ERRORS[params.get("loi") ?? ""] ?? "");
   // đến từ "Dùng mã ngay" của popup khuyến mãi (…/nap-tien?ma=MA): báo rõ vì sao cần đăng nhập
   const promo = /[?&]ma=([A-Za-z0-9_-]{1,30})/.exec(params.get("next") ?? "")?.[1]?.toUpperCase();
   const [busy, setBusy] = useState(false);
@@ -72,6 +75,7 @@ function LoginForm() {
         </div>
       ) : null}
       {error ? <div className="adm-alert" role="alert">{error}</div> : null}
+      <GoogleButton next={params.get("next") ?? undefined} divider="hoặc đăng nhập bằng email" />
       <div className="adm-field">
         <label htmlFor="email">Email</label>
         <input className="adm-input" id="email" name="email" type="email" autoComplete="username" required autoFocus />
@@ -84,7 +88,8 @@ function LoginForm() {
       </div>
       <button className="adm-btn primary" type="submit" disabled={busy} style={{ height: 40 }}>{busy ? "Đang đăng nhập…" : promo ? "Đăng nhập và dùng mã" : "Đăng nhập"}</button>
       <p className="muted" style={{ textAlign: "center", fontSize: 13 }}>
-        Chưa có tài khoản? <a href="/#dang-ky" style={{ color: "var(--brand-600)", fontWeight: 600 }}>Đăng ký thành viên</a>
+        Chưa có tài khoản? <a href="/#dang-ky" style={{ color: "var(--brand-600)", fontWeight: 600 }}>Đăng ký thành viên</a> hoặc tiếp tục với Google ở trên
+
       </p>
       <p className="muted" style={{ textAlign: "center", fontSize: 13, borderTop: "1px solid var(--line)", paddingTop: 14 }}>
         Bạn là đối tác giới thiệu cơ hội? <a href="/doi-tac/dang-nhap" style={{ color: "var(--brand-600)", fontWeight: 600 }}>Vào cổng đối tác</a>

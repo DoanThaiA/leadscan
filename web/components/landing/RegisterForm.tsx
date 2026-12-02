@@ -1,7 +1,12 @@
 "use client";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import GoogleButton from "@/components/auth/GoogleButton";
+import { type AccountState, accountState } from "@/lib/account";
 import { type BusinessInfo, lookupBusiness, normalizeTaxCode } from "@/lib/business-lookup";
+
+/** Hoàn tất hồ sơ sau khi đăng nhập bằng Google (/hoan-tat-dang-ky): email lấy từ Google, không đặt mật khẩu */
+export type GoogleSignup = { email: string; full_name: string; next?: string };
 
 type Errors = Record<string, string>;
 type Lookup =
@@ -46,7 +51,7 @@ function readForm(form: HTMLFormElement) {
   return { val, all, agree: fd.get("agree") !== null };
 }
 
-function validate(form: HTMLFormElement): Errors {
+function validate(form: HTMLFormElement, google?: GoogleSignup): Errors {
   const { val, agree } = readForm(form);
   const er: Errors = {};
   for (const [n, msg] of Object.entries(REQUIRED)) if (!val(n)) er[n] = msg;
@@ -55,10 +60,12 @@ function validate(form: HTMLFormElement): Errors {
   else if (inds.length > MAX_INDUSTRIES) er.industries = `Chọn tối đa ${MAX_INDUSTRIES} ngành hàng.`;
   if (!val("company_size")) er.company_size = "Vui lòng chọn quy mô.";
   if (!/^\d{10}(-?\d{3})?$/.test(val("tax_code").replace(/[^\d-]/g, ""))) er.tax_code = "Mã số thuế gồm 10 hoặc 13 chữ số.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email"))) er.email = "Email chưa đúng định dạng.";
+  if (!google && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email"))) er.email = "Email chưa đúng định dạng.";
   if (!/^(0|\+84)\d{9,10}$/.test(val("phone").replace(/[\s.\-()]/g, ""))) er.phone = "Số điện thoại chưa đúng định dạng.";
   const pw = String(new FormData(form).get("password") ?? "");
-  if (pw.length < 8) er.password = "Mật khẩu cần ít nhất 8 ký tự.";
+  if (google) {
+    // không có ô mật khẩu — đăng nhập bằng Google, đặt mật khẩu sau trong Tài khoản nếu muốn
+  } else if (pw.length < 8) er.password = "Mật khẩu cần ít nhất 8 ký tự.";
   else if (String(new FormData(form).get("password_confirm") ?? "") !== pw) er.password_confirm = "Mật khẩu nhập lại không khớp.";
   const w = val("website");
   if (w && !/^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/.*)?$/i.test(w)) er.website = "Website chưa đúng định dạng.";
@@ -66,7 +73,7 @@ function validate(form: HTMLFormElement): Errors {
   return er;
 }
 
-export default function RegisterForm() {
+export default function RegisterForm({ google }: { google?: GoogleSignup } = {}) {
   const formRef = useRef<HTMLFormElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
@@ -76,6 +83,11 @@ export default function RegisterForm() {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState<string | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
+  // Đã đăng nhập (trang chủ) → không hiện form đăng ký nữa, chỉ đường vào cổng / hoàn tất hồ sơ
+  const [acct, setAcct] = useState<AccountState | null>(null);
+  useEffect(() => {
+    if (!google) accountState().then((s) => setAcct(s.status === "anon" ? null : s));
+  }, [google]);
   // Đến từ nút "Mua" trên trang cơ hội công khai (/?next=/co-hoi/<mã>?mua=1#dang-ky) → sau khi đăng ký cho quay lại
   const [backTo, setBackTo] = useState("");
   useEffect(() => {
@@ -180,7 +192,7 @@ export default function RegisterForm() {
     e.preventDefault();
     const form = e.currentTarget;
     setBanner("");
-    if (showErrors(validate(form))) return;
+    if (showErrors(validate(form, google))) return;
 
     const { val } = readForm(form);
     const body = {
@@ -194,6 +206,33 @@ export default function RegisterForm() {
     };
 
     setBusy(true);
+    if (google) {
+      try {
+        const r = await fetch("/api/member/onboarding", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...body, email: undefined, password: undefined, password_confirm: undefined, next: google.next }),
+        });
+        let j: { ok?: boolean; redirect?: string; message?: string; detail?: string; fields?: Errors } = {};
+        try {
+          j = await r.json();
+        } catch {}
+        if (r.ok && j.ok) {
+          location.href = j.redirect || "/thanh-vien";
+          return;
+        }
+        if (r.status === 401) {
+          location.href = "/thanh-vien/dang-nhap?loi=google-het-han";
+          return;
+        }
+        if (j.fields && Object.keys(j.fields).length) showErrors(j.fields);
+        setBanner(j.message || j.detail || "Không lưu được hồ sơ. Vui lòng thử lại sau ít phút.");
+      } catch {
+        setBanner("Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.");
+      }
+      setBusy(false);
+      return;
+    }
     try {
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), 30000);
@@ -238,8 +277,31 @@ export default function RegisterForm() {
     </span>
   );
 
+  if (acct)
+    return (
+      <div className="reg-done show" role="status">
+        <div className="tick"><svg className="icon"><use href="#i-check" /></svg></div>
+        <h3>{acct.status === "pending" ? "Còn 1 bước nữa" : "Bạn đã đăng nhập"}</h3>
+        <p>
+          {acct.status === "pending" ? (
+            <>Bạn đã đăng nhập bằng Google (<b>{acct.email}</b>). Nhập thông tin doanh nghiệp để kích hoạt tài khoản thành viên.</>
+          ) : acct.status === "partner" && !acct.portals?.member ? (
+            <>Tài khoản <b>{acct.email}</b> đang là đối tác. Đăng xuất rồi đăng ký bằng đúng email và mật khẩu này để dùng chung cho cổng thành viên.</>
+          ) : (
+            <>Tài khoản <b>{acct.email}</b>{acct.company ? <> của <b>{acct.company}</b></> : null} đã là thành viên LeadScan.</>
+          )}
+        </p>
+        <a href={acct.status === "pending" ? "/hoan-tat-dang-ky" : acct.home || "/thanh-vien"} className="btn btn-primary">
+          {acct.status === "pending" ? "Hoàn tất hồ sơ doanh nghiệp" : acct.status === "partner" ? "Vào cổng đối tác" : "Vào cổng thành viên"}
+        </a>
+      </div>
+    );
+
   return (
     <>
+      {!google && !code ? (
+        <GoogleButton label="Đăng ký nhanh bằng Google" next={backTo || undefined} divider="hoặc điền biểu mẫu" style={{ marginBottom: 6 }} />
+      ) : null}
       <form
         id="regForm"
         ref={formRef}
@@ -300,12 +362,20 @@ export default function RegisterForm() {
             <fieldset className="fs">
               <legend><i>2</i>Người liên hệ</legend>
               <div className="fgrid">
-                <div className="fld"><label htmlFor="contact_name">Họ và tên <span className="req">*</span></label><input type="text" id="contact_name" name="contact_name" maxLength={100} autoComplete="name" placeholder="Nguyễn Văn A" {...inv("contact_name")} />{err("contact_name")}</div>
+                <div className="fld"><label htmlFor="contact_name">Họ và tên <span className="req">*</span></label><input type="text" id="contact_name" name="contact_name" maxLength={100} autoComplete="name" placeholder="Nguyễn Văn A" defaultValue={google?.full_name} {...inv("contact_name")} />{err("contact_name")}</div>
                 <div className="fld"><label htmlFor="position">Chức vụ <span className="opt-t">(không bắt buộc)</span></label><input type="text" id="position" name="position" maxLength={100} autoComplete="organization-title" placeholder="Giám đốc kinh doanh" /></div>
-                <div className="fld"><label htmlFor="email">Email <span className="req">*</span></label><input type="email" id="email" name="email" maxLength={150} autoComplete="email" placeholder="ten@congty.vn" {...inv("email")} />{err("email")}</div>
+                {google ? (
+                  <div className="fld"><label htmlFor="email">Email đăng nhập</label><input type="email" id="email" value={google.email} readOnly aria-describedby="email_note" /><span className="tax-note" id="email_note">Email tài khoản Google của bạn</span></div>
+                ) : (
+                  <div className="fld"><label htmlFor="email">Email <span className="req">*</span></label><input type="email" id="email" name="email" maxLength={150} autoComplete="email" placeholder="ten@congty.vn" {...inv("email")} />{err("email")}</div>
+                )}
                 <div className="fld"><label htmlFor="phone">Điện thoại / Zalo <span className="req">*</span></label><input type="tel" id="phone" name="phone" maxLength={20} autoComplete="tel" placeholder="0901 234 567" {...inv("phone")} />{err("phone")}</div>
-                <div className="fld"><label htmlFor="password">Mật khẩu đăng nhập <span className="req">*</span></label><input type="password" id="password" name="password" maxLength={200} autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" {...inv("password")} />{err("password")}</div>
-                <div className="fld"><label htmlFor="password_confirm">Nhập lại mật khẩu <span className="req">*</span></label><input type="password" id="password_confirm" name="password_confirm" maxLength={200} autoComplete="new-password" {...inv("password_confirm")} />{err("password_confirm")}</div>
+                {google ? null : (
+                  <>
+                    <div className="fld"><label htmlFor="password">Mật khẩu đăng nhập <span className="req">*</span></label><input type="password" id="password" name="password" maxLength={200} autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" {...inv("password")} />{err("password")}</div>
+                    <div className="fld"><label htmlFor="password_confirm">Nhập lại mật khẩu <span className="req">*</span></label><input type="password" id="password_confirm" name="password_confirm" maxLength={200} autoComplete="new-password" {...inv("password_confirm")} />{err("password_confirm")}</div>
+                  </>
+                )}
               </div>
             </fieldset>
 
@@ -316,7 +386,7 @@ export default function RegisterForm() {
         <div className="form-actions">
           <button type="submit" className={busy ? "btn btn-primary loading" : "btn btn-primary"} id="regSubmit" disabled={busy}>
             <span className="spin" aria-hidden="true"></span>
-            <span id="regLabel">{busy ? "Đang gửi…" : "Gửi đăng ký thành viên"}</span>
+            <span id="regLabel">{busy ? "Đang gửi…" : google ? "Hoàn tất đăng ký" : "Gửi đăng ký thành viên"}</span>
           </button>
           <small>Gửi đăng ký chưa phát sinh chi phí. Sau khi đăng nhập, vào mục <b>Cơ hội phù hợp</b> để gửi yêu cầu tìm cơ hội cho doanh nghiệp mình.</small>
         </div>

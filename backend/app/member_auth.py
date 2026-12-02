@@ -47,12 +47,20 @@ def destroy_session(db: Session, request: Request, response: Response) -> None:
     response.delete_cookie(COOKIE, path=LEGACY_COOKIE_PATH)
 
 
-def current_member(request: Request, db: Session = Depends(get_db)) -> MemberUser:
+def session_member(request: Request, db: Session) -> MemberUser | None:
+    """Thành viên của phiên hiện tại (còn hạn, không bị khoá) — None nếu chưa đăng nhập. Không kiểm Origin."""
     token = request.cookies.get(COOKIE)
     if token:
         sess = db.scalar(select(MemberSession).where(MemberSession.token_hash == sha256(token), MemberSession.expires_at > utcnow()))
         if sess and sess.user.is_active and sess.user.company.status not in ("suspended", "rejected"):
-            if request.method not in ("GET", "HEAD", "OPTIONS") and not origin_allowed(request, get_settings()):
-                raise HTTPException(403, "Yêu cầu không hợp lệ.")
             return sess.user
+    return None
+
+
+def current_member(request: Request, db: Session = Depends(get_db)) -> MemberUser:
+    user = session_member(request, db)
+    if user:
+        if request.method not in ("GET", "HEAD", "OPTIONS") and not origin_allowed(request, get_settings()):
+            raise HTTPException(403, "Yêu cầu không hợp lệ.")
+        return user
     raise HTTPException(401, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.")

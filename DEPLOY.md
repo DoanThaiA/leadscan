@@ -225,6 +225,9 @@ nano .env
 | `LEADSCAN_NOTIFY_EMAIL` | Email nhận báo khi có đăng ký mới (để trống = không gửi) |
 | `LEADSCAN_ADMIN_URL` | `https://leadscan.net/admin` |
 | `LEADSCAN_MEMBER_URL` | `https://leadscan.net/thanh-vien` |
+| `LEADSCAN_GOOGLE_CLIENT_ID` | OAuth client ID loại "Web application" (Google Cloud Console → Credentials). Để trống = ẩn nút "Tiếp tục với Google" |
+| `LEADSCAN_GOOGLE_CLIENT_SECRET` | Client secret của OAuth client trên |
+| `LEADSCAN_GOOGLE_REDIRECT_URI` | `https://leadscan.net/api/member/auth/google/callback` — khai báo đúng URI này trong "Authorized redirect URIs" của OAuth client |
 | `LEADSCAN_INVOICE_EMAIL` | Email kế toán nhận yêu cầu xuất hoá đơn |
 
 ### Thanh toán

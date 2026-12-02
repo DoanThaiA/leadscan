@@ -100,9 +100,10 @@ export default function MemberAccountPage() {
     if (f.new_password !== f.confirm) return setErrors({ confirm: "Mật khẩu nhập lại không khớp." });
     setBusy(true);
     try {
-      await mapi.post("/auth/password", { current_password: f.current_password, new_password: f.new_password });
+      await mapi.post("/auth/password", { current_password: f.current_password ?? "", new_password: f.new_password });
       formEl.reset();
-      setMsg({ ok: true, text: "Đã đổi mật khẩu." });
+      setMsg({ ok: true, text: noPassword ? "Đã đặt mật khẩu. Từ nay bạn có thể đăng nhập bằng email + mật khẩu hoặc Google." : "Đã đổi mật khẩu." });
+      if (noPassword) setMe({ ...me, has_password: true });
     } catch (err) {
       setMsg({ ok: false, text: errMsg(err) });
       setErrors(errFields(err));
@@ -113,6 +114,7 @@ export default function MemberAccountPage() {
 
   const c = me.company;
   const p = profile;
+  const noPassword = me.has_password === false; // tạo bằng Google, chưa đặt mật khẩu
   const text = (k: keyof Editable, label: string, opts: { max: number; placeholder?: string; full?: boolean; type?: string; list?: string; autoComplete?: string }) => (
     <Field label={label} error={pErrors[k]} full={opts.full} htmlFor={`p-${k}`}>
       <input id={`p-${k}`} className="adm-input" type={opts.type ?? "text"} value={String(form?.[k] ?? "")} maxLength={opts.max} placeholder={opts.placeholder}
@@ -195,19 +197,23 @@ export default function MemberAccountPage() {
           </div>
         </section>
         <section className="adm-card" style={{ alignSelf: "start" }}>
-          <div className="hd"><h2>Đổi mật khẩu</h2></div>
+          <div className="hd"><h2>{noPassword ? "Đặt mật khẩu" : "Đổi mật khẩu"}</h2></div>
           <form className="bd" onSubmit={submit} style={{ display: "grid", gap: 14 }} noValidate>
             {msg ? <div className={msg.ok ? "adm-alert ok" : "adm-alert"} role="status">{msg.text}</div> : null}
-            <Field label="Mật khẩu hiện tại" error={errors.current_password} htmlFor="m-cur">
-              <input id="m-cur" className="adm-input" type="password" name="current_password" autoComplete="current-password" />
-            </Field>
+            {noPassword ? (
+              <p className="muted" style={{ fontSize: 13 }}>Bạn đang đăng nhập bằng Google. Đặt thêm mật khẩu nếu muốn đăng nhập bằng email <b>{me.email}</b>.</p>
+            ) : (
+              <Field label="Mật khẩu hiện tại" error={errors.current_password} htmlFor="m-cur">
+                <input id="m-cur" className="adm-input" type="password" name="current_password" autoComplete="current-password" />
+              </Field>
+            )}
             <Field label="Mật khẩu mới (≥ 10 ký tự)" error={errors.new_password} htmlFor="m-new">
               <input id="m-new" className="adm-input" type="password" name="new_password" autoComplete="new-password" />
             </Field>
             <Field label="Nhập lại mật khẩu mới" error={errors.confirm} htmlFor="m-cf">
               <input id="m-cf" className="adm-input" type="password" name="confirm" autoComplete="new-password" />
             </Field>
-            <div className="adm-actions"><button className="adm-btn primary" disabled={busy}>{busy ? "Đang lưu…" : "Đổi mật khẩu"}</button></div>
+            <div className="adm-actions"><button className="adm-btn primary" disabled={busy}>{busy ? "Đang lưu…" : noPassword ? "Đặt mật khẩu" : "Đổi mật khẩu"}</button></div>
           </form>
         </section>
       </div>

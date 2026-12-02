@@ -54,6 +54,14 @@ class Settings(BaseSettings):
     # Cổng thành viên
     member_url: str = "https://leadscan.net/thanh-vien"  # dùng cho link đặt lại mật khẩu trong email
 
+    # Đăng nhập bằng Google (OAuth 2.0 / OpenID Connect) — Google Cloud Console → APIs & Services → Credentials →
+    # OAuth client ID loại "Web application". Để trống client id/secret = ẩn nút "Tiếp tục với Google".
+    # Redirect URI khai báo trên Google phải khớp google_redirect_uri; để trống = <scheme>://<host>/api/member/auth/google/callback
+    # theo request (chạy thử localhost). Production đặt rõ https://leadscan.net/api/member/auth/google/callback.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = ""
+
     # Cổng đối tác (/doi-tac) — tài khoản, phiên, dữ liệu tách hẳn cổng thành viên
     partner_url: str = "https://leadscan.net/doi-tac"  # link trong email gửi đối tác
     partner_terms_version: str = "2026-11"  # phiên bản Điều khoản đối tác — lưu lại khi đối tác bấm đồng ý

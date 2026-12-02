@@ -265,7 +265,7 @@ class PasswordChangeIn(BaseModel):
 
 @router.post("/auth/password", status_code=204)
 def change_password(body: PasswordChangeIn, p: PartnerUser = Depends(current_partner), db: Session = Depends(get_db)):
-    if not verify_password(body.current_password, p.password_hash):
+    if accounts.has_password(p.password_hash) and not verify_password(body.current_password, p.password_hash):
         raise HTTPException(400, "Mật khẩu hiện tại không đúng.")
     accounts.sync_password(db, p.email, hash_password(body.new_password), end_sessions=False)  # áp dụng cả cổng thành viên
     db.add(PartnerEvent(partner_id=p.id, kind="password", content="Đối tác đổi mật khẩu"))
