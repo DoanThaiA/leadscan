@@ -30,14 +30,6 @@ export const metadata: Metadata = {
 export default function SurveyPage() {
   return (
     <div className="ks">
-      <header className="ks-top">
-        <div className="in">
-          <a href="/dao-tao-ai-doanh-nghiep" aria-label="LeadScan – Đào tạo AI doanh nghiệp">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/leadscan-logo-reverse.svg" alt="LeadScan" className="ks-logo" width={176} height={34} />
-          </a>
-        </div>
-      </header>
       <main className="ks-wrap" id="main">
         <h1>Khảo sát nhu cầu đào tạo AI</h1>
         <p className="ks-lead">LeadScan · Mất khoảng 3–5 phút</p>

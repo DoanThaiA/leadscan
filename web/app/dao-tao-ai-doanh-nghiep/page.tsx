@@ -4,6 +4,7 @@ import ExpertMore from "@/components/training/ExpertMore";
 import ProgramLibrary from "@/components/training/ProgramLibrary";
 import TrainingSignup from "@/components/training/TrainingSignup";
 import { SITE_URL } from "@/lib/seo";
+import { SURVEY_PATH } from "@/lib/training-survey";
 import { fetchTraining, TRAINING_PATH, TRAINING_SECTION, type TrainingPlan } from "@/lib/training";
 
 /* Trang đào tạo AI doanh nghiệp — dựng theo bản thiết kế "Đào tạo AI LeadScan".
@@ -163,7 +164,7 @@ export default async function TrainingPage() {
                 <a href="mailto:contact@leadscan.net"><Sprite id="i-mail" size={16} /> contact@leadscan.net</a>
               </p>
             </div>
-            <a href="#dang-ky" className="btn btn-primary">Đăng ký tư vấn <Sprite id="i-arrow" size={16} /></a>
+            <a href={SURVEY_PATH} className="btn btn-primary">Gửi nhu cầu đào tạo <Sprite id="i-arrow" size={16} /></a>
           </section>
         </div>
       </div>

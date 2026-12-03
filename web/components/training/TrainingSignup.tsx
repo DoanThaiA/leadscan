@@ -225,7 +225,7 @@ export default function TrainingSignup({ plans, departments }: { plans: Training
               {err("consent")}
 
               <button className="btn btn-primary tr-submit" type="submit" disabled={busy}>
-                {busy ? "Đang gửi…" : "Gửi nhu cầu đào tạo →"}
+                {busy ? "Đang gửi…" : "Đăng ký tư vấn →"}
               </button>
               <p className="tr-small tr-center">Thông tin chỉ dùng để LeadScan tư vấn đào tạo cho doanh nghiệp của bạn.</p>
             </form>
