@@ -11,6 +11,17 @@ const ACCEPT = "image/jpeg,image/png,image/webp";
 
 const JOB_HINT = "JPG, PNG, WebP · nên dùng tỉ lệ 16:9 (vd 1672×941). Ảnh hiện ở đầu bài, thẻ danh sách và khi chia sẻ link.";
 
+/** Tải 1 ảnh lên R2 qua luồng ảnh bìa (init → PUT thẳng lên R2 → complete) → đường dẫn công khai WebP. */
+export async function uploadImage(endpoint: string, file: File, onProgress: (p: number) => void = () => {}): Promise<string> {
+  const init = await api.post<{ upload_id: string; upload_url: string; content_type: string }>(`${endpoint}/init`, { filename: file.name, size: file.size });
+  await putToR2(init.upload_url, file, init.content_type, onProgress);
+  const done = await api.post<{ url: string }>(`${endpoint}/${init.upload_id}/complete`);
+  return done.url;
+}
+
+/** Lỗi tải ảnh → câu báo cho người dùng (lỗi PUT lên R2 là Error thường, không phải ApiError). */
+export const uploadErr = (e: unknown) => (e instanceof Error && !(e instanceof ApiError) ? e.message : errMsg(e));
+
 /** Ảnh bìa (banner): chọn / kéo-thả ảnh → tải thẳng lên Cloudflare R2 → lưu đường dẫn công khai.
  *  Vẫn cho dán đường dẫn sẵn có (vd ảnh trong web/public: /careers/ten-vi-tri.webp, hoặc URL https).
  *  Mặc định cho bài tuyển dụng; banner khuyến mãi truyền endpoint="/promos/banners". */
@@ -47,13 +58,9 @@ export function CoverImageField({
     setMsg("");
     setProgress(0);
     try {
-      const init = await api.post<{ upload_id: string; upload_url: string; content_type: string }>(`${endpoint}/init`, { filename: file.name, size: file.size });
-      await putToR2(init.upload_url, file, init.content_type, setProgress);
-      const done = await api.post<{ url: string }>(`${endpoint}/${init.upload_id}/complete`);
-      onChange(done.url);
+      onChange(await uploadImage(endpoint, file, setProgress));
     } catch (e) {
-      // lỗi khi PUT lên R2 là Error thường (không phải ApiError) → hiện đúng lý do thay vì câu chung chung
-      setMsg(e instanceof Error && !(e instanceof ApiError) ? e.message : errMsg(e));
+      setMsg(uploadErr(e));
     } finally {
       setProgress(null);
     }

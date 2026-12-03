@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, GENDERS
 from app.schemas import Email, Line, Out, Phone, UtcDatetime
 from app.schemas_jobs import clean_cover, slugify
+from app.services.rich_html import clean_rich
 
 # Mã đăng ký: chữ HOA + số, bỏ ký tự dễ đọc nhầm (0/O, 1/I, 2/Z, 5/S, 8/B) vì khách gõ lại vào app ngân hàng
 CODE_ALPHABET = "34679ACDEFGHJKLMNPQRTUVWXY"
@@ -80,11 +81,12 @@ class EventIn(BaseModel):
     tickets_sold: int = Field(0, ge=0, le=100000)  # vé đã bán ngoài form
     cover_image: str = Field("", max_length=500)
     banner_image: str = Field("", max_length=500)
-    intro: str = Field("", max_length=20000)
-    agenda: str = Field("", max_length=20000)
-    content: str = Field("", max_length=20000)
-    matching: str = Field("", max_length=20000)
-    notes: str = Field("", max_length=20000)
+    # HTML từ trình soạn thảo (lọc ở clean_rich) hoặc định dạng nhẹ kiểu cũ
+    intro: str = Field("", max_length=100000)
+    agenda: str = Field("", max_length=100000)
+    content: str = Field("", max_length=100000)
+    matching: str = Field("", max_length=100000)
+    notes: str = Field("", max_length=100000)
     # Bắt buộc gửi (không có mặc định) → trang quản trị bản cũ còn mở không lỡ tay xoá hạng vé
     ticket_types: list[TicketType]
     fee_note: Line = Field("", max_length=300)
@@ -146,10 +148,15 @@ class EventIn(BaseModel):
             raise ValueError("Chỉ gồm chữ số.")
         return v
 
-    @field_validator("summary", "intro", "agenda", "content", "matching", "notes")
+    @field_validator("summary")
     @classmethod
     def _text(cls, v: str) -> str:
         return v.replace("\r\n", "\n").strip()
+
+    @field_validator("intro", "agenda", "content", "matching", "notes")
+    @classmethod
+    def _rich(cls, v: str) -> str:
+        return clean_rich(v)
 
 
 class EventPublic(Out):
@@ -181,6 +188,12 @@ class EventPublic(Out):
     contact_phone: str
     published_at: UtcDatetime | None
     updated_at: UtcDatetime
+
+    @field_validator("intro", "agenda", "content", "matching", "notes")
+    @classmethod
+    def _rich(cls, v: str) -> str:
+        # trang công khai hiển thị thẳng HTML → lọc cả khi trả ra (dữ liệu lưu trước khi có bộ lọc)
+        return clean_rich(v or "")
 
 
 class EventCard(Out):

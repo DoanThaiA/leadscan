@@ -304,6 +304,16 @@ def test_tai_anh_bia_su_kien_len_r2(admin, r2):
     assert admin.post(EVENTS, json=event(cover_image=done["url"])).json()["cover_image"] == done["url"]
 
 
+def test_noi_dung_soan_thao_html_duoc_loc_khi_luu_va_hien_thi(admin, client):
+    html = '<h2>Giới thiệu</h2><p onclick="x">Chữ <b>đậm</b></p><script>alert(1)</script><img src="/api/jobs/covers/a.webp" onerror="x">'
+    e = admin.post(EVENTS, json=event(intro=html, agenda="- 14:30 đón khách")).json()
+    want = '<h3>Giới thiệu</h3><p>Chữ <strong>đậm</strong></p><img src="/api/jobs/covers/a.webp" alt="">'
+    assert e["intro"] == want
+    assert e["agenda"] == "- 14:30 đón khách"  # nội dung kiểu cũ giữ nguyên
+    pub = client.get(f"/api/events/{e['slug']}").json()
+    assert pub["intro"] == want and "<script" not in pub["intro"]
+
+
 def test_tai_anh_bia_khi_chua_cau_hinh_r2_bao_loi_ro_rang(admin):
     r = admin.post(f"{EVENTS}/covers/init", json={"filename": "poster.webp", "size": 100})
     assert r.status_code == 503 and "R2" in r.json()["detail"]

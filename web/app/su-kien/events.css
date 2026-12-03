@@ -107,3 +107,11 @@
 .cr-due.ev-past{background:#EEF0F2;color:var(--muted)}
 .ev-card-past .cr-job-cover{filter:grayscale(.55);opacity:.9}
 .ev-card-past:hover .cr-job-cover{filter:none;opacity:1}
+/* Nội dung soạn bằng trình soạn thảo (HTML đã lọc) */
+.ev-rich h3{font-size:18px;color:var(--ink);font-weight:700;margin-top:24px}
+.ev-rich h3:first-child,.ev-rich h4:first-child{margin-top:0}
+.ev-rich img{display:block;max-width:100%;height:auto;margin:16px 0;border-radius:12px;border:1px solid var(--line)}
+.ev-rich blockquote{border-left:3px solid var(--blue);padding:4px 0 4px 14px;color:var(--ink-2);font-style:italic}
+.ev-rich hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.ev-rich a{color:var(--blue);text-decoration:underline}
+.ev-rich strong{color:var(--ink)}

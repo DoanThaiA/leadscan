@@ -8,6 +8,7 @@ import { TicketChip, TicketMeter } from "@/components/events/TicketMeter";
 import { EVENT_SECTIONS, daysLeft, fmtDay, fmtPrice, fmtRange, parseLocal, priceRange, type EventPublic } from "@/lib/events";
 import { fetchEvent, fetchEvents } from "@/lib/events-server";
 import { currentSite } from "@/lib/site-server";
+import { isHtml } from "@/lib/richHtml";
 import { ldJson } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -16,8 +17,12 @@ type Props = { params: Promise<{ slug: string }> };
 
 const getEvent = cache(fetchEvent); // generateMetadata và trang dùng chung 1 lần gọi API
 
-/** Bỏ ký hiệu định dạng (##, -, **) để đưa vào mô tả SEO / JSON-LD */
-const plain = (s: string) => s.replace(/^#{2,3}\s+|^[-•*+]\s+|\*\*/gm, "").trim();
+/** Bỏ thẻ HTML / ký hiệu định dạng (##, -, **) để đưa vào mô tả SEO / JSON-LD */
+const plain = (s: string) =>
+  (isHtml(s)
+    ? s.replace(/<\/(p|h3|h4|li|blockquote)>|<br>/g, " ").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+    : s.replace(/^#{2,3}\s+|^[-•*+]\s+|\*\*/gm, "")
+  ).replace(/\s+/g, " ").trim();
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = await getEvent((await params).slug);
@@ -171,7 +176,12 @@ export default async function EventDetailPage({ params }: Props) {
                   <div className="cr-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</div>
                   <div className="cr-sec-bd">
                     <h2>{label}</h2>
-                    <RichText text={e[k]} />
+                    {isHtml(e[k]) ? (
+                      // HTML do backend lọc (services/rich_html.py) khi lưu: chỉ còn thẻ/thuộc tính an toàn
+                      <div className="rich ev-rich" dangerouslySetInnerHTML={{ __html: e[k] }} />
+                    ) : (
+                      <RichText text={e[k]} />
+                    )}
                     {k === "content" && e.banner_image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img className="ev-inline-img" src={e.banner_image} alt={`Minh hoạ ${e.title}`} loading="lazy" />

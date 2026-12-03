@@ -32,3 +32,23 @@
 .adm .job-cover-box p { padding: 12px 16px; font-size: 12.5px; color: var(--muted); }
 .adm .job-cover-prog { position: absolute; inset: auto 0 0 0; padding: 6px 10px; background: rgba(0, 53, 95, 0.85); color: #fff; font-size: 12px; }
 .adm .job-cover-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Trình soạn thảo nội dung kiểu WordPress (RichEditor) */
+.adm .rte { border: 1px solid #d5dadf; border-radius: 6px; background: #fff; }
+.adm .rte:focus-within { outline: 2px solid var(--brand); outline-offset: 1px; }
+.adm .rte-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--line); background: var(--line-2); border-radius: 6px 6px 0 0; }
+.adm .rte-bar select { height: 30px; border: 1px solid var(--line); border-radius: 4px; background: #fff; font: 500 13px var(--font-inter), sans-serif; padding: 0 6px; color: var(--ink); }
+.adm .rte-bar button { min-width: 30px; height: 30px; padding: 0 7px; border: 0; border-radius: 4px; background: none; color: var(--ink-2); font: 500 13.5px var(--font-inter), sans-serif; cursor: pointer; }
+.adm .rte-bar button:hover { background: #fff; color: var(--ink); }
+.adm .rte-bar button.on { background: var(--brand-50); color: var(--brand-600); }
+.adm .rte-bar .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+.adm .rte-body { position: relative; padding: 12px 14px; outline: none; overflow-wrap: anywhere; cursor: text; }
+.adm .rte-body.is-empty::before { content: attr(data-placeholder); color: #8a929a; pointer-events: none; position: absolute; }
+.adm .rte-body.rich { font-size: 14.5px; }
+.adm .rte-body img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 8px 0; }
+.adm .rte-status { padding: 6px 12px; font-size: 12.5px; color: var(--brand-600); background: var(--brand-50); border-top: 1px solid var(--line); }
+.adm .rte-err { padding: 6px 12px; font-size: 12.5px; color: var(--danger); background: var(--danger-50); border-top: 1px solid var(--line); }
+.adm .rich h3 { font-size: 16px; color: var(--ink); margin-top: 16px; }
+.adm .rich h3:first-child { margin-top: 0; }
+.adm .rich blockquote { border-left: 3px solid var(--brand); padding: 2px 0 2px 12px; color: var(--muted); }
+.adm .rich hr { border: 0; border-top: 1px solid var(--line); }

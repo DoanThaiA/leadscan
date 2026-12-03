@@ -2,13 +2,13 @@
 
 import { type FormEvent, type ReactNode, useState } from "react";
 
-import { RichText } from "@/components/careers/RichText";
 import { errFields, errMsg } from "@/lib/admin/api";
 import { EVENT_SECTIONS, EVENT_STATUS, type EventAdmin, type EventSectionKey, type EventsMeta } from "@/lib/events";
 
 import { CoverImageField } from "./CoverImageField";
+import { RichEditor } from "./RichEditor";
 import { TicketTypesField, ticketBody, ticketRows } from "./TicketTypesField";
-import { Field, Icon } from "./ui";
+import { Field } from "./ui";
 
 type Values = Record<string, string>;
 
@@ -21,10 +21,10 @@ const TEXT_KEYS = [
 
 const PLACEHOLDER: Record<EventSectionKey, string> = {
   intro: "Tinh thần chương trình, thông tin chung (thời gian, địa điểm, thành phần, đầu mối), mục tiêu và kết quả mong đợi.",
-  agenda: "- **14:30 – 15:00** · Đón khách, check-in\n- **15:00 – 15:10** · Khai mạc\n- …",
-  content: "## Bên A chia sẻ\n- …\n\n## Bên B chia sẻ\n- …\n\n## Câu hỏi gợi ý\n1. …",
-  matching: "## 1. Nhóm nhu cầu thứ nhất — đầu mối …\n- …\n\n## 2. Nhóm nhu cầu thứ hai\n- …",
-  notes: "## Mốc chuẩn bị\n- …\n\n## Khi đăng ký, vui lòng\n- …\n\n## Liên hệ\n- …",
+  agenda: "VD: 14:30 – 15:00 · Đón khách, check-in (mỗi mốc một dòng, dùng nút “• —” để tạo danh sách).",
+  content: "Phần chia sẻ của từng bên, câu hỏi gợi ý…",
+  matching: "Các nhóm nhu cầu kết nối, đầu mối từng nhóm…",
+  notes: "Mốc chuẩn bị, lưu ý khi đăng ký, thông tin liên hệ…",
 };
 
 /** "2026-12-02T14:00:00" → "2026-12-02T14:00" cho ô <input type="datetime-local"> */
@@ -62,7 +62,6 @@ export function EventForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState(false);
 
   const set = (k: string) => (e: { target: { value: string } }) => {
     const val = e.target.value;
@@ -205,20 +204,23 @@ export function EventForm({
             <div className="hd">
               <div>
                 <h2>Nội dung trang sự kiện</h2>
-                <p className="muted" style={{ fontSize: 12.5 }}>Định dạng nhẹ: <code>## tiêu đề nhỏ</code>, <code>- gạch đầu dòng</code>, <code>1. danh sách số</code>, <code>**chữ đậm**</code></p>
+                <p className="muted" style={{ fontSize: 12.5 }}>Soạn như Word / WordPress: chọn chữ rồi bấm nút trên thanh công cụ. Dán (Ctrl+V) hoặc kéo-thả ảnh thẳng vào bài để chèn ảnh.</p>
               </div>
-              <button type="button" className="adm-btn sm" onClick={() => setPreview((p) => !p)}>
-                <Icon name={preview ? "edit" : "note"} size={14} /> {preview ? "Soạn thảo" : "Xem trước"}
-              </button>
             </div>
             <div className="bd adm-form">
               {EVENT_SECTIONS.map(([k, label]) => (
                 <Field key={k} label={label} error={errors[k]} full htmlFor={`e-${k}`}>
-                  {preview ? (
-                    <div className="job-preview">{v[k].trim() ? <RichText text={v[k]} /> : <p className="muted">Chưa có nội dung.</p>}</div>
-                  ) : (
-                    <textarea id={`e-${k}`} className="adm-input" value={v[k]} onChange={set(k)} rows={k === "intro" ? 8 : 10} maxLength={20000} placeholder={PLACEHOLDER[k]} />
-                  )}
+                  <RichEditor
+                    id={`e-${k}`}
+                    value={v[k]}
+                    onChange={(html) => {
+                      setV((s) => ({ ...s, [k]: html }));
+                      if (errors[k]) setErrors(({ [k]: _, ...rest }) => rest);
+                    }}
+                    placeholder={PLACEHOLDER[k]}
+                    uploadEndpoint="/events/covers"
+                    minHeight={k === "intro" ? 200 : 240}
+                  />
                 </Field>
               ))}
             </div>
