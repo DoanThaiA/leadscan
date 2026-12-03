@@ -644,6 +644,96 @@ def send_training_receipt(cfg: Settings, t) -> bool:
     return send_mail(cfg, "[LeadScan] Đã nhận nhu cầu đào tạo AI của doanh nghiệp", "\n".join(lines) + "\n", to=t.email)
 
 
+def _survey_lines(s) -> list[str]:
+    """Nội dung khảo sát đào tạo dạng chữ — dùng chung cho thư báo hộp thư đào tạo và bản sao gửi khách."""
+    a = s.answers or {}
+    dash = lambda v: v if v not in (None, "", []) else "—"  # noqa: E731
+    hours = a.get("hours")
+    lines = [
+        "1. KHÁCH HÀNG",
+        f"   Doanh nghiệp      : {s.company_name}",
+        f"   Người liên hệ     : {s.contact_name}",
+        f"   Email             : {s.email}",
+        f"   Điện thoại / Zalo : {dash(s.phone)}",
+        f"   Ngành nghề        : {dash(s.industry)}",
+        "",
+        "2. HIỆN TRẠNG DÙNG AI",
+        f"   {dash(s.ai_usage)}",
+        "",
+        "3. CÔNG VIỆC CẦN AI HỖ TRỢ",
+    ]
+    tasks = a.get("tasks") or []
+    lines += [f"   - {t['task']}{' (gợi ý theo ngành)' if t.get('industry') else ''}: {t.get('level_name', '')}" for t in tasks] or ["   (không chọn)"]
+    lines += ["", "   Bài toán / công việc tốn thời gian nhất:"]
+    lines += [f"   {x}" for x in (a.get("pain") or "—").splitlines()]
+    lines += [
+        "",
+        "4. ĐỐI TƯỢNG & KỲ VỌNG",
+        f"   Học viên          : {'; '.join(a.get('departments') or []) or '—'}",
+        f"   Số học viên       : {s.learners or '—'}",
+        f"   Hình thức học     : {dash(s.mode)}",
+        f"   Kết quả mong muốn : {'; '.join(a.get('goals') or []) or '—'}",
+        f"   Rào cản           : {'; '.join(a.get('barriers') or []) or '—'}",
+        f"   Ghi chú thêm      : {dash(a.get('extra_note'))}",
+        "",
+        "5. TỔ CHỨC",
+        f"   Tổng số giờ       : {(f'{hours:g}' if isinstance(hours, (int, float)) else '—')}",
+        f"   Số buổi           : {dash(a.get('sessions'))}",
+        f"   Bắt đầu mong muốn : {dash(a.get('start_date'))}",
+        f"   Địa điểm          : {dash(a.get('place'))}",
+        f"   Ý kiến khác       : {dash(a.get('opinion'))}",
+    ]
+    return lines
+
+
+def send_training_survey(cfg: Settings, s) -> bool:
+    """Báo khảo sát nhu cầu đào tạo mới về hộp thư đào tạo (Reply-To = email khách)."""
+    to = training_inbox(cfg)
+    if not to:
+        log.warning("Chưa cấu hình email nhận đăng ký đào tạo (LEADSCAN_TRAINING_EMAIL) — khảo sát #%s chỉ lưu trong hệ thống", s.id)
+        return False
+    utm = " · ".join(x for x in (s.utm_source, s.utm_medium, s.utm_campaign) if x)
+    lines = [
+        "KHẢO SÁT NHU CẦU ĐÀO TẠO AI — LeadScan",
+        "======================================",
+        "",
+        f"Gửi lúc: {_vn(s.created_at)} · Nguồn: {s.source or '—'}{f' ({utm})' if utm else ''}",
+        "",
+        *_survey_lines(s),
+        "",
+        f"Xử lý khảo sát: {cfg.admin_url.rstrip('/')}/dao-tao?tab=khao-sat&id={s.id}",
+        "",
+        "Trả lời email này để liên hệ trực tiếp với khách.",
+    ]
+    return send_mail(cfg, f"[Khảo sát đào tạo AI] {s.company_name} — {s.contact_name}", "\n".join(lines) + "\n", to=to, reply_to=s.email)
+
+
+def send_training_survey_receipt(cfg: Settings, s) -> bool:
+    """Bản sao khảo sát cho khách: LeadScan đã nhận, kèm toàn bộ câu trả lời."""
+    if not s.email:
+        return False
+    site = cfg.site_url.rstrip("/")
+    lines = [
+        f"Chào {s.contact_name},",
+        "",
+        f"Cảm ơn anh/chị đã dành thời gian hoàn thành khảo sát nhu cầu đào tạo AI cho {s.company_name}.",
+        "LeadScan sẽ dựa trên các câu trả lời để thiết kế nội dung sát với công việc của đội ngũ, và liên hệ",
+        "trong vòng 1–2 ngày làm việc để thống nhất phương án.",
+        "",
+        "Bản sao câu trả lời của anh/chị:",
+        "",
+        *_survey_lines(s),
+        "",
+        "Cần bổ sung hoặc điều chỉnh: trả lời email này, hoặc gọi Hotline +848 7777 0788.",
+        f"Xem các chương trình đã triển khai: {site}/dao-tao-ai-doanh-nghiep",
+        "",
+        "Trân trọng,",
+        "Đội ngũ Đào tạo LeadScan",
+    ]
+    inbox = recipients(training_inbox(cfg))
+    return send_mail(cfg, "[LeadScan] Đã nhận khảo sát nhu cầu đào tạo AI", "\n".join(lines) + "\n", to=s.email, reply_to=inbox[0] if inbox else "")
+
+
 # ------------------------------------------------------------------ sự kiện (/su-kien)
 
 

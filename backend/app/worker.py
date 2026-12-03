@@ -787,6 +787,68 @@ def enqueue_training_request(req_id: int) -> None:
         deliver_training_receipt(req_id)
 
 
+def deliver_training_survey(survey_id: int) -> bool:
+    """Email khảo sát đào tạo về hộp thư đào tạo; gửi được thì ghi email_sent_at."""
+    from app.db import new_session, utcnow
+    from app.models_training import TrainingSurvey
+    from app.services.notify import send_training_survey
+
+    with new_session() as db:
+        s = db.get(TrainingSurvey, survey_id)
+        if not s:
+            return False
+        if s.email_sent_at:
+            return True
+        if not send_training_survey(get_settings(), s):
+            return False
+        s.email_sent_at = utcnow()
+        db.commit()
+        return True
+
+
+def deliver_training_survey_receipt(survey_id: int) -> bool:
+    """Bản sao khảo sát cho khách (1 lần); gửi được thì ghi receipt_sent_at."""
+    from app.db import new_session, utcnow
+    from app.models_training import TrainingSurvey
+    from app.services.notify import send_training_survey_receipt
+
+    with new_session() as db:
+        s = db.get(TrainingSurvey, survey_id)
+        if not s:
+            return False
+        if s.receipt_sent_at:
+            return True
+        if not send_training_survey_receipt(get_settings(), s):
+            return False
+        s.receipt_sent_at = utcnow()
+        db.commit()
+        return True
+
+
+@celery_app.task(name="leadscan.send_training_survey", bind=True, max_retries=3)
+def send_training_survey_task(self, survey_id: int) -> None:
+    from app.services.notify import mail_provider
+
+    cfg = get_settings()
+    if not deliver_training_survey(survey_id) and mail_provider(cfg) and not cfg.celery_eager:
+        if self.request.retries < self.max_retries:
+            raise self.retry(countdown=120 * 2**self.request.retries)
+
+
+@celery_app.task(name="leadscan.send_training_survey_receipt")
+def send_training_survey_receipt_task(survey_id: int) -> None:
+    deliver_training_survey_receipt(survey_id)
+
+
+def enqueue_training_survey(survey_id: int) -> None:
+    """Khảo sát đã lưu DB → email về hộp thư đào tạo + bản sao cho khách. Không có Redis thì gửi luôn trong request."""
+    if enqueue(send_training_survey_task, survey_id):
+        enqueue(send_training_survey_receipt_task, survey_id)
+    else:
+        deliver_training_survey(survey_id)
+        deliver_training_survey_receipt(survey_id)
+
+
 # ------------------------------------------------------------------ làm giàu dữ liệu theo MST (app/enrich/runner.py)
 
 

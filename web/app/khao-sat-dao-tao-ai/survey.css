@@ -1,0 +1,66 @@
+/* Khảo sát nhu cầu đào tạo AI (/khao-sat-dao-tao-ai) — mọi quy tắc nằm dưới .ks */
+.ks {
+  --navy: #004b87; --yellow: #ffcd00; --bg: #f2f6fa; --card: #fff; --ink: #0b2540; --mute: #55657a; --line: #d6e0ea;
+  --brand: #004b87; --brand-ink: #fff; --err: #c92a2a; --soft: #e6eff8; --ok: #2b8a3e;
+  min-height: 100vh; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 var(--font-inter, system-ui), -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  .ks { --bg: #081522; --card: #0f2338; --ink: #eef3f9; --mute: #9fb1c6; --line: #22405f; --brand: #ffcd00; --brand-ink: #0b2540; --soft: #173452; --err: #ff8787; }
+  .ks input[type="date"] { color-scheme: dark; }
+}
+.ks *, .ks *::before, .ks *::after { box-sizing: border-box; }
+.ks-top { background: var(--navy); border-bottom: 4px solid var(--yellow); }
+.ks-top .in { max-width: 760px; margin: 0 auto; padding: 16px; }
+.ks-logo { height: 34px; width: auto; display: block; }
+.ks-wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 70px; }
+.ks h1 { font-family: var(--font-head, inherit); font-size: 1.55rem; margin: 0 0 4px; }
+.ks-lead { color: var(--mute); margin: 0 0 18px; }
+.ks fieldset { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 0 0 16px; min-width: 0; }
+.ks legend { font-weight: 700; padding: 0 8px; }
+.ks legend span { color: var(--brand); margin-right: 6px; }
+.ks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ks-grid .full { grid-column: 1 / -1; }
+.ks .q { display: block; font-size: .92rem; font-weight: 600; margin-bottom: 5px; }
+.ks .req::after { content: " *"; color: var(--err); }
+.ks input[type="text"], .ks input[type="email"], .ks input[type="tel"], .ks input[type="number"], .ks input[type="date"], .ks select, .ks textarea {
+  width: 100%; height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg);
+  color: var(--ink); font: inherit; line-height: 1.3;
+}
+.ks input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-height: 44px; }
+.ks input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.ks textarea { height: auto; min-height: 84px; resize: vertical; }
+.ks input:focus, .ks select:focus, .ks textarea:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+.ks [aria-invalid="true"] { border-color: var(--err) !important; }
+.ks .hint { font-size: .8rem; color: var(--mute); font-weight: 400; }
+.ks-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ks-opt { display: flex; gap: 8px; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; font-weight: 400; font-size: .95rem; }
+.ks-opt input { margin: 0; accent-color: var(--brand); }
+.ks-opt:has(input:checked) { border-color: var(--brand); background: var(--soft); }
+.ks-opt:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 1px; }
+.ks-scroll { overflow-x: auto; }
+.ks-matrix { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.ks-matrix th, .ks-matrix td { padding: 7px 5px; border-bottom: 1px solid var(--line); text-align: center; }
+.ks-matrix th:first-child, .ks-matrix td:first-child { text-align: left; width: 46%; }
+.ks-matrix th { font-size: .75rem; color: var(--mute); font-weight: 600; }
+.ks-matrix tr.ind td:first-child { border-left: 3px solid var(--yellow); padding-left: 8px; }
+.ks-matrix td input { accent-color: var(--brand); width: 18px; height: 18px; cursor: pointer; }
+.ks-tag { display: inline-block; font-size: .7rem; background: var(--yellow); color: #0b2540; border-radius: 99px; padding: 1px 8px; margin-left: 6px; font-weight: 600; }
+.ks-err { color: var(--err); font-size: .82rem; margin-top: 4px; }
+.ks-alert { background: color-mix(in srgb, var(--err) 10%, var(--card)); border: 1px solid var(--err); color: var(--ink); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; }
+.ks-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.ks-btn { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 12px 22px; font-weight: 700; text-decoration: none; display: inline-block; }
+.ks-btn.primary { background: var(--brand); color: var(--brand-ink); }
+.ks-btn.primary:disabled { opacity: .6; cursor: progress; }
+.ks-btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+.ks-done { background: var(--card); border: 1px solid var(--ok); border-radius: 14px; padding: 28px 24px; outline: none; }
+.ks-done h2 { margin: 8px 0 8px; font-size: 1.3rem; }
+.ks-done p { margin: 0 0 10px; }
+.ks-done .ks-mute { color: var(--mute); font-size: .9rem; }
+.ks-done-ic { width: 44px; height: 44px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; font-size: 1.4rem; font-weight: 700; }
+.ks-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+@media (max-width: 640px) {
+  .ks-grid { grid-template-columns: 1fr; }
+  .ks-matrix th:first-child, .ks-matrix td:first-child { width: auto; }
+  .ks fieldset { padding: 16px 14px; }
+}

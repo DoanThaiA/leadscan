@@ -89,3 +89,45 @@ class TrainingRequest(Base):
     email_sent_at: Mapped[datetime | None] = mapped_column(DateTime)  # đã email về hộp thư đào tạo
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+# ------------------------------------------------------------------ khảo sát nhu cầu đào tạo (/khao-sat-dao-tao-ai)
+# Trang công khai gửi cho khách hàng trước khi thiết kế chương trình. Cột riêng cho thông tin hay lọc / hiện ở danh sách,
+# phần còn lại (mức độ cần theo công việc, kết quả mong muốn, rào cản, tổ chức…) nằm trong answers (JSON).
+
+TRAINING_SURVEY_INDUSTRIES = [
+    "Sản xuất / Công nghiệp", "Thương mại / Bán lẻ / Phân phối", "Tài chính / Ngân hàng / Bảo hiểm", "Logistics / Vận tải",
+    "Bất động sản / Xây dựng", "Giáo dục / Đào tạo", "Y tế / Dược / Chăm sóc sức khoẻ", "Công nghệ / Phần mềm",
+    "Dịch vụ / Tư vấn / Agency", "Nhà hàng / Khách sạn / Du lịch", "Cơ quan / Hiệp hội / Phi lợi nhuận", "Khác",
+]
+TRAINING_SURVEY_LEVELS = ["Không cần", "Ít", "Vừa", "Cần", "Rất cần"]
+
+
+class TrainingSurvey(Base):
+    __tablename__ = "training_surveys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    status: Mapped[str] = mapped_column(String(16), default="new", index=True)  # TRAINING_REQUEST_STATUSES
+
+    company_name: Mapped[str] = mapped_column(String(200))
+    contact_name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(150))
+    phone: Mapped[str] = mapped_column(String(20), default="")
+    industry: Mapped[str] = mapped_column(String(100), default="")
+    ai_usage: Mapped[str] = mapped_column(String(100), default="")  # hiện trạng dùng AI
+    learners: Mapped[int] = mapped_column(default=0)  # số học viên dự kiến
+    mode: Mapped[str] = mapped_column(String(100), default="")  # hình thức học
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+
+    source: Mapped[str] = mapped_column(String(200), default="")
+    utm_source: Mapped[str] = mapped_column(String(100), default="")
+    utm_medium: Mapped[str] = mapped_column(String(100), default="")
+    utm_campaign: Mapped[str] = mapped_column(String(150), default="")
+
+    note: Mapped[str] = mapped_column(Text, default="")  # ghi chú nội bộ
+    ip: Mapped[str] = mapped_column(String(64), default="")
+    user_agent: Mapped[str] = mapped_column(String(300), default="")
+    email_sent_at: Mapped[datetime | None] = mapped_column(DateTime)  # đã email về hộp thư đào tạo
+    receipt_sent_at: Mapped[datetime | None] = mapped_column(DateTime)  # đã gửi bản sao cho khách
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

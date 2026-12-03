@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
+import TrainingSurveys from "@/components/admin/TrainingSurveys";
 import { Dialog, Field, Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fmtDateTime, fmtNum, fromNow } from "@/lib/admin/format";
 import { REQUEST_STATUS_CLASS, type TrainingMeta, type TrainingRequestAdmin } from "@/lib/training";
+import { SURVEY_PATH } from "@/lib/training-survey";
 
 interface Resp {
   total: number;
@@ -16,10 +18,74 @@ interface Resp {
 
 const PAGE_SIZE = 20;
 
-/** Đăng ký nhu cầu đào tạo gửi từ /dao-tao-ai-doanh-nghiep */
-export default function TrainingRequestsPage() {
+type View = "dang-ky" | "khao-sat";
+
+/** Đào tạo: đăng ký nhu cầu (form /dao-tao-ai-doanh-nghiep) + khảo sát nhu cầu (/khao-sat-dao-tao-ai) */
+export default function TrainingAdminPage() {
   const { can } = useAdmin();
   const [meta, setMeta] = useState<TrainingMeta | null>(null);
+  const [view, setView] = useState<View | null>(null);
+
+  useEffect(() => {
+    document.title = "Đào tạo · Quản trị LeadScan";
+    setView(new URLSearchParams(location.search).get("tab") === "khao-sat" ? "khao-sat" : "dang-ky");
+    api.get<TrainingMeta>("/training-requests/meta").then(setMeta, () => {});
+  }, []);
+
+  function switchTo(v: View) {
+    setView(v);
+    const u = new URL(location.href);
+    u.searchParams.delete("id");
+    if (v === "khao-sat") u.searchParams.set("tab", "khao-sat");
+    else u.searchParams.delete("tab");
+    history.replaceState(null, "", u);
+  }
+
+  return (
+    <>
+      <div className="adm-head">
+        <div>
+          <h1>Đào tạo</h1>
+          <p>
+            Đăng ký từ trang <a href="/dao-tao-ai-doanh-nghiep" target="_blank" rel="noopener" style={{ color: "var(--brand-600)" }}>Đào tạo AI doanh nghiệp</a> và
+            khảo sát gửi khách qua link <a href={SURVEY_PATH} target="_blank" rel="noopener" style={{ color: "var(--brand-600)" }}>{SURVEY_PATH}</a>.
+            Mỗi lượt gửi đồng thời được email về hộp thư đào tạo{meta?.inbox ? <> (<b>{meta.inbox}</b>)</> : null} và gửi xác nhận cho khách. Chương trình trên trang lấy từ{" "}
+            <a href="/admin/bai-viet" style={{ color: "var(--brand-600)" }}>bài viết danh mục Đào tạo</a>.
+          </p>
+        </div>
+        <CopySurveyLink />
+      </div>
+      {meta && (!meta.mail_ready || !meta.inbox) ? (
+        <div className="adm-alert" style={{ marginBottom: 16 }}>
+          {!meta.mail_ready
+            ? <>Chưa cấu hình gửi email (Resend/SMTP) — đăng ký / khảo sát vẫn được lưu tại đây nhưng <b>chưa gửi được về hộp thư</b> và khách chưa nhận thư xác nhận.</>
+            : <>Chưa có email nhận đăng ký. Đặt <code>LEADSCAN_TRAINING_EMAIL</code> (hoặc <code>LEADSCAN_NOTIFY_EMAIL</code>) trên máy chủ.</>}
+        </div>
+      ) : null}
+      <div className="adm-tabs" role="tablist" style={{ padding: 0, marginBottom: 16 }}>
+        <button role="tab" aria-selected={view === "dang-ky"} className={view === "dang-ky" ? "on" : undefined} onClick={() => switchTo("dang-ky")}>Đăng ký đào tạo</button>
+        <button role="tab" aria-selected={view === "khao-sat"} className={view === "khao-sat" ? "on" : undefined} onClick={() => switchTo("khao-sat")}>Khảo sát nhu cầu</button>
+      </div>
+      {view === "dang-ky" ? <RequestsView statuses={meta?.statuses ?? {}} can={can} /> : null}
+      {view === "khao-sat" ? <TrainingSurveys statuses={meta?.statuses ?? {}} can={can} /> : null}
+    </>
+  );
+}
+
+function CopySurveyLink() {
+  const [ok, setOk] = useState(false);
+  return (
+    <button
+      className="adm-btn"
+      onClick={() => navigator.clipboard.writeText(location.origin + SURVEY_PATH).then(() => { setOk(true); setTimeout(() => setOk(false), 2000); })}
+    >
+      <Icon name="copy" size={14} /> {ok ? "Đã sao chép link" : "Sao chép link khảo sát"}
+    </button>
+  );
+}
+
+/** Đăng ký nhu cầu đào tạo gửi từ /dao-tao-ai-doanh-nghiep */
+function RequestsView({ statuses, can }: { statuses: Record<string, string>; can: (p: string) => boolean }) {
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
@@ -30,10 +96,8 @@ export default function TrainingRequestsPage() {
 
   // ?id= mở thẳng đăng ký (link trong email báo về hộp thư đào tạo)
   useEffect(() => {
-    document.title = "Đăng ký đào tạo · Quản trị LeadScan";
     const id = new URLSearchParams(location.search).get("id");
     if (id) api.get<TrainingRequestAdmin>(`/training-requests/${id}`).then(setOpen, (e) => setError(errMsg(e)));
-    api.get<TrainingMeta>("/training-requests/meta").then(setMeta, () => {});
   }, []);
 
   useEffect(() => {
@@ -56,29 +120,11 @@ export default function TrainingRequestsPage() {
     if (removedId || t) load();
   }
 
-  const statuses = meta?.statuses ?? {};
   const all = d ? Object.values(d.counts).reduce((a, b) => a + b, 0) : null;
   const pages = d ? Math.max(1, Math.ceil(d.total / PAGE_SIZE)) : 1;
 
   return (
     <>
-      <div className="adm-head">
-        <div>
-          <h1>Đăng ký đào tạo</h1>
-          <p>
-            Nhu cầu đào tạo AI gửi từ trang <a href="/dao-tao-ai-doanh-nghiep" target="_blank" rel="noopener" style={{ color: "var(--brand-600)" }}>Đào tạo AI doanh nghiệp</a>.
-            Mỗi đăng ký đồng thời được email về hộp thư đào tạo{meta?.inbox ? <> (<b>{meta.inbox}</b>)</> : null}. Chương trình trên trang lấy từ{" "}
-            <a href="/admin/bai-viet" style={{ color: "var(--brand-600)" }}>bài viết danh mục Đào tạo</a>.
-          </p>
-        </div>
-      </div>
-      {meta && (!meta.mail_ready || !meta.inbox) ? (
-        <div className="adm-alert" style={{ marginBottom: 16 }}>
-          {!meta.mail_ready
-            ? <>Chưa cấu hình gửi email (Resend/SMTP) — đăng ký vẫn được lưu tại đây nhưng <b>chưa gửi được về hộp thư</b> và khách chưa nhận thư xác nhận.</>
-            : <>Chưa có email nhận đăng ký. Đặt <code>LEADSCAN_TRAINING_EMAIL</code> (hoặc <code>LEADSCAN_NOTIFY_EMAIL</code>) trên máy chủ.</>}
-        </div>
-      ) : null}
       {error ? <div className="adm-alert" style={{ marginBottom: 16 }}>{error}</div> : null}
 
       <section className="adm-card">

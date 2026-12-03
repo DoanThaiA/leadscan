@@ -45,6 +45,7 @@ app.include_router(articles.admin)
 app.include_router(articles.sections_admin)
 app.include_router(training.public)
 app.include_router(training.admin)
+app.include_router(training.survey_admin)
 app.include_router(member.router)
 app.include_router(auth_routes.router)  # tài khoản dùng chung: /api/auth/* (đăng ký, đăng nhập, Google, OTP, mật khẩu), /api/onboarding/*
 app.include_router(member_crm.router)

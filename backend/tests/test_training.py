@@ -152,3 +152,79 @@ def test_gui_ve_nhieu_hop_thu(client, monkeypatch):
         assert client.post("/api/training/requests", json=form(email="")).status_code == 200
     sent = [json.loads(c.request.content) for c in route.calls]
     assert sent[0]["to"] == ["daotao@leadscan.net", "kinhdoanh@leadscan.net", "ceo@leadscan.net"]
+
+
+# ------------------------------------------------------------------ khảo sát nhu cầu đào tạo
+
+SURVEYS = "/api/admin/training-surveys"
+
+
+def survey(**over) -> dict:
+    d = {
+        "company_name": "Công ty XYZ",
+        "contact_name": "Trần Thị Bình",
+        "email": "Binh@XYZ.vn",
+        "phone": "0987 654 321",
+        "industry": "Logistics / Vận tải",
+        "ai_usage": "Một vài cá nhân tự dùng",
+        "tasks": [
+            {"task": "Điều phối vận hành, theo dõi đơn", "level": 5, "industry": True},
+            {"task": "Soạn thảo văn bản, email, báo cáo, biên bản", "level": 3},
+        ],
+        "pain": "1. Làm báo giá cước\n2. Tổng hợp báo cáo tuần\n3. Trả lời khách hỏi đơn",
+        "departments": ["Kinh doanh", "Vận hành / Sản xuất"],
+        "learners": 40,
+        "mode": "Workshop theo bộ phận",
+        "goals": ["Tiết kiệm thời gian hằng ngày", "Tự động hoá báo cáo, quy trình"],
+        "barriers": ["Lo lộ dữ liệu / bảo mật"],
+        "hours": "6",
+        "sessions": 2,
+        "start_date": "2027-01-10",
+        "place": "Văn phòng Hà Nội",
+        "source": "/khao-sat-dao-tao-ai",
+        "website_url": "",
+        "elapsed_ms": 30000,
+    }
+    d.update(over)
+    return d
+
+
+def test_khao_sat_luu_va_gui_email_ca_hai_ben(admin, client, monkeypatch):
+    _mail(monkeypatch, resend_api_key="re_test", training_email="daotao@leadscan.net")
+    with respx.mock(assert_all_called=True) as m:
+        route = m.post("https://api.resend.com/emails").respond(200, json={"id": "e1"})
+        r = client.post("/api/training/surveys", json=survey())
+        assert r.status_code == 200 and r.json() == {"ok": True}, r.text
+
+    sent = [json.loads(c.request.content) for c in route.calls]
+    inbox = next(x for x in sent if x["to"] == ["daotao@leadscan.net"])
+    assert inbox["reply_to"] == "binh@xyz.vn" and "Công ty XYZ" in inbox["subject"]
+    assert "Điều phối vận hành, theo dõi đơn (gợi ý theo ngành): Rất cần" in inbox["text"] and "tab=khao-sat" in inbox["text"]
+    receipt = next(x for x in sent if x["to"] == ["binh@xyz.vn"])
+    assert "Đã nhận khảo sát" in receipt["subject"] and "Tổng hợp báo cáo tuần" in receipt["text"]
+    assert receipt["reply_to"] == "daotao@leadscan.net"
+
+    s = admin.get(SURVEYS).json()["items"][0]
+    assert s["email_sent_at"] and s["receipt_sent_at"] and s["learners"] == 40 and s["phone"] == "0987654321"
+    assert s["answers"]["hours"] == 6 and s["answers"]["start_date"] == "2027-01-10"
+    assert s["answers"]["tasks"][0]["level_name"] == "Rất cần"
+
+    r = admin.patch(f"{SURVEYS}/{s['id']}", json={"status": "proposal", "note": "Gửi đề xuất 2 buổi"})
+    assert r.status_code == 200 and r.json()["status"] == "proposal"
+    assert admin.get(SURVEYS, params={"status": "proposal"}).json()["total"] == 1
+    assert admin.get(REQS).json()["total"] == 0  # khảo sát tách riêng đăng ký
+
+
+def test_khao_sat_kiem_tra_du_lieu(admin, staff, client):
+    url = "/api/training/surveys"
+    f = client.post(url, json=survey(email="", pain="chỉ một việc", departments=[], goals=[], industry="Bừa")).json()["fields"]
+    assert {"email", "pain", "departments", "goals", "industry"} <= set(f)
+    # tối đa 3 kết quả / rào cản; ô số để trống được
+    r = client.post(url, json=survey(goals=["a", "b", "c", "d"], hours="", sessions=None, start_date=""))
+    assert r.status_code == 200, r.text
+    s = admin.get(SURVEYS).json()["items"][0]
+    assert s["answers"]["goals"] == ["a", "b", "c"] and s["answers"]["hours"] is None
+    assert s["email_sent_at"] is None and admin.post(f"{SURVEYS}/{s['id']}/resend").status_code == 400  # chưa cấu hình mail
+    assert client.post(url, json=survey(website_url="x")).json() == {"ok": True}
+    assert staff.delete(f"{SURVEYS}/{s['id']}").status_code == 403
+    assert admin.delete(f"{SURVEYS}/{s['id']}").status_code == 204
