@@ -83,6 +83,7 @@ export default async function EventDetailPage({ params }: Props) {
   const sections = EVENT_SECTIONS.filter(([k]) => e[k]);
   const left = daysLeft(e.deadline);
   const when = parseLocal(e.starts_at);
+  const past = e.phase === "past"; // đã diễn ra: chỉ giữ nội dung, bỏ vé / phí / hạn đăng ký
   const dashboard = <a href={`/su-kien/${e.slug}/dashboard`} className="btn btn-outline" target="_blank" rel="noopener">Dashboard</a>;
 
   const info: [string, string, string][] = (
@@ -91,8 +92,8 @@ export default async function EventDetailPage({ params }: Props) {
       ["i-map", "Địa điểm", [e.venue, e.address].filter(Boolean).join(" – ")],
       ["i-users", "Chủ trì", e.host],
       ["i-factory", "Chủ nhà", e.partner],
-      ...e.ticket_types.map((t) => ["i-ticket", t.name, t.price > 0 ? `${fmtPrice(t.price)}/người` : "Miễn phí"]),
-      ["i-clipboard", "Hạn đăng ký", e.deadline ? `${fmtDay(e.deadline)}${left !== null && left >= 0 && e.is_open ? ` (còn ${left} ngày)` : ""}` : ""],
+      ...(past ? [] : e.ticket_types).map((t) => ["i-ticket", t.name, t.price > 0 ? `${fmtPrice(t.price)}/người` : "Miễn phí"]),
+      ["i-clipboard", "Hạn đăng ký", e.deadline && !past ? `${fmtDay(e.deadline)}${left !== null && left >= 0 && e.is_open ? ` (còn ${left} ngày)` : ""}` : ""],
       ["i-phone", "Đầu mối liên hệ", [e.contact_name, e.contact_phone].filter(Boolean).join(" – ")],
     ] as [string, string, string][]
   ).filter(([, , v]) => v);
@@ -110,12 +111,12 @@ export default async function EventDetailPage({ params }: Props) {
           <div className="cr-dhero-tags">
             <span className="pill"><i className="cr-dot" aria-hidden="true" />{e.host || "Sự kiện"}{e.partner ? ` × ${e.partner}` : ""}</span>
             {when ? <span className="pill-tag">{when.day}</span> : null}
-            <TicketChip t={e.tickets} />
+            {past ? <span className="cr-due ev-past">Đã diễn ra</span> : <TicketChip t={e.tickets} />}
             {e.is_open && left !== null && left >= 0 ? <span className={left <= 3 ? "cr-due soon" : "cr-due"}>{left === 0 ? "Hạn đăng ký hôm nay" : `Còn ${left} ngày đăng ký`}</span> : null}
           </div>
           <h1 className="h-display">{e.title}</h1>
           {e.subtitle ? <p className="cr-sub">{e.subtitle}</p> : null}
-          <p className="cr-salary">
+          {past ? null : <p className="cr-salary">
             <svg className="icon"><use href="#i-ticket" /></svg>
             <span>
               {/* nhiều hạng vé → chỉ nêu khoảng giá; danh sách đủ ở "Thông tin chung" và form đăng ký */}
@@ -131,7 +132,7 @@ export default async function EventDetailPage({ params }: Props) {
               )}
               {e.fee_note ? <><br />{e.fee_note}</> : null}
             </span>
-          </p>
+          </p>}
           {e.is_open ? (
             <div className="cr-cta">
               <a href="#dang-ky" className="btn btn-primary">Đăng ký tham dự <svg className="icon"><use href="#i-arrow" /></svg></a>
@@ -184,7 +185,7 @@ export default async function EventDetailPage({ params }: Props) {
           </article>
 
           <aside className="cr-aside">
-            {e.tickets ? <TicketMeter t={e.tickets} open={e.is_open} /> : null}
+            {e.tickets && !past ? <TicketMeter t={e.tickets} open={e.is_open} /> : null}
             <div className="cr-info">
               <h3>Thông tin chung</h3>
               <dl>
