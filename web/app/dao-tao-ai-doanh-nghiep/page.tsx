@@ -93,20 +93,39 @@ export default async function TrainingPage() {
           <nav className="tr-crumb" aria-label="Đường dẫn">
             <a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/gioi-thieu">Giới thiệu</a><span aria-hidden="true">/</span><span aria-current="page">Đào tạo AI doanh nghiệp</span>
           </nav>
-          <h1>Đào tạo AI thực chiến cho doanh nghiệp</h1>
-          <p className="tr-lead">Đưa AI vào công việc hằng ngày, giải quyết bài toán thực tế và nâng cao hiệu quả vận hành của từng doanh nghiệp.</p>
-          <div className="tr-hero-cta">
-            <a href="#dang-ky" className="btn btn-primary">Đăng ký nhu cầu đào tạo <Sprite id="i-arrow" size={16} /></a>
-            <a href="#chuong-trinh" className="btn tr-btn-ghost">Xem chương trình đã triển khai</a>
+          <div className="tr-hero-grid">
+            <div>
+              <p className="tr-kicker">Đào tạo AI thực chiến cho doanh nghiệp</p>
+              <h1 className="tr-slogan">
+                <span className="s1">Đối thủ đang</span>
+                <span className="s2">tăng tốc.</span>
+                <span className="s3">Doanh nghiệp bạn</span>
+                <span className="s4">đã sẵn sàng?</span>
+              </h1>
+              <p className="tr-lead">Có ChatGPT, Claude hay Gemini chưa phải là lợi thế.<br /><strong>Lợi thế nằm ở cách đội ngũ biến AI thành hiệu quả công việc.</strong></p>
+              <div className="tr-hero-cta">
+                <a href="#dang-ky" className="btn btn-primary">Nâng cao năng lực AI cho đội ngũ <Sprite id="i-arrow" size={16} /></a>
+                <a href="#chuong-trinh" className="btn tr-btn-ghost">Xem chương trình đã triển khai</a>
+              </div>
+              <p className="tr-hero-note">Đào tạo theo bài toán thực tế của từng doanh nghiệp.</p>
+            </div>
+            <svg className="tr-hero-visual" viewBox="0 0 340 310" aria-hidden="true">
+              <g stroke="#DCE8F4" strokeWidth="1" opacity=".14"><path d="M36 250H305 M36 190H305 M36 130H305 M36 70H305" /></g>
+              <path d="M44 231 L127 153 L171 188 L289 42 L289 250 H44 Z" fill="#FFCD00" opacity=".07" />
+              <path d="M44 231 L127 153 L171 188 L289 42" fill="none" stroke="#FFCD00" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M241 49 L289 42 L296 90" fill="none" stroke="#FFCD00" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="44" cy="231" r="5" fill="#FFCD00" />
+            </svg>
           </div>
-          <ul className="tr-stats">
-            <li><b>15 năm</b><span>kinh nghiệm công nghệ, martech, vận hành</span></li>
-            {programs.length ? <li><b>{programs.length}</b><span>chương trình đào tạo, chia sẻ đã ghi lại</span></li> : null}
-            <li><b>1 → 100+</b><span>học viên mỗi lớp, từ kèm cặp 1-1 tới lớp toàn công ty</span></li>
-            <li><b>3 hình thức</b><span>lớp lớn · lớp AI agent · kèm cặp 1-1</span></li>
-          </ul>
         </div>
       </section>
+
+      <ul className="container tr-stats" aria-label="Số liệu đào tạo">
+        <li><b>15 năm</b><span>kinh nghiệm công nghệ, martech, vận hành</span></li>
+        {programs.length ? <li><b>{programs.length}</b><span>chương trình đào tạo, chia sẻ đã ghi lại</span></li> : null}
+        <li><b>1 → 100+</b><span>học viên mỗi lớp, từ kèm cặp 1-1 tới lớp toàn công ty</span></li>
+        <li><b>3 hình thức</b><span>lớp lớn · lớp AI agent · kèm cặp 1-1</span></li>
+      </ul>
 
       <div className="tr-wrap">
         <div className="container">
