@@ -273,6 +273,42 @@ def test_thieu_hang_ve_thi_khong_luu(admin):
     assert admin.post(EVENTS, json=body).status_code == 422
 
 
+# ------------------------------------------------------------------ ảnh bìa / poster
+
+
+@pytest.mark.parametrize(
+    "cover",
+    ["/su-kien/ceo1989-coolmate-poster.webp", "https://leadscan.net/su-kien/poster.webp", "/api/jobs/covers/" + "a" * 32 + ".webp"],
+)
+def test_dan_duong_dan_anh_bia_hop_le_thi_luu_duoc(admin, cover):
+    e = admin.post(EVENTS, json=event(cover_image=cover)).json()
+    assert e["cover_image"] == cover
+    e = admin.put(f"{EVENTS}/{e['id']}", json={**event(), "cover_image": "  " + cover + " "}).json()
+    assert e["cover_image"] == cover
+
+
+@pytest.mark.parametrize("cover", ["/su-kien/ten anh.webp", "/su-kien/../.env", "khong-phai-duong-dan", "//evil/x.webp"])
+def test_duong_dan_anh_bia_sai_bao_loi_dung_o(admin, cover):
+    r = admin.post(EVENTS, json=event(cover_image=cover))
+    assert r.status_code == 422 and "đúng định dạng" in r.json()["fields"]["cover_image"], r.text
+
+
+def test_tai_anh_bia_su_kien_len_r2(admin, r2):
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 20), "red").save(buf, "PNG")
+    png = buf.getvalue()
+    init = admin.post(f"{EVENTS}/covers/init", json={"filename": "Poster.PNG", "size": len(png)}).json()
+    r2.put_bytes(f"job-covers/upload/{init['upload_id']}", png, "image/png")  # thay cho trình duyệt PUT lên R2
+    done = admin.post(f"{EVENTS}/covers/{init['upload_id']}/complete").json()
+    assert done["url"].startswith("/api/jobs/covers/") and done["url"].endswith(".webp")
+    assert admin.post(EVENTS, json=event(cover_image=done["url"])).json()["cover_image"] == done["url"]
+
+
+def test_tai_anh_bia_khi_chua_cau_hinh_r2_bao_loi_ro_rang(admin):
+    r = admin.post(f"{EVENTS}/covers/init", json={"filename": "poster.webp", "size": 100})
+    assert r.status_code == 503 and "R2" in r.json()["detail"]
+
+
 # ------------------------------------------------------------------ đăng ký + QR
 
 

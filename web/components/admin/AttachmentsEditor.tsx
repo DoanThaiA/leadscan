@@ -29,7 +29,9 @@ export function putToR2(url: string, file: File, contentType: string, onProgress
     xhr.setRequestHeader("Content-Type", contentType);
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Kho lưu trữ từ chối tệp (mã ${xhr.status}).`)));
-    xhr.onerror = () => reject(new Error("Mất kết nối khi tải tệp lên kho lưu trữ."));
+    // trình duyệt không cho biết lý do: thường là CORS của bucket R2 chưa có tên miền đang dùng, hoặc mất mạng
+    xhr.onerror = () =>
+      reject(new Error(`Không tải được tệp lên kho lưu trữ (Cloudflare R2). Kiểm tra mạng; nếu vẫn lỗi, nhờ kỹ thuật thêm ${location.origin} vào CORS của bucket R2.`));
     xhr.send(file);
   });
 }

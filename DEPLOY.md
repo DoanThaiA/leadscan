@@ -292,7 +292,7 @@ Admin gắn ảnh/tài liệu vào phiếu ngay trong form tạo/sửa phiếu (
    ```json
    [
      {
-       "AllowedOrigins": ["https://leadscan.net", "https://www.leadscan.net"],
+       "AllowedOrigins": ["https://leadscan.net", "https://www.leadscan.net", "https://c89.leadscan.net", "https://epc.leadscan.net"],
        "AllowedMethods": ["PUT", "GET", "HEAD"],
        "AllowedHeaders": ["Content-Type"],
        "MaxAgeSeconds": 3600
@@ -300,7 +300,7 @@ Admin gắn ảnh/tài liệu vào phiếu ngay trong form tạo/sửa phiếu (
    ]
    ```
 
-   (Chạy thử trên máy thì thêm `"http://localhost:3000"` vào `AllowedOrigins`.)
+   (Admin của cổng sự kiện chạy ở `c89.leadscan.net/admin`, `epc.leadscan.net/admin` cũng tải ảnh bìa thẳng lên R2 nên phải có trong danh sách; thiếu thì trình duyệt chặn và báo "Không tải được tệp lên kho lưu trữ". Chạy thử trên máy thì thêm `"http://localhost:3000"` vào `AllowedOrigins`.)
 4. Điền vào `.env`:
 
 | Biến | Điền gì |

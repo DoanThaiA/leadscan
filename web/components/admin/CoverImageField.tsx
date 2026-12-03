@@ -3,7 +3,7 @@
 import { type ChangeEvent, type DragEvent, useRef, useState } from "react";
 
 import { putToR2 } from "@/components/admin/AttachmentsEditor";
-import { api, errMsg } from "@/lib/admin/api";
+import { ApiError, api, errMsg } from "@/lib/admin/api";
 
 import { Field, Icon } from "./ui";
 
@@ -37,7 +37,11 @@ export function CoverImageField({
   const [progress, setProgress] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
   const [over, setOver] = useState(false);
+  const [broken, setBroken] = useState(""); // đường dẫn đã dán nhưng trình duyệt không tải được ảnh
   const url = value.trim();
+  const brokenMsg = url && broken === url
+    ? "Không tải được ảnh từ đường dẫn này. Kiểm tra lại đường dẫn (vd /su-kien/ten-anh.webp hoặc https://…) hoặc bấm Chọn ảnh để tải ảnh lên."
+    : "";
 
   async function upload(file: File) {
     setMsg("");
@@ -48,7 +52,8 @@ export function CoverImageField({
       const done = await api.post<{ url: string }>(`${endpoint}/${init.upload_id}/complete`);
       onChange(done.url);
     } catch (e) {
-      setMsg(errMsg(e));
+      // lỗi khi PUT lên R2 là Error thường (không phải ApiError) → hiện đúng lý do thay vì câu chung chung
+      setMsg(e instanceof Error && !(e instanceof ApiError) ? e.message : errMsg(e));
     } finally {
       setProgress(null);
     }
@@ -67,7 +72,7 @@ export function CoverImageField({
   };
 
   return (
-    <Field label={label} error={error || msg} full htmlFor={id}>
+    <Field label={label} error={error || msg || brokenMsg} full htmlFor={id}>
       <div className="job-cover">
         <div
           className={over ? "job-cover-box over" : "job-cover-box"}
@@ -77,7 +82,12 @@ export function CoverImageField({
         >
           {url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={url} alt="Xem trước ảnh bìa" />
+            <img
+              src={url}
+              alt="Xem trước ảnh bìa"
+              onError={() => setBroken(url)}
+              onLoad={() => setBroken((b) => (b === url ? "" : b))}
+            />
           ) : (
             <p>Kéo-thả ảnh vào đây hoặc bấm <b>Chọn ảnh</b>.<br />{hint}</p>
           )}
@@ -98,7 +108,7 @@ export function CoverImageField({
           id={id}
           className="adm-input"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => { setMsg(""); onChange(e.target.value); }}
           maxLength={500}
           placeholder={placeholder}
           aria-invalid={!!error}
