@@ -957,6 +957,26 @@ class PartnerMcpToken(Base):
     partner: Mapped[PartnerUser] = relationship(lazy="joined")
 
 
+class AdminMcpToken(Base):
+    """Khoá kết nối AI (MCP quản trị) của 1 quản trị viên — nằm trong URL /api/mcp-admin/<khoá>. Tách hẳn khỏi khoá đối tác.
+
+    DB chỉ lưu sha256; mỗi quản trị viên tối đa 1 khoá còn hiệu lực. Khoá mất hiệu lực ngay khi tài khoản bị khoá / hạ quyền.
+    """
+
+    __tablename__ = "admin_mcp_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("admin_users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    hint: Mapped[str] = mapped_column(String(16), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_client: Mapped[str] = mapped_column(String(200), default="")
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+
+    user: Mapped[AdminUser] = relationship(lazy="joined")
+
+
 class PartnerPasswordReset(Base):
     __tablename__ = "partner_password_resets"
 

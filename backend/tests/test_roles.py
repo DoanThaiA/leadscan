@@ -36,7 +36,7 @@ def _admin_routes():
 def test_moi_route_admin_deu_gan_quyen():
     """Thêm API quản trị mà quên gắn quyền → test này hỏng."""
     free = {"/api/admin/auth/login", "/api/admin/auth/logout", "/api/admin/auth/me", "/api/admin/auth/password", "/api/admin/meta"}
-    admin_only = ("/api/admin/users", "/api/admin/roles")
+    admin_only = ("/api/admin/users", "/api/admin/roles", "/api/admin/mcp")
     routes = _admin_routes()
     assert len(routes) > 150
     used = set()

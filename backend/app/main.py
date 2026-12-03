@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app.routes import admin, articles, admin_commerce, admin_enrich, admin_enrich_docs, admin_enrich_ops, admin_enrich_ops5, admin_enrich_people, admin_jobs, admin_partner_payouts, admin_partner_reports, admin_partner_submissions, admin_partners, admin_pricing, admin_promos, careers, mcv, member, member_crm, partner, partner_mcp, payments, public, public_opportunities, public_promos, registration_webhook
 from app.routes import admin_inbound_emails, admin_opp_mail, gmail_webhook
 from app.routes import admin_club, admin_events, events
+from app.routes import admin_mcp
 from app.routes import assistant
 from app.routes import training
 from app.routes import auth as auth_routes
@@ -52,6 +53,8 @@ app.include_router(member_crm.router)
 app.include_router(partner.router)
 app.include_router(partner_mcp.portal)
 app.include_router(partner_mcp.router)
+app.include_router(admin_mcp.portal)  # MCP quản trị: khoá ở /api/admin/mcp, máy chủ ở /api/mcp-admin (tách khỏi MCP đối tác)
+app.include_router(admin_mcp.router)
 app.include_router(admin_partners.router)
 app.include_router(admin_partners.settings_router)
 app.include_router(admin_partner_submissions.router)

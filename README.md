@@ -39,6 +39,40 @@ docker-compose.yml  db (pgvector) · redis · migrate · api · worker · beat �
 - **Nhân viên** (chỉ quản trị viên): thêm tài khoản, gán vai trò, khoá/mở, đặt lại mật khẩu.
 - **Vai trò & quyền** (`/admin/vai-tro`, chỉ quản trị viên): tạo vai trò và tick từng quyền, gán cho nhân viên; đổi quyền có hiệu lực ngay, không xoá được vai trò còn người giữ. *Quản trị viên* luôn có mọi quyền và là người duy nhất quản lý nhân viên, vai trò; nhân viên chưa gán vai trò thì không vào được gì. Danh mục quyền: `backend/app/permissions.py`; API mới phải gắn `Depends(require_perm("…"))` (`tests/test_roles.py` kiểm mọi route). Migration `c4f8a2d6e1b9` tạo sẵn vai trò "Nhân viên" với đúng quyền cũ và gán cho mọi nhân viên đang có.
 
+### Kết nối AI quản trị (MCP) — hỏi đáp & sửa dữ liệu từ Claude
+
+Code `backend/app/routes/admin_mcp.py`, bảng `admin_mcp_tokens` (migration `e7a2c9f4b1d6`). Máy chủ MCP **riêng cho quản trị viên**, tách hẳn khỏi MCP đối tác (`/api/mcp`, mục Đối tác bên dưới): đường dẫn khác (`/api/mcp-admin`), bảng khoá khác, tiền tố khoá khác (`lsa_…` vs `lsm_…`). Khoá đối tác không mở được máy chủ quản trị và ngược lại; máy chủ đối tác không có công cụ sửa / xoá nào.
+
+**Kết nối**
+
+1. Đăng nhập `leadscan.net/admin` bằng tài khoản **quản trị viên** → *Tài khoản của tôi* → thẻ *Kết nối AI quản trị (MCP)* → **Tạo URL kết nối**. URL dạng `https://leadscan.net/api/mcp-admin/lsa_…` chỉ hiện 1 lần — giữ như mật khẩu. Nhân viên và tài khoản cổng sự kiện không tạo được (API `/api/admin/mcp/token` dùng `require_admin`).
+2. **Claude (web / máy tính)**: Settings → Connectors → *Add custom connector* → Name `LeadScan Quản trị`, Remote MCP server URL = URL vừa tạo → Add. Trong khung chat bật connector ở nút **+**.
+3. **Claude Code**:
+   ```bash
+   claude mcp add --transport http leadscan-admin https://leadscan.net/api/mcp-admin/lsa_...
+   # hoặc giữ khoá ngoài URL:
+   claude mcp add --transport http leadscan-admin https://leadscan.net/api/mcp-admin --header "Authorization: Bearer lsa_..."
+   ```
+4. Dev: `http://localhost:8010/api/mcp-admin/<khoá>` (cấu hình "api" trong `.claude/launch.json`).
+
+Tạo URL mới = thu hồi URL cũ; **Thu hồi** ngắt ngay. URL cũng hết hiệu lực khi tài khoản bị khoá, bị hạ xuống nhân viên hoặc chuyển thành tài khoản cổng. Giao thức giống MCP đối tác (Streamable HTTP không giữ phiên, mỗi POST 1 thông điệp JSON-RPC, GET → 405; chặn Origin lạ).
+
+**Công cụ** (21) — mỗi công cụ gọi thẳng hàm xử lý của API quản trị (`admin_commerce`, `articles`, `admin_events`) nên cùng kiểm tra dữ liệu, sinh mã / slug, so khớp lại cơ hội, chặn xoá phiếu đã bán…, và kiểm đúng quyền như trên trang quản trị:
+
+| Nhóm | list / search | get | create | update | delete |
+|---|---|---|---|---|---|
+| Cơ hội (`/co-hoi`) | `list_opportunities` | `get_opportunity` (id hoặc `CH-…`) | `create_opportunity` | `update_opportunity` | `delete_opportunity` |
+| Bài viết (`/bai-viet`, Cẩm nang, Đào tạo…) | `list_articles`, `list_article_sections` | `get_article` (id hoặc slug) | `create_article` (`section` = slug / tên / id) | `update_article` | `delete_article` |
+| Sự kiện (`/su-kien`, cổng `c89` / `epc`) | `list_events` (lọc `site`) | `get_event` (id hoặc slug) | `create_event` | `update_event` (đổi `site` = chuyển cổng) | `delete_event` |
+| Đăng ký sự kiện | `list_event_registrations` | `get_event_registration` (id hoặc `SK…`) | — (khách tự gửi form) | `update_event_registration` (paid, ghi chú, check-in) | `delete_event_registration` |
+
+Thêm `get_admin_meta`: trạng thái hợp lệ, nguồn / khu vực cơ hội, danh mục bài, các cổng sự kiện.
+
+- **update** chỉ cần gửi trường muốn đổi, trường khác giữ nguyên (máy chủ ghép với bản đang lưu rồi gọi đúng API PUT).
+- **create** mặc định ở trạng thái nháp; Claude được dặn tóm tắt và xin xác nhận trước mọi thao tác ghi.
+- **delete** mặc định là **ẩn**, giữ dữ liệu: cơ hội → Đã đóng, bài viết → Bản nháp, sự kiện → Bản nháp, đăng ký → Đã huỷ. Xoá vĩnh viễn: `permanent=true` + `confirm` = đúng mã / slug, và cần quyền `*.delete`.
+- Mỗi thao tác ghi được ghi log `leadscan.admin_mcp` (email quản trị viên, tên công cụ, mã bản ghi). Test: `backend/tests/test_admin_mcp.py`.
+
 ## Cổng thành viên (`/thanh-vien`)
 
 - **Đăng ký** trên landing kèm mật khẩu → tạo luôn tài khoản và tự đăng nhập. Có quên / đặt lại mật khẩu qua email.

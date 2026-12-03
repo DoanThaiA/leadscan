@@ -3,9 +3,103 @@
 import { type FormEvent, useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
-import { Field } from "@/components/admin/ui";
+import { Field, Icon } from "@/components/admin/ui";
 import { useAdminBrand } from "@/components/sites/SiteContext";
-import { api, ApiError } from "@/lib/admin/api";
+import { api, ApiError, errMsg } from "@/lib/admin/api";
+import { fmtDateTime } from "@/lib/admin/format";
+
+type McpStatus = { active: boolean; endpoint: string; hint?: string; created_at?: string | null; last_used_at?: string | null; last_client?: string };
+
+/** Kết nối AI quản trị (MCP, backend/app/routes/admin_mcp.py) — chỉ quản trị viên LeadScan. Tách khỏi kết nối AI của đối tác. */
+function AdminMcpCard() {
+  const [st, setSt] = useState<McpStatus | null>(null);
+  const [fresh, setFresh] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    api.get<McpStatus>("/mcp").then(setSt, (e) => setErr(errMsg(e)));
+  }, []);
+
+  async function create() {
+    if (st?.active && !confirm("Tạo URL mới sẽ ngắt URL đang dùng. Claude đã kết nối bằng URL cũ cần dán lại URL mới. Tiếp tục?")) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await api.post<McpStatus & { url: string }>("/mcp/token");
+      setFresh(r.url);
+      setSt({ ...r, endpoint: st?.endpoint ?? "" });
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke() {
+    if (!confirm("Thu hồi URL kết nối AI quản trị? Claude sẽ không đọc / sửa dữ liệu được nữa.")) return;
+    setBusy(true);
+    setErr("");
+    try {
+      await api.del("/mcp/token");
+      setFresh("");
+      setSt((s) => ({ active: false, endpoint: s?.endpoint ?? "" }));
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="adm-card" style={{ maxWidth: 720, marginTop: 16 }}>
+      <div className="hd"><h2>Kết nối AI quản trị (MCP)</h2></div>
+      <div className="bd" style={{ display: "grid", gap: 12 }}>
+        <p className="muted" style={{ fontSize: 13 }}>
+          Hỏi đáp và sửa cơ hội, bài viết, sự kiện, đăng ký sự kiện ngay trong Claude. Claude dùng đúng quyền quản trị của bạn —
+          tạo mới mặc định là nháp, xoá mặc định là ẩn, xoá vĩnh viễn phải xác nhận mã. Khác với URL kết nối của đối tác.
+        </p>
+        {err ? <div className="adm-alert" role="alert">{err}</div> : null}
+        {!st ? (
+          <p className="muted">Đang tải…</p>
+        ) : fresh ? (
+          <>
+            <div className="adm-alert warn">
+              Chép URL này ngay — chỉ hiện <b>1 lần</b>. Ai có URL đều sửa / ẩn được dữ liệu dưới tên bạn: giữ như mật khẩu, không gửi cho đối tác.
+            </div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <code style={{ wordBreak: "break-all", flex: "1 1 260px" }}>{fresh}</code>
+              <button type="button" className="adm-btn sm" onClick={() => navigator.clipboard?.writeText(fresh).catch(() => {})}>
+                <Icon name="copy" size={14} /> Chép URL
+              </button>
+            </div>
+            <p className="muted" style={{ fontSize: 13 }}>
+              Claude (web / máy tính): Settings → Connectors → Add custom connector → Name “LeadScan Quản trị”, dán URL. Claude Code:{" "}
+              <code>claude mcp add --transport http leadscan-admin {fresh}</code>
+            </p>
+          </>
+        ) : st.active ? (
+          <dl className="adm-kv">
+            <dt>Trạng thái</dt><dd><span className="adm-badge s-active">Đang hoạt động</span></dd>
+            <dt>URL</dt><dd className="mono">…/api/mcp-admin/lsa_…{st.hint}</dd>
+            <dt>Tạo lúc</dt><dd>{fmtDateTime(st.created_at)}</dd>
+            <dt>Dùng lần cuối</dt><dd>{st.last_used_at ? fmtDateTime(st.last_used_at) : "Chưa dùng"}</dd>
+          </dl>
+        ) : (
+          <p>Chưa có URL kết nối.</p>
+        )}
+        {st ? (
+          <div className="adm-actions" style={{ justifyContent: "flex-start" }}>
+            <button type="button" className="adm-btn primary" onClick={create} disabled={busy}>
+              <Icon name={st.active ? "refresh" : "plus"} size={14} /> {busy ? "Đang xử lý…" : st.active ? "Tạo URL mới" : "Tạo URL kết nối"}
+            </button>
+            {st.active ? <button type="button" className="adm-btn ghost" onClick={revoke} disabled={busy}>Thu hồi</button> : null}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
 
 export default function AccountPage() {
   const { user, meta } = useAdmin();
@@ -69,6 +163,7 @@ export default function AccountPage() {
           </div>
         </form>
       </section>
+      {user.role === "admin" && !user.site ? <AdminMcpCard /> : null}
     </>
   );
 }
