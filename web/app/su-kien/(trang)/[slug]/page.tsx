@@ -140,7 +140,10 @@ export default async function EventDetailPage({ params }: Props) {
             </div>
           ) : (
             <>
-            <div className="cr-closed" role="status"><svg className="icon"><use href="#i-info" /></svg>{e.tickets?.sold_out ? "Sự kiện đã hết vé." : "Sự kiện này đã ngừng nhận đăng ký."} <a href="/su-kien">Xem các sự kiện khác →</a></div>
+            {/* sự kiện đã diễn ra thì không cần báo "ngừng nhận đăng ký" */}
+            {e.phase === "past" ? null : (
+              <div className="cr-closed" role="status"><svg className="icon"><use href="#i-info" /></svg>{e.tickets?.sold_out ? "Sự kiện đã hết vé." : "Sự kiện này đã ngừng nhận đăng ký."} <a href="/su-kien">Xem các sự kiện khác →</a></div>
+            )}
             {/* hết hạn đăng ký là lúc sự kiện diễn ra → vẫn cần xem chương trình và mở dashboard */}
             <div className="cr-cta">
               <a href="#noi-dung" className="btn btn-outline">Xem chương trình</a>

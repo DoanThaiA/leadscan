@@ -121,6 +121,7 @@ def get_event(slug: str, request: Request):
             **EventPublic.model_validate(e).model_dump(mode="json"),
             "tickets": ev.public_tickets(tickets),
             "is_open": ev.is_open(e) and not tickets["sold_out"],
+            "phase": ev.phase(e),
             "file_upload": event_files.enabled(),  # chưa cấu hình R2 → ẩn nút đính kèm profile / nộp ảnh
             "profile_max_mb": cfg.event_profile_max_mb,
             "proof_max_mb": cfg.event_proof_max_mb,
