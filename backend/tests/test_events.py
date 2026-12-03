@@ -45,7 +45,7 @@ def event(**over) -> dict:
         "ends_at": "2026-12-02T20:30:00",
         "venue": "Văn phòng Coolmate",
         "address": "Tòa nhà BMM, Km2 Phùng Hưng, Hà Đông, Hà Nội",
-        "deadline": "2026-12-01",
+        "deadline": "2099-12-01",  # còn hạn đăng ký dù ngày chạy test đã qua ngày sự kiện
         "intro": "## Tinh thần\n- Chia sẻ thật",
         "agenda": "- 14:30 đón khách",
         "matching": "## Coolmate cần\n- Xưởng may",
@@ -762,3 +762,43 @@ def test_dang_ky_da_huy_khong_check_in_duoc(admin, client):
 def test_khach_khong_check_in_duoc(client):
     assert client.get(f"{REGS}/by-code/SK7KQ4MX").status_code == 401
     assert client.post(f"{REGS}/1/check-in").status_code == 401
+
+
+# ------------------------------------------------------------------ giai đoạn: sắp / đang / đã diễn ra
+
+
+def test_giai_doan_su_kien():
+    from datetime import date, datetime
+
+    from app.models_events import Event
+    from app.services import events as ev
+
+    e = Event(starts_at=datetime(2026, 12, 2, 14), ends_at=datetime(2026, 12, 2, 20, 30))
+    assert ev.phase(e, datetime(2026, 12, 2, 13, 59)) == "open"
+    assert ev.phase(e, datetime(2026, 12, 2, 14)) == "live"
+    assert ev.phase(e, datetime(2026, 12, 2, 20, 30)) == "live"
+    assert ev.phase(e, datetime(2026, 12, 2, 20, 31)) == "past"
+    # Không có giờ kết thúc → hết ngày bắt đầu mới tính là đã diễn ra
+    e1 = Event(starts_at=datetime(2026, 12, 2, 14))
+    assert ev.phase(e1, datetime(2026, 12, 2, 23, 0)) == "live" and ev.phase(e1, datetime(2026, 12, 3, 0, 1)) == "past"
+    # Không có giờ bắt đầu → theo hạn đăng ký
+    assert ev.phase(Event(deadline=date(2026, 12, 1)), datetime(2026, 12, 2)) == "past"
+    assert ev.phase(Event(deadline=None), datetime(2026, 12, 2)) == "open"
+
+
+def test_danh_sach_chia_3_nhom(admin, client):
+    from datetime import datetime, timedelta
+
+    from app.services import events as ev
+
+    now = ev.now_vn().replace(microsecond=0)
+    iso = lambda d: d.isoformat()  # noqa: E731
+    past = make_event(admin, title="Đã xong", starts_at=iso(now - timedelta(days=3)), ends_at=iso(now - timedelta(days=3, hours=-4)), deadline=None)
+    live = make_event(admin, title="Đang chạy", starts_at=iso(now - timedelta(hours=1)), ends_at=iso(now + timedelta(hours=3)), deadline=None)
+    soon = make_event(admin, title="Sắp tới", starts_at=iso(now + timedelta(days=5)), ends_at=None, deadline=None)
+    make_event(admin, title="Bị huỷ", status="closed", starts_at=iso(now + timedelta(days=9)), ends_at=None, deadline=None)
+
+    items = client.get("/api/events").json()["items"]
+    got = [(x["slug"], x["phase"], x["is_open"]) for x in items]
+    assert got == [(soon["slug"], "open", True), (live["slug"], "live", False), (past["slug"], "past", False)]
+    assert isinstance(datetime.fromisoformat(items[0]["starts_at"]), datetime)

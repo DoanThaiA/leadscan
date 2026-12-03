@@ -79,7 +79,7 @@ export default async function EventDetailPage({ params }: Props) {
   const site = await currentSite();
   const e = await getEvent(slug);
   if (!e) notFound();
-  const others = ((await fetchEvents()) ?? []).filter((x) => x.slug !== e.slug).slice(0, 3);
+  const others = ((await fetchEvents()) ?? []).filter((x) => x.slug !== e.slug && x.phase !== "past").slice(0, 3);
   const sections = EVENT_SECTIONS.filter(([k]) => e[k]);
   const left = daysLeft(e.deadline);
   const when = parseLocal(e.starts_at);

@@ -1,4 +1,4 @@
-import { EventCardItem } from "@/components/events/EventCardItem";
+import { EventSections } from "@/components/events/EventSections";
 import { fetchEvents } from "@/lib/events-server";
 import { currentSite } from "@/lib/site-server";
 
@@ -14,9 +14,11 @@ const STEPS = [
 /** Trang chủ cổng sự kiện (c89.leadscan.net/, epc.leadscan.net/): sự kiện đang mở của riêng cổng. */
 export default async function PortalHomePage() {
   const [site, events] = await Promise.all([currentSite(), fetchEvents()]);
-  const n = events?.length ?? 0;
-  const next = events?.[0];
-  const seats = (events ?? []).reduce((a, e) => a + (e.tickets?.remaining ?? 0), 0);
+  const upcoming = (events ?? []).filter((e) => e.phase === "open");
+  const live = (events ?? []).find((e) => e.phase === "live");
+  const n = upcoming.length;
+  const next = live ?? upcoming[0];
+  const seats = upcoming.reduce((a, e) => a + (e.tickets?.remaining ?? 0), 0);
 
   return (
     <>
@@ -42,7 +44,7 @@ export default async function PortalHomePage() {
             </dl>
             {next ? (
               <a href={`/su-kien/${next.slug}`} className="pt-hero-next">
-                <small>Sắp diễn ra</small>
+                <small>{next === live ? "Đang diễn ra" : "Sắp diễn ra"}</small>
                 <b>{next.title}</b>
                 <span>Xem chi tiết →</span>
               </a>
@@ -51,34 +53,7 @@ export default async function PortalHomePage() {
         </div>
       </section>
 
-      <section className="section cr-jobs" id="danh-sach">
-        <div className="container">
-          <div className="cr-head">
-            <div>
-              <span className="pill-tag">Sắp diễn ra</span>
-              <h2 className="h-display h2">Sự kiện <b>đang mở đăng ký</b></h2>
-            </div>
-            <p>Chọn sự kiện để xem chương trình chi tiết, nhu cầu kết nối của các bên và đăng ký tham dự.</p>
-          </div>
-          {events === null ? (
-            <div className="cr-empty">
-              <svg className="icon"><use href="#i-info" /></svg>
-              <h3>Chưa tải được danh sách sự kiện</h3>
-              <p>Hệ thống đang bận. Vui lòng tải lại trang sau ít phút.</p>
-            </div>
-          ) : !events.length ? (
-            <div className="cr-empty">
-              <svg className="icon"><use href="#i-ticket" /></svg>
-              <h3>Chưa có sự kiện nào đang mở</h3>
-              <p>Sự kiện mới của {site.name} sẽ được đăng tại đây. Bạn quay lại sau nhé.</p>
-            </div>
-          ) : (
-            <div className="cr-grid">
-              {events.map((e) => <EventCardItem key={e.slug} event={e} />)}
-            </div>
-          )}
-        </div>
-      </section>
+      <EventSections events={events} emptyNote={`Sự kiện mới của ${site.name} sẽ được đăng tại đây. Bạn quay lại sau nhé.`} />
 
       <section className="section" id="cach-dang-ky">
         <div className="container">

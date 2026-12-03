@@ -78,7 +78,12 @@ export interface EventCard {
   ticket_types: TicketType[];
   published_at: string | null;
   tickets?: TicketStats;
+  /** Chỉ có ở danh sách công khai: "open" chưa diễn ra, "live" đang diễn ra, "past" đã diễn ra */
+  phase?: EventPhase;
+  is_open?: boolean; // danh sách công khai: còn nhận đăng ký
 }
+
+export type EventPhase = "open" | "live" | "past";
 
 export interface EventPublic extends EventCard, Record<EventSectionKey, string> {
   status: string;

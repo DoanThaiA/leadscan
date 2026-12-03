@@ -96,3 +96,14 @@
 .ev-chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:#DCFCE7;color:#15803D;white-space:nowrap}
 .ev-chip.low{background:#FEF3C7;color:#B45309}
 .ev-chip.out{background:#FEE2E2;color:#B91C1C}
+
+/* Danh sách 3 nhóm: đang mở đăng ký / đang diễn ra / đã diễn ra */
+.ev-group{padding-top:0}
+.cr-due.ev-live{display:inline-flex;align-items:center;gap:6px;background:#DCFCE7;color:#15803D}
+.ev-live-dot{width:7px;height:7px;border-radius:50%;background:#16A34A;box-shadow:0 0 0 0 rgba(22,163,74,.5);animation:ev-pulse 1.6s infinite}
+@keyframes ev-pulse{70%{box-shadow:0 0 0 6px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+@media (prefers-reduced-motion:reduce){.ev-live-dot{animation:none}}
+.pill-tag.ev-tag-live{background:#DCFCE7;color:#15803D}
+.cr-due.ev-past{background:#EEF0F2;color:var(--muted)}
+.ev-card-past .cr-job-cover{filter:grayscale(.55);opacity:.9}
+.ev-card-past:hover .cr-job-cover{filter:none;opacity:1}

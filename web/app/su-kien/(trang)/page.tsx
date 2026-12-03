@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { EventCardItem } from "@/components/events/EventCardItem";
+import { EventSections } from "@/components/events/EventSections";
 import { fetchEvents } from "@/lib/events-server";
 import { breadcrumbLd, ldJson } from "@/lib/seo";
 
@@ -28,7 +28,7 @@ const STEPS = [
 
 export default async function EventsPage() {
   const events = await fetchEvents();
-  const n = events?.length ?? 0;
+  const n = (events ?? []).filter((e) => e.phase === "open").length;
 
   return (
     <>
@@ -69,35 +69,7 @@ export default async function EventsPage() {
         </div>
       </section>
 
-      <section className="section cr-jobs" id="danh-sach">
-        <div className="container">
-          <div className="cr-head">
-            <div>
-              <span className="pill-tag">Sắp diễn ra</span>
-              <h2 className="h-display h2">Sự kiện <b>đang mở đăng ký</b></h2>
-            </div>
-            <p>Chọn sự kiện để xem chương trình chi tiết, nhu cầu kết nối của các bên và đăng ký tham dự.</p>
-          </div>
-
-          {events === null ? (
-            <div className="cr-empty">
-              <svg className="icon"><use href="#i-info" /></svg>
-              <h3>Chưa tải được danh sách sự kiện</h3>
-              <p>Hệ thống đang bận. Vui lòng tải lại trang sau ít phút.</p>
-            </div>
-          ) : !events.length ? (
-            <div className="cr-empty">
-              <svg className="icon"><use href="#i-ticket" /></svg>
-              <h3>Chưa có sự kiện nào đang mở</h3>
-              <p>Sự kiện mới sẽ được đăng tại đây. Bạn quay lại sau nhé.</p>
-            </div>
-          ) : (
-            <div className="cr-grid">
-              {events.map((e) => <EventCardItem key={e.slug} event={e} />)}
-            </div>
-          )}
-        </div>
-      </section>
+      <EventSections events={events} emptyNote="Sự kiện mới sẽ được đăng tại đây. Bạn quay lại sau nhé." />
 
       <section className="section" id="cach-dang-ky">
         <div className="container">

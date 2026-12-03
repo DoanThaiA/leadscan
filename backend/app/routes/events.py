@@ -14,7 +14,7 @@ from datetime import timedelta
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -61,21 +61,40 @@ def _get_public(db: Session, slug: str, site: str) -> Event:
     return e
 
 
+PAST_LIMIT = 12  # số sự kiện đã diễn ra hiện trên trang danh sách (mới nhất trước)
+
+
 @router.get("")
 def list_events(request: Request):
-    """Sự kiện đang mở đăng ký của trang đang xem (leadscan.net / c89 / epc), sắp diễn ra trước."""
+    """Sự kiện của trang đang xem (leadscan.net / c89 / epc), chia 3 nhóm theo `phase`:
+    "open" (chưa diễn ra, sắp diễn ra trước), "live" (đang diễn ra), "past" (đã diễn ra, mới nhất trước)."""
     site = sites.request_site(request)
+    now = ev.now_vn()
     with new_session() as db:
         rows = db.scalars(
             select(Event)
-            .where(Event.status == "published", Event.site == site, or_(Event.deadline.is_(None), Event.deadline >= ev.today_vn()))
+            .where(Event.status != "draft", Event.site == site)
             .order_by(Event.starts_at.asc().nulls_last(), Event.id.desc())
         ).all()
-        web = ev.web_counts(db, [e.id for e in rows])
+        groups: dict[str, list[Event]] = {"open": [], "live": [], "past": []}
+        for e in rows:
+            p = ev.phase(e, now)
+            # Sự kiện bị đóng khi chưa diễn ra (huỷ / hoãn) thì không hiện ở nhóm sắp diễn ra
+            if e.status == "published" or p == "past":
+                groups[p].append(e)
+        past = sorted(groups["past"], key=lambda e: (e.starts_at or e.created_at), reverse=True)[:PAST_LIMIT]
+        shown = groups["open"] + groups["live"] + past
+        web = ev.web_counts(db, [e.id for e in shown])
         return {
             "items": [
-                {**EventCard.model_validate(e).model_dump(mode="json"), "tickets": ev.public_tickets(ev.ticket_stats(e, web.get(e.id, 0)))}
-                for e in rows
+                {
+                    **EventCard.model_validate(e).model_dump(mode="json"),
+                    "tickets": ev.public_tickets(ev.ticket_stats(e, web.get(e.id, 0))),
+                    "phase": p,
+                    "is_open": p == "open" and ev.is_open(e),
+                }
+                for p, items in (("open", groups["open"]), ("live", groups["live"]), ("past", past))
+                for e in items
             ]
         }
 

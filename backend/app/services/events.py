@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -23,6 +23,25 @@ def today_vn():
 def is_open(e: Event) -> bool:
     """Còn nhận đăng ký: đang mở và chưa quá hạn (hạn tính hết ngày theo giờ Việt Nam)."""
     return e.status == "published" and (e.deadline is None or e.deadline >= today_vn())
+
+
+def now_vn() -> datetime:
+    """Giờ Việt Nam dạng naive, cùng kiểu với starts_at / ends_at lưu trong DB."""
+    return datetime.now(VN_TZ).replace(tzinfo=None)
+
+
+def phase(e: Event, now: datetime | None = None) -> str:
+    """Giai đoạn hiện trên trang danh sách: "open" (chưa diễn ra), "live" (đang diễn ra), "past" (đã diễn ra).
+
+    Không có giờ kết thúc → coi là hết ngày bắt đầu. Không có giờ bắt đầu → đã diễn ra khi quá hạn đăng ký.
+    """
+    now = now or now_vn()
+    if e.starts_at is None:
+        return "past" if e.deadline is not None and e.deadline < now.date() else "open"
+    end = e.ends_at if e.ends_at and e.ends_at >= e.starts_at else datetime.combine(e.starts_at.date(), time.max)
+    if now < e.starts_at:
+        return "open"
+    return "live" if now <= end else "past"
 
 
 def web_counts(db: Session, event_ids: list[int]) -> dict[int, int]:
