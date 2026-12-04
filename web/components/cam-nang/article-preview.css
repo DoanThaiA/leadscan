@@ -12,6 +12,9 @@
 .art-prev .art-body .art-video iframe, .art-prev .art-body .art-video video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; display: block; background: #000; }
 .art-prev .art-body figure img { max-width: 100%; border-radius: 8px; display: block; }
 .art-prev .art-body figcaption { font-size: 13px; color: #707880; text-align: center; margin-top: 6px; }
+.art-prev .art-html figure iframe, .art-prev .art-html figure video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; display: block; background: #000; }
+.art-prev .art-html > img, .art-prev .art-html p img { max-width: 100%; height: auto; border-radius: 8px; display: block; }
+.art-prev .art-html hr { border: 0; border-top: 1px solid #e6e9ec; margin: 22px 0; }
 
 .serp { border: 1px solid #e6e9ec; border-radius: 8px; padding: 12px 14px; display: grid; gap: 3px; font-family: Arial, sans-serif; }
 .serp .u { font-size: 12px; color: #4d5156; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { articleToc } from "@/lib/blog";
+import { htmlText, isHtml, videoEmbed } from "@/lib/richHtml";
 
 /**
  * Hiển thị bài cẩm nang viết bằng định dạng nhẹ kiểu Markdown (không nhận HTML → không lo chèn mã):
@@ -8,10 +9,19 @@ import { articleToc } from "@/lib/blog";
  *   "- ý" / "1. ý" danh sách · "> câu" trích dẫn / lưu ý · "![mô tả](đường-dẫn-ảnh)" ảnh (1 dòng riêng)
  *   "@[chú thích](link-video)" video (1 dòng riêng): YouTube, Vimeo, Facebook hoặc file .mp4/.webm
  *   **đậm**, [chữ](link) — link nội bộ "/…" mở tại chỗ, link ngoài mở tab mới.
+ * Bài soạn bằng trình soạn thảo kiểu WordPress là HTML — backend (services/rich_html.py) đã lọc chỉ còn thẻ an toàn;
+ * ở đây chỉ gắn id cho các <h2> để mục lục nhảy tới.
  * Dùng chung cho trang công khai và khung xem trước trong admin.
  */
 export default function ArticleBody({ text }: { text: string }) {
   const ids = articleToc(text).map((t) => t.id);
+  if (isHtml(text)) {
+    let n = 0;
+    const html = text.replace(/<h2>([\s\S]*?)<\/h2>/g, (m, inner: string) =>
+      htmlText(inner).trim() && ids[n] ? `<h2 id="${ids[n++]}">${inner}</h2>` : m,
+    );
+    return <div className="art-body art-html" dangerouslySetInnerHTML={{ __html: html }} />;
+  }
   let h2 = 0;
   const blocks: ReactNode[] = [];
   let para: string[] = [];
@@ -98,29 +108,6 @@ export default function ArticleBody({ text }: { text: string }) {
 /** Chỉ nhận link nội bộ "/…", "#…" hoặc http(s) — chặn javascript:, data: … */
 function safeUrl(u: string): boolean {
   return /^(\/(?!\/)|#|https?:\/\/)/i.test(u);
-}
-
-/** Đổi link video thành địa chỉ nhúng. Chỉ nhận YouTube, Vimeo, Facebook và file video trực tiếp. */
-function videoEmbed(u: string): { kind: "frame" | "file"; src: string } | null {
-  if (!/^https?:\/\//i.test(u)) return null;
-  let url: URL;
-  try { url = new URL(u); } catch { return null; }
-  const host = url.hostname.replace(/^(www|m)\./, "");
-  if (/\.(mp4|webm|ogg)$/i.test(url.pathname)) return { kind: "file", src: u };
-  let id = "";
-  if (host === "youtu.be") id = url.pathname.slice(1).split("/")[0];
-  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
-    id = url.searchParams.get("v") ?? url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)/)?.[1] ?? "";
-  }
-  if (id) return /^[\w-]{6,20}$/.test(id) ? { kind: "frame", src: `https://www.youtube-nocookie.com/embed/${id}` } : null;
-  if (host === "vimeo.com" || host === "player.vimeo.com") {
-    const vid = url.pathname.match(/(\d{5,})/)?.[1];
-    return vid ? { kind: "frame", src: `https://player.vimeo.com/video/${vid}` } : null;
-  }
-  if (host === "facebook.com" || host === "fb.watch") {
-    return { kind: "frame", src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false` };
-  }
-  return null;
 }
 
 function inline(s: string): ReactNode[] {

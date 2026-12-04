@@ -21,6 +21,7 @@ from app.models import ARTICLE_CATEGORIES, ARTICLE_STATUSES, DEFAULT_SECTION_SLU
 from app.schemas import Line
 from app.schemas_jobs import CoverInitIn, clean_cover, slugify
 from app.services import job_covers
+from app.services.rich_html import clean_rich, html_text
 from app.services.storage import StorageError
 
 public = APIRouter(prefix="/api/articles")
@@ -37,7 +38,7 @@ def _iso(dt: datetime | None) -> str | None:
 
 
 def reading_minutes(body: str) -> int:
-    return max(1, math.ceil(len(re.findall(r"\w+", body)) / 220))
+    return max(1, math.ceil(len(re.findall(r"\w+", html_text(body))) / 220))
 
 
 def _visible():
@@ -71,7 +72,8 @@ def section_out(sec: ArticleSection) -> dict:
 
 
 def full_out(a: Article) -> dict:
-    return {**card_out(a), "seo_title": a.seo_title, "body": a.body, "author_name": a.author_name or DEFAULT_AUTHOR}
+    # trang công khai hiển thị thẳng HTML → lọc cả khi trả ra (bài lưu trước khi có bộ lọc / sửa thẳng DB)
+    return {**card_out(a), "seo_title": a.seo_title, "body": clean_rich(a.body or "", article=True), "author_name": a.author_name or DEFAULT_AUTHOR}
 
 
 # ================================================================== công khai
@@ -152,7 +154,7 @@ class ArticleIn(BaseModel):
     category: Line = Field("", max_length=80)
     area: str = Field("", max_length=60)  # slug khu vực, trống = bài chung
     cover_image: str = Field("", max_length=500)
-    body: str = Field("", max_length=100_000)
+    body: str = Field("", max_length=300_000)  # HTML từ trình soạn thảo (lọc ở _body) hoặc định dạng nhẹ kiểu cũ
     author_name: Line = Field("", max_length=120)
     org_name: Line = Field("", max_length=200)  # danh mục Đào tạo: đơn vị được đào tạo
     event_date: date | None = None  # danh mục Đào tạo: ngày đào tạo (sau hôm nay = sắp triển khai)
@@ -167,6 +169,11 @@ class ArticleIn(BaseModel):
     @classmethod
     def _slug(cls, v: str) -> str:
         return slugify(v)
+
+    @field_validator("body")
+    @classmethod
+    def _body(cls, v: str) -> str:
+        return clean_rich(v, article=True)
 
     @field_validator("area")
     @classmethod

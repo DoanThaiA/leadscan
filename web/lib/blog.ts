@@ -1,3 +1,5 @@
+import { htmlText, isHtml } from "./richHtml";
+
 /** Bài viết theo danh mục (Cẩm nang, Tuyển dụng, Tin tức…) — kiểu dữ liệu, gọi API phía máy chủ, tiện ích chung cho trang công khai và trình soạn admin. */
 
 export interface ArticleCard {
@@ -112,16 +114,20 @@ export function slugify(s: string): string {
 export const fmtDate = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(iso)) : "";
 
-/** Bỏ ký hiệu định dạng → chữ thuần (mục lục, mô tả tự sinh) */
-export const plain = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*/g, "").trim();
+/** Bỏ thẻ HTML / ký hiệu định dạng → chữ thuần (mục lục, đếm chữ, mô tả tự sinh) */
+export const plain = (s: string) => isHtml(s) ? htmlText(s).replace(/\s+/g, " ").trim() : s.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*/g, "").trim();
 
-/** Mục lục từ các dòng "## " */
+/** Mục lục từ các tiêu đề mục: thẻ <h2> (bài soạn bằng trình soạn thảo) hoặc dòng "## " (bài kiểu cũ) */
 export function articleToc(body: string): { id: string; text: string }[] {
   const seen = new Map<string, number>();
-  return body.split("\n").flatMap((l) => {
-    const m = l.trim().match(/^##\s+(.*)$/);
-    if (!m) return [];
-    const text = plain(m[1]);
+  const heads = isHtml(body)
+    ? [...body.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map((m) => htmlText(m[1]).replace(/\s+/g, " ").trim())
+    : body.split("\n").flatMap((l) => {
+        const m = l.trim().match(/^##\s+(.*)$/);
+        return m ? [plain(m[1])] : [];
+      });
+  return heads.flatMap((text) => {
+    if (!text) return [];
     let id = slugify(text) || "muc";
     const n = seen.get(id) ?? 0;
     seen.set(id, n + 1);

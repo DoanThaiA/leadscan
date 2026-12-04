@@ -8,8 +8,10 @@ import ArticleBody from "@/components/cam-nang/ArticleBody";
 import { AREA_PAGES } from "@/lib/areas";
 import { api, errFields, errMsg } from "@/lib/admin/api";
 import { ARTICLE_STATUS, type ArticleAdmin, type ArticleSection, articleToc, DEFAULT_SECTION, plain, sectionHref, slugify } from "@/lib/blog";
+import { articleMdToHtml } from "@/lib/richHtml";
 
 import { CoverImageField } from "./CoverImageField";
+import { RichEditor } from "./RichEditor";
 import { Field, Icon } from "./ui";
 
 type Values = Record<string, string>;
@@ -35,6 +37,9 @@ const TEMPLATE = [
   "## Kết luận",
   "Tóm tắt 2–3 ý, mời người đọc [xem cơ hội đang mở](/co-hoi) hoặc [đăng ký đối tác](/doi-tac).",
 ].join("\n");
+
+/** Link nội bộ trong nội dung: [chữ](/co-hoi) (bài kiểu cũ) hoặc href="/co-hoi" (trình soạn thảo) */
+const linksTo = (body: string, path: string) => body.includes(`](${path}`) || body.includes(`href="${path}`);
 
 /** Phát sự kiện này sau khi thêm / sửa / xoá danh mục hoặc bài → menu "Bài viết" tải lại danh mục và số bài */
 export const SECTIONS_CHANGED = "ls:article-sections-changed";
@@ -93,6 +98,7 @@ export function ArticleForm({
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [editorKey, setEditorKey] = useState(0); // đổi key = nạp lại ô soạn thảo (khi chèn khung bài)
 
   const set = (k: string) => (e: { target: { value: string } }) => {
     const val = e.target.value;
@@ -134,11 +140,11 @@ export function ArticleForm({
       [t >= 30 && t <= 65, `Tiêu đề hiện trên Google 30–65 ký tự (đang ${t})`],
       [v.excerpt.length >= 70 && v.excerpt.length <= 160, `Mô tả ngắn 70–160 ký tự (đang ${v.excerpt.length})`],
       [n >= 600, `Nội dung từ 600 chữ (đang ${n})`],
-      [h2 >= 2, `Có ít nhất 2 tiêu đề mục "## " (đang ${h2})`],
-      [/\]\(\/(co-hoi|doi-tac|cam-nang|bai-viet|tuyen-dung|#dang-ky)/.test(v.body), "Có link nội bộ tới /co-hoi, /doi-tac hoặc bài viết khác"],
+      [h2 >= 2, `Có ít nhất 2 “Tiêu đề mục” (đang ${h2})`],
+      [["/co-hoi", "/doi-tac", "/cam-nang", "/bai-viet", "/tuyen-dung", "/#dang-ky"].some((x) => linksTo(v.body, x)), "Có link nội bộ tới /co-hoi, /doi-tac hoặc bài viết khác"],
       [Boolean(v.cover_image), "Có ảnh bìa (hiện khi chia sẻ link)"],
       [Boolean(v.category), "Đã chọn chủ đề"],
-      [!isGuide || !v.area || v.body.includes(`/co-hoi/khu-vuc/${v.area}`) || /\]\(\/co-hoi\/(khu-vuc|nganh)\//.test(v.body), "Bài theo khu vực nên link tới trang cơ hội của khu vực / ngành"],
+      [!isGuide || !v.area || v.body.includes(`/co-hoi/khu-vuc/${v.area}`) || linksTo(v.body, "/co-hoi/khu-vuc/") || linksTo(v.body, "/co-hoi/nganh/"), "Bài theo khu vực nên link tới trang cơ hội của khu vực / ngành"],
     ] as [boolean, string][];
   }, [v, n, h2, isGuide]);
 
@@ -190,7 +196,7 @@ export function ArticleForm({
                   </Field>
                   <p className="muted" style={{ fontSize: 12.5, gridColumn: "1 / -1", marginTop: -4 }}>
                     Bài hiện trong thư viện chương trình trang <a href="/dao-tao-ai-doanh-nghiep#chuong-trinh" target="_blank" rel="noopener" style={{ color: "var(--brand-600)" }}>Đào tạo AI doanh nghiệp</a>:
-                    tên đơn vị lên dải chọn, ngày sau hôm nay = nhãn “Sắp triển khai”. Ảnh của chương trình = ảnh bìa + các ảnh <code>![chú thích](…)</code> trong nội dung.
+                    tên đơn vị lên dải chọn, ngày sau hôm nay = nhãn “Sắp triển khai”. Ảnh của chương trình = ảnh bìa + các ảnh chèn trong nội dung (chú thích ảnh hiện dưới ảnh).
                   </p>
                 </>
               ) : null}
@@ -216,7 +222,11 @@ export function ArticleForm({
             <div className="hd">
               <div><h2>Nội dung</h2><p className="muted" style={{ fontSize: 12.5 }}>{n} chữ · khoảng {Math.max(1, Math.ceil(n / 220))} phút đọc</p></div>
               <div className="adm-actions">
-                {!v.body.trim() ? <button type="button" className="adm-btn sm" onClick={() => setV((s) => ({ ...s, body: TEMPLATE }))}><Icon name="spark" size={14} /> Dùng khung bài</button> : null}
+                {!v.body.trim() && !preview ? (
+                  <button type="button" className="adm-btn sm" onClick={() => { setV((s) => ({ ...s, body: articleMdToHtml(TEMPLATE) })); setEditorKey((k) => k + 1); }}>
+                    <Icon name="spark" size={14} /> Dùng khung bài
+                  </button>
+                ) : null}
                 <div className="job-seg" role="tablist" aria-label="Chế độ xem">
                   <button type="button" role="tab" aria-selected={!preview} className={!preview ? "on" : undefined} onClick={() => setPreview(false)}>Soạn</button>
                   <button type="button" role="tab" aria-selected={preview} className={preview ? "on" : undefined} onClick={() => setPreview(true)}>Xem trước</button>
@@ -233,13 +243,22 @@ export function ArticleForm({
               ) : (
                 <>
                   <div className="job-hint">
-                    <b>Định dạng:</b> <code>## </code> tiêu đề mục (vào mục lục) · <code>### </code> tiêu đề nhỏ · <code>- </code> gạch đầu dòng · <code>1. </code> đánh số ·{" "}
-                    <code>&gt; </code> lưu ý · <code>**đậm**</code> · <code>[chữ](/co-hoi)</code> link · <code>![mô tả](https://…/anh.jpg)</code> ảnh · <code>@[chú thích](https://youtu.be/…)</code> video (YouTube, Vimeo, Facebook, .mp4) · dòng trống = đoạn mới.
+                    Soạn như Word / WordPress: chọn chữ rồi bấm nút trên thanh công cụ. <b>Tiêu đề mục</b> tự vào mục lục ·
+                    dán (Ctrl+V) hoặc kéo-thả ảnh thẳng vào bài, bấm vào ảnh để thêm mô tả / xoá · dán link YouTube vào dòng trống để nhúng video ·
+                    gõ nhanh đầu dòng: <code>## </code> tiêu đề mục, <code>- </code> gạch đầu dòng, <code>1. </code> đánh số, <code>&gt; </code> lưu ý · Ctrl+K chèn link.
                   </div>
-                  <textarea
-                    id="a-body" className="adm-input" value={v.body} onChange={set("body")} maxLength={100000}
-                    style={{ minHeight: 520, fontFamily: "ui-monospace, Consolas, monospace", fontSize: 13.5, lineHeight: 1.6 }}
-                    aria-label="Nội dung bài" aria-invalid={!!errors.body}
+                  <RichEditor
+                    key={editorKey}
+                    id="a-body"
+                    variant="article"
+                    value={v.body}
+                    onChange={(html) => {
+                      setV((s) => ({ ...s, body: html }));
+                      if (errors.body) setErrors(({ body: _, ...rest }) => rest);
+                    }}
+                    placeholder="Bắt đầu viết bài… (hoặc bấm “Dùng khung bài” để có sẵn bố cục)"
+                    uploadEndpoint="/articles/covers"
+                    minHeight={520}
                   />
                   {errors.body ? <span className="adm-err">{errors.body}</span> : null}
                 </>

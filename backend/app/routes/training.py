@@ -32,6 +32,7 @@ from app.routes.articles import _visible
 from app.schemas import Email, Line, Phone
 from app.security import add_hit, client_ip, origin_allowed, rate_limited, sha256
 from app.services.notify import mail_provider, training_inbox
+from app.services.rich_html import clean_rich, html_images, looks_html
 from app.worker import deliver_training_request, deliver_training_survey, enqueue_training_request, enqueue_training_survey
 
 log = logging.getLogger("leadscan.training")
@@ -54,14 +55,18 @@ def today_vn() -> date:
 
 
 def program_images(a: Article) -> list[dict]:
-    """Ảnh của chương trình: ảnh bìa trước, rồi các ảnh "![chú thích](đường dẫn)" trong nội dung (không trùng)."""
+    """Ảnh của chương trình: ảnh bìa trước, rồi các ảnh trong nội dung (không trùng):
+    bài soạn bằng trình soạn thảo → <img> / <figure> (chú thích = figcaption); bài kiểu cũ → dòng "![chú thích](đường dẫn)"."""
     out: list[dict] = []
     seen: set[str] = set()
-    for line in a.body.splitlines():
-        m = IMG_LINE.match(line.strip())
-        if m and m.group(2) not in seen and (m.group(2).startswith("/") or m.group(2).startswith("https://")):
-            seen.add(m.group(2))
-            out.append({"src": m.group(2), "caption": m.group(1).strip()})
+    if looks_html(a.body or ""):
+        found = html_images(clean_rich(a.body, article=True))
+    else:
+        found = [(m.group(2), m.group(1)) for m in (IMG_LINE.match(line.strip()) for line in a.body.splitlines()) if m]
+    for src, cap in found:
+        if src not in seen and (src.startswith("/") or src.startswith("https://")):
+            seen.add(src)
+            out.append({"src": src, "caption": cap.strip()})
     if a.cover_image and a.cover_image not in seen:
         out.insert(0, {"src": a.cover_image, "caption": a.title})
     elif a.cover_image:  # ảnh bìa cũng có trong nội dung → đưa lên đầu, giữ chú thích trong bài

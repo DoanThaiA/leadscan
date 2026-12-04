@@ -196,7 +196,12 @@ ARTICLE_DESC = {
     "category": _d("Chủ đề trong danh mục (chữ tự do). Cẩm nang gợi ý: Tìm khách hàng B2B, Đối tác & hoa hồng, Kiến thức ngành, Hướng dẫn LeadScan."),
     "area": _d("Slug khu vực (vd bac-ninh, mien-nam); trống = bài chung."),
     "cover_image": _d("URL ảnh bìa đã tải lên kho ảnh LeadScan (để trống nếu chưa có)."),
-    "body": _d("Nội dung bài. " + _TEXT_FMT),
+    "body": _d(
+        "Nội dung bài. HTML như trình soạn thảo trên web (<h2> mục lục, <h3>, <p>, <ul>/<ol>, <strong>, <a href>, "
+        "<blockquote>, <figure><img src alt><figcaption>, video <figure><iframe src=\"https://www.youtube-nocookie.com/embed/ID\">) — "
+        "giữ nguyên HTML khi sửa bài đang là HTML; hoặc định dạng nhẹ kiểu cũ: '## ' tiêu đề mục, '### ' tiêu đề nhỏ, '- ' gạch đầu dòng, "
+        "**đậm**, [chữ](/link), ![chú thích](ảnh), dòng trống = đoạn mới."
+    ),
     "author_name": _d("Tác giả (trống = LeadScan)."),
     "org_name": _d("Danh mục Đào tạo: đơn vị được đào tạo."),
     "event_date": _d("Danh mục Đào tạo: ngày đào tạo YYYY-MM-DD (sau hôm nay = sắp triển khai)."),

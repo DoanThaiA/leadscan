@@ -55,3 +55,57 @@ def test_the_chua_dong_va_rong():
 
 def test_noi_dung_cu_dinh_dang_nhe_giu_nguyen():
     assert clean_rich("## Tiêu đề\r\n- ý <b>") == "## Tiêu đề\n- ý <b>"
+
+
+# ---------------------------------------------------------------- bài viết (article=True)
+
+
+def test_bai_viet_giu_muc_luc_anh_chu_thich_va_video():
+    html = (
+        "<h2>Mục một</h2><p>Đoạn</p><h3>Nhỏ</h3>"
+        '<figure><img src="/api/articles/covers/a.webp" alt="Ảnh"><figcaption>Chú thích <strong>đậm</strong></figcaption></figure>'
+        '<figure><iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="Video"></iframe><figcaption>Video</figcaption></figure>'
+        '<figure><video src="https://cdn.example.com/a.mp4"></video></figure>'
+    )
+    out = clean_html(html, article=True)
+    assert out.startswith("<h2>Mục một</h2><p>Đoạn</p><h3>Nhỏ</h3>")
+    assert '<figure><img src="/api/articles/covers/a.webp" alt="Ảnh"><figcaption>Chú thích <strong>đậm</strong></figcaption></figure>' in out
+    assert '<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="Video" loading="lazy" allowfullscreen' in out
+    assert '<video src="https://cdn.example.com/a.mp4" controls preload="metadata" playsinline></video>' in out
+
+
+def test_bai_viet_doi_tieu_de_tu_word():
+    assert clean_html("<h1>A</h1><h4>B</h4><h6>C</h6>", article=True) == "<h2>A</h2><h3>B</h3><h3>C</h3>"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        '<iframe src="https://evil.example/embed/x"></iframe>',
+        '<iframe src="javascript:alert(1)"></iframe>',
+        '<iframe src="https://www.youtube-nocookie.com/embed/abcdef" onload="alert(1)"></iframe>',
+        '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
+        '<video src="javascript:alert(1).mp4"></video>',
+        '<video src="https://x.example/a.mp4" onplay="alert(1)"><source src="//evil"></video>',
+    ],
+)
+def test_bai_viet_chan_video_la(bad):
+    out = clean_html(bad, article=True)
+    for s in ("evil", "javascript:", "onload", "onplay", "srcdoc", "script"):
+        assert s not in out, out
+
+
+def test_su_kien_van_chan_iframe_va_h2():
+    assert clean_html('<h2>A</h2><iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"></iframe>') == "<h3>A</h3>"
+
+
+def test_figure_rong_va_chu_thich_lac():
+    assert clean_html("<figure><figcaption> </figcaption></figure><p>x</p>", article=True) == "<p>x</p>"
+    assert clean_html("<figcaption>lạc</figcaption>", article=True) == "<p>lạc</p>"
+
+
+def test_anh_trong_bai_cho_thu_vien_dao_tao():
+    from app.services.rich_html import html_images
+
+    html = clean_html('<figure><img src="/a.webp" alt="alt A"><figcaption>Chú thích A</figcaption></figure><p><img src="https://x.vn/b.webp" alt="B"></p><figure><img src="/c.webp" alt="alt C"></figure>', article=True)
+    assert html_images(html) == [("/a.webp", "Chú thích A"), ("https://x.vn/b.webp", "B"), ("/c.webp", "alt C")]

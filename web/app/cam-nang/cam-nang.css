@@ -53,6 +53,13 @@
 .art-body .art-video iframe, .art-body .art-video video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; display: block; background: #000; }
 .art-body figure img { width: 100%; border-radius: 10px; display: block; }
 .art-body figcaption { font-size: 14px; color: var(--soft); text-align: center; margin-top: 8px; }
+/* Bài soạn bằng trình soạn thảo (HTML đã lọc) */
+.art-html figure iframe, .art-html figure video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; display: block; background: #000; }
+.art-html > img, .art-html p img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 8px auto; }
+.art-html strong { color: var(--ink); }
+.art-html blockquote > * + * { margin-top: 6px; }
+.art-html hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.art-html li > p { margin: 0; }
 
 .art-side { position: sticky; top: 100px; display: grid; gap: 16px; }
 .art-toc { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 18px; }
