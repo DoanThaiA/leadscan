@@ -97,12 +97,11 @@ export default async function TrainingPage() {
             <div>
               <p className="tr-kicker">Đào tạo AI thực chiến cho doanh nghiệp</p>
               <h1 className="tr-slogan">
-                <span className="s1">Đối thủ đang</span>
-                <span className="s2">tăng tốc.</span>
-                <span className="s3">Doanh nghiệp bạn</span>
-                <span className="s4">đã sẵn sàng?</span>
+                <span className="ln"><span className="s1">Đối thủ đang</span> <span className="s2">tăng tốc.</span></span>
+                <span className="ln"><span className="s3">Doanh nghiệp bạn</span> <span className="s4">đã sẵn sàng?</span></span>
               </h1>
               <p className="tr-lead">Có ChatGPT, Claude hay Gemini chưa phải là lợi thế.<br /><strong>Lợi thế nằm ở cách đội ngũ biến AI thành hiệu quả công việc.</strong></p>
+              <div className="tr-hero-rule" aria-hidden="true" />
               <div className="tr-hero-cta">
                 <a href="#dang-ky" className="btn btn-primary">Nâng cao năng lực AI cho đội ngũ <Sprite id="i-arrow" size={16} /></a>
                 <a href="#chuong-trinh" className="btn tr-btn-ghost">Xem chương trình đã triển khai</a>
@@ -123,8 +122,8 @@ export default async function TrainingPage() {
       <ul className="container tr-stats" aria-label="Số liệu đào tạo">
         <li><b>15 năm</b><span>kinh nghiệm công nghệ, martech, vận hành</span></li>
         {programs.length ? <li><b>{programs.length}</b><span>chương trình đào tạo, chia sẻ đã ghi lại</span></li> : null}
-        <li><b>1 → 100+</b><span>học viên mỗi lớp, từ kèm cặp 1-1 tới lớp toàn công ty</span></li>
-        <li><b>3 hình thức</b><span>lớp lớn · lớp AI agent · kèm cặp 1-1</span></li>
+        <li><b>1 → 100+</b><span>học viên mỗi lớp, từ kèm cặp 1‑1 tới lớp toàn công ty</span></li>
+        <li><b>3 hình thức</b><span>lớp lớn · lớp AI agent · kèm cặp 1‑1</span></li>
       </ul>
 
       <div className="tr-wrap">
