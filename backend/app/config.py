@@ -125,6 +125,12 @@ class Settings(BaseSettings):
     # Thu thập cơ hội từ Gmail (deploy/gmail-appscript): Apps Script trong Gmail POST thư mới tới /api/webhooks/gmail,
     # ký HMAC-SHA256 bằng khoá này. Trống = tắt webhook (404).
     gmail_webhook_secret: str = ""
+
+    # Thu thập tin nhắn Zalo (app/models_zalo.py): máy thu thập POST /api/webhooks/zalo với "Authorization: Bearer <khoá>"
+    # (hoặc header X-API-Key). Trống = tắt (404). Tạo khoá: python -c "import secrets; print('lsz_'+secrets.token_urlsafe(32))"
+    zalo_ingest_key: str = ""
+    zalo_max_batch: int = 200  # số tin tối đa mỗi lần đẩy
+    zalo_claim_lease_min: int = 30  # lượt chạy giữ tin quá số phút này mà chưa báo kết quả → tin quay lại hàng đợi
     # Kích thước tối đa 1 thư gửi lên: thân thư ≤ 60.000 ký tự + tệp đính kèm (Apps Script gửi tối đa 15 MB tệp, base64 ≈ 20 MB).
     # Đổi thì đổi cả client_max_body_size của /api/webhooks/gmail trong deploy/nginx.conf.
     gmail_webhook_max_kb: int = 24_576

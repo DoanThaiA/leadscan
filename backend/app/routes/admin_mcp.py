@@ -49,6 +49,7 @@ from app.routes.partner_mcp import PROTOCOL_VERSIONS, ToolError, _bearer, _rpc_e
 from app.schemas_commerce import OppIn
 from app.schemas_events import EventIn, RegistrationAdminIn
 from app.security import origin_allowed, sha256
+from app.services import zalo
 
 log = logging.getLogger("leadscan.admin_mcp")
 
@@ -312,6 +313,49 @@ _TOOLS = [
           "Mặc định ẨN phiếu (chuyển Đã đóng: rời trang /co-hoi, người đã mua vẫn xem được). permanent=true xoá hẳn — bị chặn khi đã có người mua. "
           "Luôn hỏi người dùng xác nhận trước khi gọi.",
           _delete_schema(OppIn, "mã CH-xxxxxx"), _rw("Ẩn / xoá cơ hội", destructive=True), "opportunities.edit"),
+    # ------------------------------------------------------------ tin nhắn Zalo → cơ hội
+    _tool("list_zalo_messages", "Xem tin nhắn Zalo",
+          "CHỈ ĐỌC các tin nhắn Zalo đã thu thập (bảng zalo_messages), mới nhất trước, kèm số tin theo trạng thái. Không giao tin đi, không đổi "
+          "trạng thái. Lọc theo trạng thái, khung thời gian [since, until), nhóm, từ khoá.",
+          {"type": "object", "properties": {
+              "status": _d("Lọc trạng thái (trống = tất cả).", type="string", enum=["", *zalo.ZALO_STATUSES]),
+              "since": _d("Từ thời điểm (gồm), ISO 8601, vd 2026-12-04T08:00:00+07:00.", type="string"),
+              "until": _d("Đến thời điểm (KHÔNG gồm), ISO 8601.", type="string"),
+              "time_field": _d("Khung thời gian tính theo: received = giờ nhận vào hệ thống (mặc định), sent = giờ gửi trên Zalo.", type="string", enum=["received", "sent"]),
+              "group": _d("Tên hoặc id nhóm Zalo (khớp một phần).", type="string"),
+              "query": _d("Tìm trong nội dung tin.", type="string"),
+              **_page_props()}, "additionalProperties": False},
+          _ro("Xem tin nhắn Zalo"), "opportunities.view"),
+    _tool("claim_zalo_messages", "Nhận tin Zalo để xử lý",
+          "Nhận TỐI ĐA `limit` tin Zalo đang chờ xử lý cho lượt chạy này. Mỗi tin chỉ giao cho MỘT lượt chạy (hai lượt chồng nhau không nhận trùng); "
+          "tin đã giao được giữ trong lease (mặc định 30 phút) — chưa báo kết quả mà quá hạn thì tự quay lại hàng đợi. Khung [since, until) chỉ để "
+          "thu hẹp (nên đặt trùng khung lịch chạy; bỏ trống = mọi tin đang chờ, không sót tin). Tin trả về đã xếp theo nhóm + giờ gửi: nhiều tin liên "
+          "tiếp của cùng người gửi trong 1 nhóm thường là MỘT nhu cầu. "
+          "Quy trình: (1) claim → (2) với mỗi nhu cầu thật: list_opportunities (query = từ khoá bên mua / sản phẩm) để kiểm tra phiếu trùng; chưa có thì "
+          "create_opportunity (status draft, source_type 'Mạng xã hội & nhóm chat'), đã có thì dùng lại phiếu đó → (3) complete_zalo_messages báo "
+          "kết quả cho TẤT CẢ tin đã nhận. Còn remaining_in_window > 0 thì claim tiếp. Không bịa tên bên mua / liên hệ ngoài nội dung tin.",
+          {"type": "object", "properties": {
+              "since": _d("Từ thời điểm (gồm), ISO 8601.", type="string"),
+              "until": _d("Đến thời điểm (KHÔNG gồm), ISO 8601. Các lượt chạy liền kề dùng until của lượt trước làm since của lượt sau.", type="string"),
+              "time_field": _d("Khung tính theo: received = giờ nhận vào hệ thống (mặc định, không sót tin đến muộn), sent = giờ gửi trên Zalo.", type="string", enum=["received", "sent"]),
+              "group": _d("Chỉ lấy tin của 1 nhóm (id nhóm chính xác).", type="string"),
+              "limit": _d("Số tin tối đa (mặc định 50, tối đa 200).", type="integer", minimum=1, maximum=200)},
+           "additionalProperties": False},
+          _rw("Nhận tin Zalo để xử lý"), "opportunities.edit"),
+    _tool("complete_zalo_messages", "Báo kết quả xử lý tin Zalo",
+          "Báo kết quả cho các tin đã nhận bằng claim_zalo_messages (dùng đúng claim_token). Mỗi tin: done = đã tạo / gộp vào phiếu (kèm `opportunity` = mã "
+          "CH-… hoặc id), skipped = không phải cơ hội (ghi lý do ở note), retry = lỗi tạm thời, trả lại hàng đợi. Gọi lại cùng kết quả an toàn. "
+          "Tin không báo kết quả sẽ tự quay lại hàng đợi sau khi hết lease — nên báo đủ mọi tin đã nhận.",
+          {"type": "object", "properties": {
+              "claim_token": _d("claim_token do claim_zalo_messages trả về.", type="string"),
+              "results": {"type": "array", "minItems": 1, "maxItems": 200, "items": {"type": "object", "properties": {
+                  "id": _d("id tin nhắn.", type="integer"),
+                  "status": _d("done / skipped / retry.", type="string", enum=["done", "skipped", "retry"]),
+                  "opportunity": _d("Mã CH-… hoặc id phiếu (bắt buộc khi done). Nhiều tin cùng 1 nhu cầu trỏ về cùng 1 phiếu.", type="string"),
+                  "note": _d("Lý do bỏ qua / ghi chú (≤ 500 ký tự).", type="string")},
+                  "required": ["id", "status"], "additionalProperties": False}}},
+           "required": ["claim_token", "results"], "additionalProperties": False},
+          _rw("Báo kết quả tin Zalo", idempotent=True), "opportunities.edit"),
     # ------------------------------------------------------------ bài viết
     _tool("list_article_sections", "Danh mục bài viết",
           "Danh mục bài viết (Cẩm nang, Đào tạo, Tin tức…): id, slug, tên, ẩn/hiện và số bài theo trạng thái.",
@@ -390,7 +434,7 @@ _PERM = {t["name"]: t["_perm"] for t in _TOOLS}
 INSTRUCTIONS = (
     "Máy chủ QUẢN TRỊ của sàn LeadScan (leadscan.net — sàn cơ hội kinh doanh B2B). Người dùng là quản trị viên LeadScan. "
     "Dùng để tra cứu và sửa: phiếu cơ hội (/co-hoi), bài viết (/bai-viet: Cẩm nang, Đào tạo…), sự kiện (/su-kien, cổng c89 / epc) "
-    "và đăng ký sự kiện. Mọi thay đổi có hiệu lực ngay trên web thật: luôn tóm tắt thay đổi và xin xác nhận trước khi tạo / sửa / xoá; "
+    "đăng ký sự kiện và tin nhắn Zalo thu thập (claim → tạo phiếu nháp → complete). Mọi thay đổi có hiệu lực ngay trên web thật: luôn tóm tắt thay đổi và xin xác nhận trước khi tạo / sửa / xoá; "
     "tạo mới mặc định ở trạng thái nháp; xoá mặc định là ẩn. Không bịa dữ liệu (tên bên mua, liên hệ, giá). Trả lời bằng tiếng Việt."
 )
 
@@ -692,6 +736,31 @@ def tool_delete_reg(db: Session, user: AdminUser, args: dict) -> dict:
     return {"ok": True, "cancelled": d["code"], "status": d["status"], "message": f"Đã huỷ đăng ký {d['code']} (giữ dữ liệu)."}
 
 
+def _zalo(fn, *args):
+    try:
+        return fn(*args)
+    except zalo.ZaloError as e:
+        raise ToolError(str(e)) from e
+
+
+def tool_list_zalo(db: Session, user: AdminUser, args: dict) -> dict:
+    return _zalo(zalo.list_messages, db, args, _int(args.get("page"), 1, 1, 10_000), _int(args.get("page_size"), 20, 1, 100))
+
+
+def tool_claim_zalo(db: Session, user: AdminUser, args: dict) -> dict:
+    return _zalo(zalo.claim, db, args, _int(args.get("limit"), 50, 1, 200))
+
+
+def tool_complete_zalo(db: Session, user: AdminUser, args: dict) -> dict:
+    results = []
+    for r in args.get("results") or []:
+        r = dict(r) if isinstance(r, dict) else {}
+        if r.get("opportunity") not in (None, ""):
+            r["opportunity_id"] = _opp(db, str(r["opportunity"])).id
+        results.append(r)
+    return _zalo(zalo.complete, db, str(args.get("claim_token") or ""), results)
+
+
 HANDLERS = {
     "get_admin_meta": lambda db, u, a: tool_meta(db, u),
     "list_opportunities": tool_list_opps,
@@ -699,6 +768,9 @@ HANDLERS = {
     "create_opportunity": tool_create_opp,
     "update_opportunity": tool_update_opp,
     "delete_opportunity": tool_delete_opp,
+    "list_zalo_messages": tool_list_zalo,
+    "claim_zalo_messages": tool_claim_zalo,
+    "complete_zalo_messages": tool_complete_zalo,
     "list_article_sections": tool_sections,
     "list_articles": tool_list_articles,
     "get_article": tool_get_article,

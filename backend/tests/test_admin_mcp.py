@@ -20,6 +20,7 @@ from tests.test_partner_submissions import partner, verified_partner  # noqa: F4
 TOOL_NAMES = [
     "get_admin_meta",
     "list_opportunities", "get_opportunity", "create_opportunity", "update_opportunity", "delete_opportunity",
+    "list_zalo_messages", "claim_zalo_messages", "complete_zalo_messages",
     "list_article_sections", "list_articles", "get_article", "create_article", "update_article", "delete_article",
     "list_events", "get_event", "create_event", "update_event", "delete_event",
     "list_event_registrations", "get_event_registration", "update_event_registration", "delete_event_registration",
