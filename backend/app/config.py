@@ -274,6 +274,22 @@ class Settings(BaseSettings):
     attach_file_max_mb: int = 25
     attach_url_ttl: int = 900  # giây — hạn của link xem/tải
 
+    # Ảnh sự kiện + tìm ảnh bằng khuôn mặt (services/event_photos.py, dịch vụ face_svc/)
+    face_svc_url: str = ""  # vd http://face-svc:8100 — trống = chưa bật nhận diện (ảnh vẫn lên thư viện, không tìm được bằng selfie)
+    face_svc_token: str = ""  # = FACE_SVC_TOKEN của face-svc
+    face_svc_timeout: float = 60.0
+    photo_max_mb: int = 40  # dung lượng tối đa 1 ảnh gốc
+    photo_url_ttl: int = 3600  # giây — hạn link ảnh nhỏ / xem trước trên thư viện
+    photo_watermark: str = "leadscan.net"
+    face_min_size: int = 20  # px trên ảnh gốc — nhỏ hơn thì bỏ (ảnh thật: mặt 22–39px vẫn khớp đúng 0.48–0.66)
+    face_min_score: float = 0.6  # điểm phát hiện tối thiểu
+    face_min_blur: float = 15.0  # độ nét tối thiểu (phương sai Laplacian trên mặt 112px)
+    face_match: float = 0.45  # cosine ≥ ngưỡng này = "chắc chắn là bạn" (ArcFace buffalo_l — hiệu chỉnh trên ảnh thật)
+    face_maybe: float = 0.30  # cosine ≥ ngưỡng này = "có thể là bạn" (ảnh thật: người khác ≤ 0.24, mặt nhỏ đúng người ~0.32)
+    face_search_per_hour: int = 10  # lượt tìm bằng selfie mỗi tài khoản mỗi giờ
+    face_query_hours: int = 24  # giữ vector selfie bao lâu (để chuyển trang không phải chụp lại)
+    face_keep_days: int = 7  # xoá vector khuôn mặt của sự kiện sau face_search_until + số ngày này
+
     # Hàng đợi việc nền (Celery + Redis)
     redis_url: str = "redis://localhost:6379/0"
     celery_eager: bool = False  # True = chạy task ngay trong tiến trình (dùng cho test)

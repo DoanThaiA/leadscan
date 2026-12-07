@@ -259,6 +259,7 @@ TX_KINDS = {
     "refund": "Hoàn điểm",
     "adjust": "Điều chỉnh",
     "event": "Vé sự kiện",  # tặng kèm vé sự kiện đã thanh toán (âm = thu hồi khi huỷ vé)
+    "photo": "Tải ảnh sự kiện",
 }
 INVOICE_STATUSES = {"pending": "Chờ xuất", "issued": "Đã xuất"}
 OPP_STATUSES = {"draft": "Nháp", "published": "Đang bán", "closed": "Đã đóng"}
@@ -1368,6 +1369,7 @@ from app import models_inbound  # noqa: E402, F401  — thu thập cơ hội t�
 from app import models_zalo  # noqa: E402, F401  — tin nhắn Zalo thu thập để tạo cơ hội
 from app import models_opp_mail  # noqa: E402, F401  — gửi phiếu cơ hội cho khách qua email
 from app import models_events  # noqa: E402, F401  — sự kiện /su-kien và đăng ký tham dự
+from app import models_photos  # noqa: E402, F401  — ảnh sự kiện, tìm ảnh bằng khuôn mặt, tải ảnh trừ điểm
 from app import models_club  # noqa: E402, F401  — hội viên CLB của cổng sự kiện (c89)
 from app import models_training  # noqa: E402, F401  — đào tạo AI doanh nghiệp: đăng ký nhu cầu
 from app import models_auth  # noqa: E402, F401  — tài khoản đăng nhập dùng chung: User, phiên, Google, mã OTP

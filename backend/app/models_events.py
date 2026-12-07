@@ -102,6 +102,12 @@ class Event(Base):
     # Mặc định bật cho sự kiện của LeadScan, tắt cho c89 / epc (tiền vé về tài khoản ban tổ chức, không về LeadScan).
     grant_membership: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
 
+    # Ảnh sự kiện (app/models_photos.py, services/event_photos.py): thư viện ảnh, tìm ảnh bằng selfie, tải ảnh gốc trừ điểm
+    photos_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    photo_price: Mapped[int] = mapped_column(Integer, default=1000, server_default="1000")  # điểm / ảnh gốc
+    face_search_until: Mapped[date | None] = mapped_column(Date)  # hết ngày này tắt tìm bằng selfie (trống = không hạn)
+    photo_categories: Mapped[list] = mapped_column(JSON, default=list)  # tên các tab, vd ["Phiên sáng", "Gala"]
+
     published_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

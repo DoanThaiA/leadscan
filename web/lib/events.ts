@@ -103,6 +103,8 @@ export interface EventPublic extends EventCard, Record<EventSectionKey, string> 
   account_name: string;
   /** Vé đã thanh toán được tặng tài khoản thành viên LeadScan + điểm ví = tiền vé */
   grant_membership: boolean;
+  /** Có thư viện ảnh /su-kien/<slug>/anh (tìm ảnh bằng selfie, tải ảnh gốc trừ điểm) */
+  photos_enabled?: boolean;
 }
 
 export interface EventAdmin extends Omit<EventPublic, "is_open" | "file_upload" | "profile_max_mb" | "proof_max_mb" | "payment_ready"> {

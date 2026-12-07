@@ -622,3 +622,34 @@ docker image prune -f
 | Gửi form báo lỗi tên miền không hợp lệ | Tên miền chưa có trong `LEADSCAN_ALLOWED_HOSTS` | Thêm vào, `docker compose up -d` |
 | Không nhận được email | Resend chưa xác minh tên miền / sai API key | `diagnose`; kiểm tra Phần 9; xem log `worker` |
 | `git pull` báo `Permission denied (publickey)` | Deploy key chưa thêm hoặc sai | Làm lại Phần 4.2, thử `ssh -T git@github.com` |
+
+## Phần 15 — Ảnh sự kiện & tìm ảnh bằng khuôn mặt
+
+Tính năng: admin tải ảnh sự kiện lên (Sự kiện → mở sự kiện → nút **Ảnh**), khách xem thư viện ở `/su-kien/<slug>/anh`,
+đăng nhập rồi chụp selfie để lọc ảnh có mặt mình, tải ảnh gốc trừ điểm ví (mặc định 1.000 điểm/ảnh, tải lại miễn phí).
+
+Thành phần (docker-compose):
+
+| Container | Việc |
+|---|---|
+| `face-svc` | Nhận diện khuôn mặt (`face_svc/`, SCRFD + ArcFace, model buffalo_l tải lúc build ~280 MB). Chỉ trong mạng Docker. RAM ~1–2 GB. |
+| `face-worker` | Celery chỉ nghe queue `faces`: tạo ảnh nhỏ + bản xem trước có watermark, gửi ảnh cho face-svc, lưu vector vào PostgreSQL (pgvector). |
+
+Cần: Cloudflare R2 đã cấu hình (ảnh lưu ở `SUKIEN/anh/`), CORS của bucket cho phép `PUT` từ tên miền admin (giống ảnh bìa).
+Trong `.env` đặt `LEADSCAN_FACE_SVC_TOKEN` (chuỗi ngẫu nhiên). Muốn tắt nhận diện: `LEADSCAN_FACE_SVC_URL=` (trống) —
+ảnh vẫn lên thư viện, khách không tìm được bằng selfie.
+
+```bash
+docker compose up -d --build face-svc face-worker   # lần đầu build face-svc mất vài phút (tải model)
+docker compose logs -f face-svc face-worker
+```
+
+Quy tắc: chỉ khách có đăng ký **đã thanh toán** của đúng sự kiện (email tài khoản = email đăng ký) mới tìm bằng selfie,
+tối đa 10 lượt/giờ. Ảnh selfie không lưu; vector selfie xoá sau 24 giờ; vector khuôn mặt của sự kiện xoá 7 ngày sau
+"Hạn tìm ảnh bằng khuôn mặt" (ảnh vẫn giữ).
+
+⚠ **License:** model buffalo_l của InsightFace chỉ được dùng cho nghiên cứu phi thương mại. Trước khi mở cho khách,
+mua license thương mại của InsightFace (hoặc thay model khác cùng giao diện trong `face_svc/face.py`).
+
+Ngưỡng khớp (`LEADSCAN_FACE_MATCH` 0.45 = chắc chắn, `LEADSCAN_FACE_MAYBE` 0.30 = có thể) nên hiệu chỉnh lại trên ảnh
+thật của một sự kiện đầu tiên.

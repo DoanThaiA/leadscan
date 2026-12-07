@@ -72,6 +72,7 @@ export default function EditEventPage() {
             <a className="adm-btn" href={eventPublicUrl(meta, e.site, e.slug)} target="_blank" rel="noopener"><Icon name="external" size={14} /> Xem trang</a>
           ) : null}
           <Link className="adm-btn" href={`/admin/su-kien/dang-ky?su_kien=${e.id}`}><Icon name="users" size={14} /> Đăng ký ({e.registrations})</Link>
+          <Link className="adm-btn" href={`/admin/su-kien/${e.id}/anh`}><Icon name="layers" size={14} /> Ảnh{e.photos_enabled ? "" : " (chưa mở)"}</Link>
           {can("events.delete") ? <button className="adm-btn danger" onClick={remove}><Icon name="trash" size={14} /> Xoá</button> : null}
         </div>
       </div>

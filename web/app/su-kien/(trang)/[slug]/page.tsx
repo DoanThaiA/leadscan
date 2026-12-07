@@ -89,7 +89,12 @@ export default async function EventDetailPage({ params }: Props) {
   const left = daysLeft(e.deadline);
   const when = parseLocal(e.starts_at);
   const past = e.phase === "past"; // đã diễn ra: chỉ giữ nội dung, bỏ vé / phí / hạn đăng ký
-  const dashboard = <a href={`/su-kien/${e.slug}/dashboard`} className="btn btn-outline" target="_blank" rel="noopener">Dashboard</a>;
+  const dashboard = (
+    <>
+      {e.photos_enabled ? <a href={`/su-kien/${e.slug}/anh`} className="btn btn-outline">Ảnh sự kiện</a> : null}
+      <a href={`/su-kien/${e.slug}/dashboard`} className="btn btn-outline" target="_blank" rel="noopener">Dashboard</a>
+    </>
+  );
 
   const info: [string, string, string][] = (
     [

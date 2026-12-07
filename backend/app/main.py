@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 
 from app.routes import admin, articles, admin_commerce, admin_enrich, admin_enrich_docs, admin_enrich_ops, admin_enrich_ops5, admin_enrich_people, admin_jobs, admin_partner_payouts, admin_partner_reports, admin_partner_submissions, admin_partners, admin_pricing, admin_promos, careers, mcv, member, member_crm, partner, partner_mcp, payments, public, public_opportunities, public_promos, registration_webhook
 from app.routes import admin_inbound_emails, admin_opp_mail, gmail_webhook, zalo_webhook
-from app.routes import admin_club, admin_events, events
+from app.routes import admin_club, admin_event_photos, admin_events, event_photos, events
 from app.routes import admin_mcp
 from app.routes import assistant
 from app.routes import training
@@ -40,8 +40,11 @@ app.include_router(admin_enrich_ops5.router)
 app.include_router(admin_jobs.router)
 app.include_router(careers.router)
 app.include_router(admin_events.router)
+app.include_router(admin_event_photos.router)
 app.include_router(admin_club.router)
+app.include_router(event_photos.public)  # /api/events/{slug}/photos — trước events.router
 app.include_router(events.router)
+app.include_router(event_photos.member)
 app.include_router(articles.public)
 app.include_router(articles.admin)
 app.include_router(articles.sections_admin)

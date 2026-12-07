@@ -44,7 +44,11 @@ celery_app.conf.update(
         "crm-weekly": {"task": "leadscan.crm_weekly_report", "schedule": crontab(hour=8, minute=5, day_of_week="mon")},
         # thu thập cơ hội từ Gmail: xử lý thư bị lỡ (Redis lỗi lúc nhận, AI lỗi tạm) + xoá nội dung thư bị loại quá hạn
         "gmail-sweep": {"task": "leadscan.gmail_sweep", "schedule": 600.0},
+        # ảnh sự kiện: giao lại việc kẹt, xoá upload bỏ dở, xoá vector selfie / khuôn mặt hết hạn
+        "event-photos-cleanup": {"task": "leadscan.event_photos_cleanup", "schedule": 1800.0},
     },
+    # nhận diện khuôn mặt nặng CPU → hàng đợi riêng, container face-worker (docker-compose) chỉ nghe queue này
+    task_routes={"leadscan.index_event_photo": {"queue": "faces"}},
 )
 
 
@@ -1056,3 +1060,32 @@ def enqueue_event_paid(reg_id: int, notify_organizer: bool = True) -> None:
             deliver_event_paid(reg_id, notify_organizer)
         except Exception:  # noqa: BLE001
             log.exception("Không gửi được email xác nhận thanh toán sự kiện #%s", reg_id)
+
+
+# ------------------------------------------------------------------ ảnh sự kiện (services/event_photos.py)
+
+
+@celery_app.task(name="leadscan.index_event_photo", bind=True, max_retries=2, acks_late=True)
+def index_event_photo_task(self, photo_id: int) -> None:
+    """Tạo ảnh nhỏ / xem trước + nhận diện khuôn mặt cho 1 ảnh. Lỗi tạm (R2, face-svc) → thử lại sau 30s, 60s."""
+    from app.services import event_photos
+
+    try:
+        event_photos.process(photo_id)
+    except event_photos.Retry as e:
+        if self.request.retries < self.max_retries and not get_settings().celery_eager:
+            event_photos.back_to_pending(photo_id, str(e))
+            raise self.retry(countdown=30 * 2**self.request.retries) from e
+        event_photos.mark_failed(photo_id, str(e))
+    except Exception as e:  # noqa: BLE001 — lỗi không lường trước: ghi lại để admin bấm "Nhận diện lại"
+        log.exception("Xử lý ảnh sự kiện #%s lỗi", photo_id)
+        event_photos.mark_failed(photo_id, f"Lỗi xử lý: {e}")
+
+
+@celery_app.task(name="leadscan.event_photos_cleanup")
+def event_photos_cleanup_task() -> None:
+    from app.services import event_photos
+
+    out = event_photos.cleanup()
+    if any(out.values()):
+        log.info("Dọn ảnh sự kiện: %s", out)

@@ -190,6 +190,7 @@ class EventPublic(Out):
     contact_name: str
     contact_phone: str
     grant_membership: bool = False  # form hiện dòng "tặng tài khoản thành viên + điểm ví"
+    photos_enabled: bool = False  # có thư viện ảnh /su-kien/<slug>/anh
     published_at: UtcDatetime | None
     updated_at: UtcDatetime
 

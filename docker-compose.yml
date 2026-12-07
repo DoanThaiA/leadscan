@@ -14,6 +14,7 @@ x-backend: &backend
     LEADSCAN_REDIS_URL: redis://redis:6379/0
     LEADSCAN_CLIENT_IP_HEADER: X-Real-IP
     LEADSCAN_ENRICH_RAW_DIR: /data/enrich-raw  # bản gốc làm giàu MST (khi chưa cấu hình R2)
+    LEADSCAN_FACE_SVC_URL: ${LEADSCAN_FACE_SVC_URL:-http://face-svc:8100}  # nhận diện khuôn mặt (ảnh sự kiện); để trống trong .env = tắt
   volumes:
     - enrichraw:/data/enrich-raw
   depends_on:
@@ -91,6 +92,37 @@ services:
   beat:
     <<: *backend
     command: ["celery", "-A", "app.worker", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+
+  # Ảnh sự kiện: worker riêng chỉ nghe queue "faces" (tạo ảnh nhỏ / watermark, gửi ảnh cho face-svc, lưu vector khuôn mặt).
+  # Giới hạn CPU để lúc index hàng nghìn ảnh không làm chậm api / web.
+  face-worker:
+    <<: *backend
+    command: ["celery", "-A", "app.worker", "worker", "-Q", "faces", "-n", "faces@%h", "-l", "info", "--concurrency", "2"]
+    cpus: ${FACE_WORKER_CPUS:-1.5}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      face-svc:
+        condition: service_started  # không chờ healthy: face-svc lỗi / nạp model chậm không làm hỏng cả lần deploy
+
+  # Nhận diện khuôn mặt (face_svc/: SCRFD + ArcFace, gói buffalo_l của InsightFace, chạy CPU, giữ model trong RAM ~1 GB).
+  # Chỉ trong mạng Docker, không mở cổng. ⚠ buffalo_l chỉ dùng cho nghiên cứu — chạy thật cần license thương mại InsightFace.
+  face-svc:
+    build: ./face_svc
+    restart: unless-stopped
+    environment:
+      FACE_SVC_TOKEN: ${LEADSCAN_FACE_SVC_TOKEN:-}
+      FACE_THREADS: ${FACE_THREADS:-2}
+    cpus: ${FACE_SVC_CPUS:-2}
+    mem_limit: ${FACE_SVC_MEM:-2g}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,json,sys; sys.exit(0 if json.load(urllib.request.urlopen('http://127.0.0.1:8100/health'))['ok'] else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   # 3 container web build từ cùng mã nguồn (Docker dùng lại cache nên chỉ biên dịch 1 lần), khác biến SITE: leadscan.net (web), c89.leadscan.net (web-c89),
   # epc.leadscan.net (web-epc). Cổng sự kiện chỉ có trang sự kiện + trang quản trị sự kiện (web/proxy.ts).
