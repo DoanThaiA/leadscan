@@ -1,17 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useSite } from "@/components/sites/SiteContext";
+import { authPost } from "@/lib/account";
 import { ApiError } from "@/lib/api";
 import { fmtPoints, shrinkImage, type Gallery, type PhotoItem, type PhotoMe, type SearchResult } from "@/lib/event-photos";
 import { errMsg, mapi } from "@/lib/member/api";
+import { SITES } from "@/lib/sites";
 
 const CONSENT_KEY = "ls-face-consent";
 
 type View = "all" | "mine";
 
-/** Thư viện ảnh sự kiện: xem ảnh (có watermark), tìm ảnh của mình bằng selfie, tải ảnh gốc trừ điểm ví. */
+/**
+ * Thư viện ảnh sự kiện: xem ảnh (có watermark), tìm ảnh của mình bằng selfie, tải ảnh gốc trừ điểm ví.
+ * Chạy trên trang của sự kiện: leadscan.net hoặc cổng c89 / epc. Cổng không có trang /dang-nhap, /thanh-vien
+ * → đăng nhập ngay trong khung tìm ảnh; nạp điểm thì mở trang ví trên leadscan.net.
+ */
 export default function PhotoGallery({ slug, title }: { slug: string; title: string }) {
+  const portal = useSite().key !== "leadscan";
   const [view, setView] = useState<View>("all");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
@@ -75,6 +83,18 @@ export default function PhotoGallery({ slug, title }: { slug: string; title: str
   const items: PhotoItem[] = useMemo(() => (view === "mine" ? result?.items ?? [] : gallery?.items ?? []), [view, result, gallery]);
   const price = gallery?.price ?? me?.price ?? 0;
   const loginHref = typeof window === "undefined" ? "/dang-nhap" : `/dang-nhap?next=${encodeURIComponent(location.pathname)}`;
+  const topupHref = portal ? `${SITES.leadscan.url}/thanh-vien/nap-tien` : "/thanh-vien/vi";
+  const finder = useRef<HTMLElement>(null);
+
+  function askLogin() {
+    if (!portal) {
+      location.href = loginHref;
+      return;
+    }
+    finder.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    finder.current?.querySelector<HTMLInputElement>("input[name=email]")?.focus();
+    flash("Vui lòng đăng nhập để tải ảnh gốc.");
+  }
 
   function flash(msg: string) {
     setToast(msg);
@@ -121,7 +141,7 @@ export default function PhotoGallery({ slug, title }: { slug: string; title: str
 
   async function download(p: PhotoItem) {
     if (!me?.logged_in) {
-      location.href = loginHref;
+      askLogin();
       return;
     }
     const owned = downloaded.has(p.id);
@@ -139,7 +159,10 @@ export default function PhotoGallery({ slug, title }: { slug: string; title: str
       location.href = r.url; // link ký sẵn 60 giây, Content-Disposition: attachment → trình duyệt tải về
     } catch (e) {
       if (e instanceof ApiError && e.status === 400 && /không đủ/i.test(e.message)) {
-        if (confirm("Số dư điểm không đủ để tải ảnh. Đi tới trang nạp điểm?")) location.href = "/thanh-vien/vi";
+        if (confirm("Số dư điểm không đủ để tải ảnh. Đi tới trang nạp điểm?")) {
+          if (portal) window.open(topupHref, "_blank", "noopener");
+          else location.href = topupHref;
+        }
       } else flash(errMsg(e));
     } finally {
       setBusyId(null);
@@ -168,7 +191,7 @@ export default function PhotoGallery({ slug, title }: { slug: string; title: str
 
   return (
     <div className="pg-wrap" ref={top}>
-      <aside className="pg-finder" aria-label="Tìm ảnh của bạn">
+      <aside className="pg-finder" aria-label="Tìm ảnh của bạn" ref={finder}>
         <h2>Tìm ảnh của bạn bằng selfie</h2>
         <p>Chụp hoặc tải lên 1 ảnh chân dung rõ mặt — hệ thống lọc ra những ảnh sự kiện có bạn.</p>
         {!gallery?.face_enabled ? (
@@ -176,10 +199,14 @@ export default function PhotoGallery({ slug, title }: { slug: string; title: str
         ) : !me ? (
           <div className="pg-skel" />
         ) : !me.logged_in ? (
+          portal ? (
+            <InlineLogin onDone={loadMe} />
+          ) : (
           <>
             <a className="btn btn-primary pg-full" href={loginHref}>Đăng nhập để tìm ảnh</a>
             <p className="pg-hint">Dùng tài khoản LeadScan cùng email đã đăng ký vé. Khách mua vé được tặng sẵn tài khoản (mật khẩu là mã đăng ký trong email xác nhận).</p>
           </>
+          )
         ) : !me.can_search ? (
           <div className="ev-note warn">{me.reason}</div>
         ) : (
@@ -328,5 +355,39 @@ function Grid({
         </figure>
       ))}
     </div>
+  );
+}
+
+
+/** Đăng nhập ngay trong khung tìm ảnh (cổng c89 / epc không có trang /dang-nhap). Cùng tài khoản LeadScan. */
+function InlineLogin({ onDone }: { onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    setError("");
+    const r = await authPost("/api/auth/login", { email: String(f.get("email")).trim(), password: String(f.get("password")) });
+    setBusy(false);
+    if (r.ok) onDone();
+    else setError(r.data.detail || "Không đăng nhập được. Vui lòng thử lại.");
+  }
+
+  return (
+    <form className="pg-login" onSubmit={submit}>
+      <label>
+        <span>Email đã đăng ký vé</span>
+        <input name="email" type="email" autoComplete="username" required />
+      </label>
+      <label>
+        <span>Mật khẩu</span>
+        <input name="password" type="password" autoComplete="current-password" required />
+      </label>
+      {error ? <div className="ev-note warn" role="alert">{error}</div> : null}
+      <button className="btn btn-primary pg-full" disabled={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập để tìm ảnh"}</button>
+      <p className="pg-hint">Khách mua vé được tặng sẵn tài khoản LeadScan: mật khẩu là mã đăng ký trong email xác nhận.</p>
+    </form>
   );
 }

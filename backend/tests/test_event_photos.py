@@ -107,18 +107,20 @@ def _upload(admin, r2, eid: int, colors: list, category: str = "") -> list[int]:
     return ids
 
 
-def _paid_member(admin, client, slug: str, email: str = "Binh@Gmail.com") -> TestClient:
+def _paid_member(admin, client, slug: str, email: str = "Binh@Gmail.com", site: str = "leadscan") -> TestClient:
     """Đăng ký vé → admin xác nhận đã thanh toán → tài khoản thành viên (mật khẩu = mã đăng ký) đăng nhập."""
     from app.main import app
 
-    r = client.post(f"/api/events/{slug}/register", json=registration(email=email))
+    r = client.post(f"/api/events/{slug}/register", json=registration(email=email), headers={"X-LeadScan-Site": site})
     assert r.status_code == 200, r.text
     code = r.json()["code"]
     with dbmod.new_session() as db:
         rid = db.scalar(select(EventRegistration.id).where(EventRegistration.code == code))
     assert admin.patch(f"{REGS}/{rid}", json={"status": "paid"}).status_code == 200
     m = TestClient(app)
-    assert m.post("/api/member/auth/login", json={"email": email.lower(), "password": code}).status_code == 200
+    # cổng c89 / epc: form đăng nhập trong trang ảnh dùng /api/auth/login (tài khoản chung)
+    path = "/api/member/auth/login" if site == "leadscan" else "/api/auth/login"
+    assert m.post(path, json={"email": email.lower(), "password": code}, headers={"X-LeadScan-Site": site}).status_code == 200
     return m
 
 
@@ -246,6 +248,24 @@ def test_thu_vien_chi_co_anh_nho_va_xem_truoc_khong_lo_anh_goc(admin, client, r2
     assert all("/orig/" not in (i["thumb"] + i["preview"]) for i in d["items"])
     assert client.get(f"/api/events/{e['slug']}/photos?category=Gala").json()["total"] == 2
     assert client.get(f"/api/events/{e['slug']}").json()["photos_enabled"] is True
+
+
+def test_su_kien_cong_epc_xem_anh_tren_chinh_cong_epc(admin, client, r2, face):
+    # sự kiện trang nào xem ảnh ở trang đó: sự kiện của cổng epc chỉ có thư viện trên epc.leadscan.net
+    EPC = {"X-LeadScan-Site": "epc"}
+    e = make_event(admin, site="epc", grant_membership=True)
+    assert e["site"] == "epc"
+    _enable(admin, e["id"])
+    _upload(admin, r2, e["id"], [(200, 200, 30)])
+    assert client.get(f"/api/events/{e['slug']}", headers=EPC).json()["photos_enabled"] is True
+    assert client.get(f"/api/events/{e['slug']}/photos", headers=EPC).json()["total"] == 1
+    assert client.get(f"/api/events/{e['slug']}/photos").status_code == 404  # không lộ sang leadscan.net
+    # khách đăng nhập ngay trên cổng (form trong trang ảnh gọi /api/auth/login) rồi tìm bằng selfie
+    m = _paid_member(admin, client, e["slug"], site="epc")
+    me = m.get(f"/api/events/{e['slug']}/photos/me", headers=EPC).json()
+    assert me["logged_in"] and me["can_search"], me
+    r = m.post(f"/api/member/events/{e['slug']}/face-search", json={"image": _selfie((200, 200, 30))}, headers=EPC)
+    assert r.status_code == 200 and r.json()["sure"] == 1, r.text
 
 
 # ------------------------------------------------------------------ tìm bằng selfie
