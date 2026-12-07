@@ -15,6 +15,7 @@ from test_event_photos import EVENTS, _enable, _jpeg, _upload, face  # noqa: F40
 from test_events import make_event, r2  # noqa: F401 (r2: fixture)
 
 from app import db as dbmod
+from app.models_events import Event
 from app.models_photos import EventPhoto, EventPhotoSource
 from app.services import event_photo_sources as src
 from app.services import gdrive
@@ -35,6 +36,9 @@ class FakeDrive:
         self.shared = True
         self.flaky = 0  # số lần download đầu tiên báo DriveRetry
         self.no_sha: set[str] = set()
+        self.keys: dict[str, str] = {}  # tệp chia sẻ link kiểu cũ: mã tệp → resourceKey riêng của tệp
+        self.deny: str = ""  # khác "" → mọi lần tải bị từ chối với thông báo này (403)
+        self.block_after: int | None = None  # tải được bấy nhiêu ảnh thì Google "tạm chặn" (403 forbidden)
 
     def add_folder(self, parent: str, fid: str, name: str):
         self.tree.setdefault(parent, []).append({"id": fid, "name": name, "mimeType": FOLDER})
@@ -61,6 +65,8 @@ class FakeDrive:
         out = []
         for f in page:
             d = {k: f[k] for k in ("id", "name", "mimeType")}
+            if f["id"] in self.keys:
+                d["resourceKey"] = self.keys[f["id"]]
             if f["mimeType"] != FOLDER:
                 data = self.blobs[f["id"]]
                 d["size"] = str(len(data))
@@ -71,6 +77,12 @@ class FakeDrive:
         return {"files": out, **({"nextPageToken": str(nxt)} if nxt < len(items) else {})}
 
     def download(self, file_id, max_bytes, resource_key=""):
+        if self.deny:
+            raise gdrive.DriveError(self.deny, 403, definitive=self.deny in gdrive.DOWNLOAD_REASONS.values())
+        if self.block_after is not None and len(self.downloads) >= self.block_after:
+            raise gdrive.DriveError("Google không cho tải ảnh này (Google: forbidden).", 403)
+        if resource_key != self.keys.get(file_id, ""):  # thiếu / sai khoá của tệp → Google từ chối
+            raise gdrive.DriveError("Google không cho tải ảnh này (Google: forbidden).", 403)
         if self.flaky:
             self.flaky -= 1
             raise gdrive.DriveRetry("Google Drive đang giới hạn tốc độ (429).")
@@ -351,3 +363,107 @@ def test_tai_thu_muc_tu_may_tao_muc_moi(admin, r2, face):
     # không bật create_category → mục lạ vẫn bị từ chối
     r = admin.post(f"{EVENTS}/{e['id']}/photos/init", json={"category": "Lạ", "files": files})
     assert r.status_code == 400
+
+
+# ------------------------------------------------------------------ lỗi 403 khi tải ảnh (thư mục vẫn xem được)
+
+
+def test_tai_anh_dung_khoa_rieng_cua_tung_tep(admin, r2, face, drive):
+    """Thư mục chia sẻ link kiểu cũ: mỗi tệp có resourceKey riêng — tải phải gửi khoá của tệp, không phải của thư mục."""
+    _tree(drive)
+    drive.keys = {"f_root1": "0-keyA", "f_s1": "0-keyB"}
+    e = make_event(admin)
+    _enable(admin, e["id"])
+    r = admin.post(f"{EVENTS}/{e['id']}/photos/drive/import", json={"url": f"{URL}&resourcekey=0-folderKey"})
+    assert r.status_code == 200, r.text
+    s = admin.get(f"{EVENTS}/{e['id']}/photos").json()["sources"][0]
+    assert (s["status"], s["added"], s["failed"]) == ("done", 5, 0)
+
+
+def test_moi_anh_bi_tu_choi_thi_dung_som_va_bao_1_loi(admin, r2, face, drive):
+    _tree(drive)
+    for i in range(6):
+        drive.add_file(ROOT, f"f_more{i}", f"M{i}.jpg", _jpeg((i * 30, 40, 90)))
+    drive.deny = gdrive.DOWNLOAD_REASONS["cannotDownloadFile"]
+    e = make_event(admin)
+    _enable(admin, e["id"])
+    sid = admin.post(f"{EVENTS}/{e['id']}/photos/drive/import", json={"url": URL}).json()["id"]
+    s = admin.get(f"{EVENTS}/{e['id']}/photos").json()["sources"][0]
+    assert s["status"] == "failed" and "tắt quyền tải xuống" in s["error"]
+    assert s["found"] == 11 and s["added"] == 0 and s["failed"] < 11  # dừng sớm, không liệt kê cả 11 ảnh
+    # chủ thư mục bật lại quyền tải → đồng bộ lại lấy đủ
+    drive.deny = ""
+    admin.post(f"{EVENTS}/{e['id']}/photos/drive/{sid}/sync")
+    s = admin.get(f"{EVENTS}/{e['id']}/photos").json()["sources"][0]
+    assert (s["status"], s["added"], s["failed"], s["error"]) == ("done", 11, 0, "")
+
+
+@pytest.mark.parametrize("body,text", [
+    ({"error": {"errors": [{"reason": "cannotDownloadFile"}]}}, "tắt quyền tải xuống"),
+    ({"error": {"errors": [{"reason": "forbidden"}]}}, "Google: forbidden"),
+])
+def test_http_drive_tai_anh_bi_tu_choi_bao_ly_do(monkeypatch, body, text):
+    d = _http(monkeypatch, lambda req: httpx.Response(403, json=body))
+    with pytest.raises(gdrive.DriveError) as ex:
+        d.download("f1", 5000, "0-k")
+    assert ex.value.status == 403 and text in str(ex.value)
+
+
+def _source(eid: int) -> EventPhotoSource:
+    with dbmod.new_session() as db:
+        out = db.scalar(select(EventPhotoSource).where(EventPhotoSource.event_id == eid))
+        db.expunge(out)
+        return out
+
+
+def test_tai_duoc_vai_anh_roi_bi_google_chan_thi_cho_roi_lay_tiep(admin, r2, face, drive, monkeypatch):
+    """Đúng tình huống thật: lấy được 50 ảnh rồi các ảnh sau bị 403 → không đánh dấu lỗi từng ảnh mà giữ tiến độ,
+    worker chờ rồi lấy tiếp; hết bị chặn thì lấy nốt."""
+    _tree(drive)
+    drive.block_after = 2
+    e = make_event(admin)
+    _enable(admin, e["id"])
+    with dbmod.new_session() as db:  # tạo nguồn, chưa chạy worker
+        ev = db.get(Event, e["id"])
+        monkeypatch.setattr(src, "_enqueue", lambda sid: None)
+        sid = src.start(db, ev, URL, "", True, None).id
+
+    with pytest.raises(gdrive.DriveThrottled) as ex:
+        src.run(sid)
+    assert ex.value.progressed is True and "tạm chặn" in str(ex.value)
+    s = _source(e["id"])
+    assert (s.status, s.found, s.added, s.failed, s.failures) == ("running", 5, 2, 0, [])
+    assert len(_photos(e["id"])) == 2
+
+    # lượt sau vẫn bị chặn ngay từ ảnh đầu → không lấy thêm được (progressed False), vẫn không ghi lỗi từng ảnh
+    with pytest.raises(gdrive.DriveThrottled) as ex:
+        src.run(sid)
+    assert ex.value.progressed is False and _source(e["id"]).failed == 0
+
+    drive.block_after = None  # Google gỡ chặn
+    assert src.run(sid) is False
+    s = _source(e["id"])
+    assert (s.status, s.added, s.failed, s.error) == ("done", 5, 0, "")
+    assert len(_photos(e["id"])) == 5
+
+
+def test_worker_bi_chan_thi_hen_gio_chay_lai(admin, r2, face, drive, monkeypatch):
+    """Không eager: bị chặn sau khi đã lấy được ảnh → xếp lượt mới sau 5 phút, ghi lý do cho admin, cleanup không chạy trùng."""
+    from app import worker
+
+    _tree(drive)
+    drive.block_after = 1
+    e = make_event(admin)
+    _enable(admin, e["id"])
+    with dbmod.new_session() as db:
+        ev = db.get(Event, e["id"])
+        monkeypatch.setattr(src, "_enqueue", lambda sid: None)
+        sid = src.start(db, ev, URL, "", False, None).id
+    later = []
+    monkeypatch.setattr(worker.import_photo_source_task, "apply_async", lambda args, countdown=None, **kw: later.append((args, countdown)))
+    monkeypatch.setattr(worker, "get_settings", lambda: type("S", (), {"celery_eager": False})())
+    worker.import_photo_source_task.run(sid)
+    assert later == [((sid,), 300)]
+    s = _source(e["id"])
+    assert s.status == "running" and "5 phút" in s.error and s.added == 1
+    assert src.cleanup() == 0  # đang chờ có hẹn giờ → không coi là kẹt

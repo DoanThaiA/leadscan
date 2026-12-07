@@ -1083,18 +1083,39 @@ def index_event_photo_task(self, photo_id: int) -> None:
         event_photos.mark_failed(photo_id, f"Lỗi xử lý: {e}")
 
 
+DRIVE_THROTTLE_WAITS = [300, 600, 1200, 2400, 3600, 3600]  # Google tạm chặn tải mà chưa lấy thêm được ảnh nào: chờ ~3 giờ rồi bỏ
+
+
 @celery_app.task(name="leadscan.import_photo_source", bind=True, max_retries=3, acks_late=True)
 def import_photo_source_task(self, source_id: int) -> None:
-    """Lấy ảnh từ 1 thư mục Google Drive — mỗi lượt ≤ 2 phút rồi tự xếp hàng lượt tiếp. Drive giới hạn tốc độ / mạng lỗi
-    → thử lại sau 1, 2, 4 phút (ảnh đã lấy được giữ nguyên, lượt sau chạy tiếp)."""
+    """Lấy ảnh từ 1 thư mục Google Drive — mỗi lượt ≤ 2 phút rồi tự xếp hàng lượt tiếp. Ảnh đã lấy được luôn giữ nguyên.
+    - mạng lỗi / Drive báo giới hạn tốc độ → thử lại sau 1, 2, 4 phút;
+    - Google tạm chặn tải sau nhiều ảnh (403 giữa chừng) → lượt đó có lấy được ảnh thì chờ 5 phút rồi chạy lượt mới;
+      không lấy thêm được ảnh nào thì chờ 5, 10, 20, 40, 60, 60 phút rồi mới báo lỗi."""
     from app.services import event_photo_sources as src
+    from app.services.gdrive import DriveThrottled
 
+    eager = get_settings().celery_eager
     try:
         more = src.run(source_id)
+    except DriveThrottled as e:
+        if eager:
+            src.fail(source_id, str(e))
+        elif e.progressed:
+            src.note_retry(source_id, f"{e} Tự lấy tiếp sau 5 phút.", 300)
+            import_photo_source_task.apply_async((source_id,), countdown=300)
+        elif self.request.retries < len(DRIVE_THROTTLE_WAITS):
+            wait = DRIVE_THROTTLE_WAITS[self.request.retries]
+            src.note_retry(source_id, f"{e} Tự lấy tiếp sau {wait // 60} phút.", wait)
+            raise self.retry(countdown=wait, max_retries=len(DRIVE_THROTTLE_WAITS)) from e
+        else:
+            src.fail(source_id, f"{e} Đã chờ ~3 giờ vẫn bị chặn — bấm Đồng bộ lại sau (ảnh đã lấy vẫn giữ).")
+        return
     except src.Retry as e:
-        if self.request.retries < self.max_retries and not get_settings().celery_eager:
-            src.note_retry(source_id, str(e))
-            raise self.retry(countdown=60 * 2**self.request.retries) from e
+        if self.request.retries < self.max_retries and not eager:
+            wait = 60 * 2**self.request.retries
+            src.note_retry(source_id, f"Đang thử lại: {e}", wait)
+            raise self.retry(countdown=wait) from e
         src.fail(source_id, str(e))
         return
     except Exception as e:  # noqa: BLE001

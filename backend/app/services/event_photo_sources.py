@@ -36,6 +36,9 @@ log = logging.getLogger("leadscan.event_photo_sources")
 CHUNK_SECONDS = 120  # 1 lượt worker tối đa ~2 phút rồi tự xếp hàng lại
 STALE_MINUTES = 30  # nguồn "đang lấy" không nhúc nhích quá lâu (worker chết) → xếp hàng lại
 MAX_FAILURES = 50
+STOP_AFTER = 5  # bao nhiêu ảnh đầu tiên liên tiếp bị từ chối cùng 1 lỗi quyền thì dừng cả nguồn (lỗi của thư mục, không phải từng ảnh)
+DOWNLOAD_PAUSE = 1.0  # giây nghỉ giữa 2 lần tải — Google chặn tải dồn dập tệp công khai bằng API key
+THROTTLED = "Google tạm chặn tải sau nhiều ảnh liên tiếp (giới hạn của Google với thư mục công khai)."
 Retry = gdrive.DriveRetry
 
 
@@ -243,6 +246,11 @@ def run(source_id: int, budget: float = CHUNK_SECONDS) -> bool:
         todo = [f for f in files if not _is_present(f, ext, shas) and f.id not in tried]
         drive = gdrive.client()
         done_all = True
+        denied: list[str] = []  # lỗi quyền liên tiếp khi nguồn chưa lấy được ảnh nào
+        # nguồn đã từng tải được ảnh → thư mục cho tải; 403 sau đó là Google tạm chặn, không phải lỗi quyền
+        got_any = db.scalar(select(EventPhoto.id).where(EventPhoto.source_id == s.id).limit(1)) is not None
+        added_now = 0
+        pause = 0.0 if get_settings().celery_eager else DOWNLOAD_PAUSE
         for n, f in enumerate(todo):
             if n and time.monotonic() - started > budget:  # mỗi lượt lấy ít nhất 1 ảnh
                 done_all = False
@@ -256,12 +264,32 @@ def run(source_id: int, budget: float = CHUNK_SECONDS) -> bool:
                 _fail_file(s, f, "Chỉ nhận ảnh JPG, PNG hoặc WebP.")
                 db.commit()
                 continue
+            if n and pause:
+                time.sleep(pause)
             try:
-                raw = drive.download(f.id, limit, s.resource_key)
+                raw = drive.download(f.id, limit, f.resource_key)  # khoá của chính tệp, không phải của thư mục
             except gdrive.DriveError as ex:
+                if ex.status == 403:
+                    log.warning("Drive từ chối tải %s (nguồn #%s, đã có ảnh: %s): %s", f.id, s.id, got_any, ex)
+                if ex.status == 403 and not ex.definitive and got_any:
+                    # ảnh trước tải được, ảnh này bị từ chối → Google tạm chặn: giữ tiến độ, worker chờ rồi lấy tiếp
+                    _counts(db, e, s, files)
+                    db.commit()
+                    raise gdrive.DriveThrottled(f"{THROTTLED} ({ex})", progressed=added_now > 0) from ex
+                if ex.status == 403 and not got_any:
+                    denied.append(str(ex))
+                    if len(denied) >= STOP_AFTER and len(set(denied)) == 1:
+                        # chưa tải được ảnh nào, mọi ảnh bị từ chối như nhau → lỗi cài đặt thư mục: báo 1 lần, dừng
+                        msg = denied[0] if ex.definitive else (
+                            f"{denied[0]} Nếu thư mục đã cho tải xuống thì có thể Google đang tạm chặn — Đồng bộ lại sau 1–2 giờ.")
+                        s.status, s.error, s.finished_at = "failed", msg[:300], utcnow()
+                        _counts(db, e, s, files)
+                        db.commit()
+                        return False
                 _fail_file(s, f, str(ex))
                 db.commit()
                 continue
+            got_any = True
             sha = hashlib.sha256(raw).hexdigest()
             if f.sha256 and sha != f.sha256:
                 _fail_file(s, f, "Tải về không trọn vẹn (SHA-256 không khớp) — đồng bộ lại để thử lại.")
@@ -291,6 +319,7 @@ def run(source_id: int, budget: float = CHUNK_SECONDS) -> bool:
                     return False
                 continue
             shas.add(sha)
+            added_now += 1
             ph._enqueue([p.id])
 
         s = db.get(EventPhotoSource, source_id)
@@ -304,11 +333,12 @@ def run(source_id: int, budget: float = CHUNK_SECONDS) -> bool:
         return not done_all
 
 
-def note_retry(source_id: int, error: str) -> None:
+def note_retry(source_id: int, error: str, wait: int = 0) -> None:
+    """Ghi lý do đang chờ. updated_at đặt tới lúc thử lại → cleanup() không coi là kẹt mà xếp thêm 1 lượt trùng."""
     with new_session() as db:
         s = db.get(EventPhotoSource, source_id)
         if s and s.status in ("queued", "running"):
-            s.error, s.updated_at = f"Đang thử lại: {error}"[:300], utcnow()
+            s.error, s.updated_at = error[:300], utcnow() + timedelta(seconds=wait)
             db.commit()
 
 

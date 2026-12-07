@@ -30,18 +30,35 @@ ID_RE = re.compile(r"^[A-Za-z0-9_-]{10,200}$")
 MAX_DEPTH = 6
 RETRIES = 4
 KEY_REASONS = {"keyInvalid", "keyExpired", "accessNotConfigured", "ipRefererBlocked", "API_KEY_INVALID", "SERVICE_DISABLED"}
+# Lỗi 403 khi TẢI ảnh (thư mục vẫn xem được) mà chắc chắn không tự hết → câu hướng dẫn cho admin.
+# 403 khác khi tải (forbidden, downloadQuotaExceeded, trang "automated queries"…) thường là Google tạm chặn tải hàng loạt
+# tệp công khai bằng API key — xem event_photo_sources.run: đã tải được ảnh thì chờ rồi lấy tiếp.
+DOWNLOAD_REASONS = {
+    "cannotDownloadFile": "Chủ thư mục đã tắt quyền tải xuống cho người xem. Trên Drive: Chia sẻ → ⚙ Cài đặt → tích "
+                          "“Người xem và người nhận xét có thể thấy tùy chọn tải xuống, in và sao chép”, rồi bấm Đồng bộ lại.",
+    "cannotDownloadAbusiveFile": "Google chặn tải tệp này (bị đánh dấu vi phạm).",
+}
 
 
 class DriveError(RuntimeError):
     """Lỗi hiện được cho admin (link sai, chưa chia sẻ…)."""
 
-    def __init__(self, message: str, status: int = 400):
+    def __init__(self, message: str, status: int = 400, definitive: bool = False):
         super().__init__(message)
         self.status = status
+        self.definitive = definitive  # True = lỗi do cài đặt trên Drive, chờ bao lâu cũng không hết
 
 
 class DriveRetry(RuntimeError):
     """Lỗi tạm (mạng, Google giới hạn tốc độ) — thử lại sau."""
+
+
+class DriveThrottled(DriveRetry):
+    """Google tạm chặn tải sau nhiều ảnh liên tiếp. progressed = lượt này đã lấy được ảnh trước khi bị chặn."""
+
+    def __init__(self, message: str, progressed: bool):
+        super().__init__(message)
+        self.progressed = progressed
 
 
 @dataclass
@@ -52,6 +69,7 @@ class DriveFile:
     size: int
     sha256: str  # "" nếu Drive không có
     path: list[str] = field(default_factory=list)  # tên các thư mục con tính từ thư mục gốc đã dán
+    resource_key: str = ""  # khoá riêng của tệp (tệp chia sẻ link kiểu cũ) — bắt buộc khi tải
 
 
 @dataclass
@@ -141,10 +159,15 @@ class HttpDrive:
             text = body.decode("utf-8", "ignore")[:2000].lower()
             if reason in KEY_REASONS or "api key not valid" in text or "api key expired" in text:
                 raise DriveError("API key Google Drive không hợp lệ, hết hạn hoặc chưa bật Google Drive API.", 503)
+            if reason in DOWNLOAD_REASONS:
+                raise DriveError(DOWNLOAD_REASONS[reason], 403, definitive=True)
             if r.status_code == 404:
                 raise DriveError("Không tìm thấy thư mục / ảnh, hoặc chưa chia sẻ “Bất kỳ ai có đường liên kết”.", 404)
             if r.status_code in (401, 403):
-                raise DriveError("Không có quyền xem. Hãy chia sẻ thư mục “Bất kỳ ai có đường liên kết đều xem được”.", 403)
+                why = f" (Google: {reason or ('trang chặn truy cập tự động' if b'<html' in body[:300].lower() else r.status_code)})"
+                if stream_max is not None:  # thư mục xem được nhưng tải ảnh bị từ chối
+                    raise DriveError(f"Google không cho tải ảnh này{why}. Kiểm tra quyền chia sẻ và quyền tải xuống của ảnh trên Drive.", 403)
+                raise DriveError(f"Không có quyền xem{why}. Hãy chia sẻ thư mục “Bất kỳ ai có đường liên kết đều xem được”.", 403)
             raise DriveError(f"Google Drive báo lỗi {r.status_code} {reason}.", 502)
         raise DriveRetry("Google Drive không phản hồi.")
 
@@ -232,7 +255,8 @@ def walk(link: Link, max_files: int) -> tuple[list[DriveFile], int]:
                     other += 1
                     continue
                 out.append(DriveFile(id=f["id"], name=name, mime=mime, size=int(f.get("size") or 0),
-                                     sha256=str(f.get("sha256Checksum") or "").lower(), path=path))
+                                     sha256=str(f.get("sha256Checksum") or "").lower(), path=path,
+                                     resource_key=str(f.get("resourceKey") or "")))
                 if len(out) > max_files:
                     raise DriveError(f"Thư mục có hơn {max_files} ảnh. Hãy chia nhỏ thư mục rồi lấy từng phần.")
             token = page.get("nextPageToken") or ""
