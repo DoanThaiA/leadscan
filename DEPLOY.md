@@ -672,3 +672,36 @@ Trước khi bật cho khách, mua license thương mại của InsightFace (ho�
 
 Ngưỡng khớp (`LEADSCAN_FACE_MATCH` 0.45 = chắc chắn, `LEADSCAN_FACE_MAYBE` 0.30 = có thể) nên hiệu chỉnh lại trên ảnh
 thật của một sự kiện đầu tiên.
+
+### 15.1. Tải cả thư mục & lấy ảnh từ Google Drive
+
+**Tải thư mục từ máy:** ở thẻ "Tải ảnh lên", bấm **Chọn thư mục** hoặc kéo thả cả thư mục. Lấy mọi ảnh JPG / PNG / WebP,
+kể cả thư mục con (bỏ qua tệp ẩn, `.DS_Store`, `Thumbs.db`, tệp không phải ảnh). Thư mục có thư mục con → chọn
+**Mỗi thư mục con là một mục ảnh**: thư mục con cấp 1 thành mục (tab) trên thư viện, mục chưa có thì tự tạo (tối đa 50 mục).
+Không cần cấu hình gì thêm.
+
+**Dán link Google Drive:** thẻ "Lấy ảnh từ Google Drive" → dán link thư mục → **Kiểm tra** (xem số ảnh, ảnh mới / đã có,
+thư mục con — chưa tải gì) → **Lấy ảnh**. Worker `face-worker` tải ảnh về R2 rồi xử lý như ảnh tải từ máy; mỗi lượt
+~2 phút rồi tự xếp hàng lượt tiếp (không chiếm worker lâu; worker khởi động lại thì chạy tiếp từ chỗ dở).
+**Đồng bộ lại** chỉ lấy ảnh mới (theo mã tệp Drive + SHA-256, ảnh đã tải từ máy cũng không lấy trùng). Ảnh xoá trên Drive
+vẫn giữ trên thư viện; không có đồng bộ tự động.
+
+Thư mục phải chia sẻ **"Bất kỳ ai có đường liên kết" → Người xem** (thư mục riêng tư / chỉ chia sẻ cho email chưa hỗ trợ).
+
+Cần 1 API key Google Cloud (miễn phí, quota Drive API rất rộng):
+
+1. https://console.cloud.google.com → tạo project (vd `leadscan-anh`).
+2. **APIs & Services → Library** → tìm **Google Drive API** → **Enable**.
+3. **APIs & Services → Credentials → Create credentials → API key**.
+4. Mở key vừa tạo → **API restrictions: Restrict key → chỉ chọn Google Drive API**; **Application restrictions:
+   IP addresses** → IP công khai của VPS. Lưu.
+5. Thêm vào `.env` trên VPS rồi deploy (không cần build lại face-svc):
+
+```bash
+LEADSCAN_GDRIVE_API_KEY=<key>
+docker compose up -d api worker face-worker
+```
+
+Chưa có key thì thẻ Drive hiện cảnh báo, các phần khác vẫn chạy. Lỗi hay gặp: "chưa chia sẻ" (đổi quyền chia sẻ thư mục),
+"API key không hợp lệ / chưa bật Google Drive API" (kiểm tra bước 2 và 4), ảnh > `LEADSCAN_PHOTO_MAX_MB` (40 MB) bị bỏ qua
+và liệt kê trong "ảnh lỗi".

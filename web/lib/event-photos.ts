@@ -48,10 +48,47 @@ export interface PhotoAdminList {
   stats: PhotoStats;
   statuses: Record<string, string>;
   face_statuses: Record<string, string>;
+  sources: PhotoSource[];
+  gdrive_ready: boolean;
   items: PhotoAdminItem[];
   total: number;
   page: number;
   pages: number;
+}
+
+/** Thư mục Google Drive đã dán link (lấy ảnh / đồng bộ lại). */
+export interface PhotoSource {
+  id: number;
+  kind: string;
+  url: string;
+  name: string;
+  category: string;
+  split_subfolders: boolean;
+  status: "queued" | "running" | "done" | "failed";
+  error: string;
+  found: number;
+  added: number;
+  skipped: number;
+  failed: number;
+  failures: { id: string; name: string; error: string }[];
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+/** Kết quả "Kiểm tra" link Drive — chưa lấy ảnh nào. */
+export interface DriveCheck {
+  folder_id: string;
+  name: string;
+  images: number;
+  new: number;
+  existing: number;
+  oversize: number;
+  other: number;
+  new_size: number;
+  root: number;
+  subfolders: { name: string; count: number }[];
+  source_id: number | null;
+  max_mb: number;
 }
 
 export interface Gallery {
@@ -89,6 +126,72 @@ export const FACE_STATUS_CLASS: Record<string, string> = {
 };
 
 export const fmtPoints = (n: number) => n.toLocaleString("vi-VN");
+
+export const fmtBytes = (n: number) =>
+  n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} GB` : n >= 1024 ** 2 ? `${(n / 1024 ** 2).toFixed(0)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+
+const IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
+const IMAGE_MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const JUNK = /^(\.|__MACOSX$|Thumbs\.db$|desktop\.ini$)/i;
+
+/** 1 tệp ảnh kèm đường dẫn thư mục con (tính từ thư mục đã chọn / kéo thả). */
+export type PickedFile = { file: File; dir: string[] };
+
+/** Ảnh JPG / PNG / WebP — theo loại tệp, máy không nhận ra loại thì theo đuôi. */
+export function isPhoto(f: File): boolean {
+  return f.type ? f.type in { "image/jpeg": 1, "image/png": 1, "image/webp": 1 } : IMAGE_EXT.test(f.name);
+}
+
+export function photoMime(f: File): string {
+  return f.type || IMAGE_MIME[f.name.split(".").pop()?.toLowerCase() ?? ""] || "image/jpeg";
+}
+
+/** Tệp từ <input webkitdirectory>: webkitRelativePath = "Thư mục/Con/a.jpg" → dir = ["Con"] (bỏ tên thư mục gốc). */
+export function fromDirectoryInput(list: FileList): PickedFile[] {
+  return Array.from(list)
+    .map((file) => {
+      const parts = (file.webkitRelativePath || file.name).split("/");
+      return { file, dir: parts.slice(1, -1) };
+    })
+    .filter((p) => !p.dir.some((d) => JUNK.test(d)) && !JUNK.test(p.file.name));
+}
+
+/** Kéo thả: tệp lẻ + thư mục (đọc đệ quy). Kéo 1 thư mục → bỏ tên thư mục đó; kéo nhiều thư mục → giữ tên từng thư mục
+ *  (mỗi thư mục là 1 thư mục con cấp 1). */
+export async function fromDrop(dt: DataTransfer): Promise<PickedFile[]> {
+  const entries = Array.from(dt.items)
+    .filter((i) => i.kind === "file")
+    .map((i) => i.webkitGetAsEntry?.())
+    .filter((e): e is FileSystemEntry => !!e);
+  if (!entries.length) return Array.from(dt.files).map((file) => ({ file, dir: [] }));
+  const dirs = entries.filter((e) => e.isDirectory);
+  const keepTop = dirs.length > 1;
+  const out: PickedFile[] = [];
+  for (const e of entries) {
+    if (JUNK.test(e.name)) continue;
+    if (e.isFile) out.push({ file: await entryFile(e as FileSystemFileEntry), dir: [] });
+    else await walkDir(e as FileSystemDirectoryEntry, keepTop ? [e.name] : [], out);
+  }
+  return out;
+}
+
+async function walkDir(dir: FileSystemDirectoryEntry, path: string[], out: PickedFile[]): Promise<void> {
+  const reader = dir.createReader();
+  for (;;) {
+    // readEntries trả từng đợt (Chrome: tối đa 100) → đọc tới khi rỗng
+    const batch = await new Promise<FileSystemEntry[]>((res, rej) => reader.readEntries(res, rej));
+    if (!batch.length) break;
+    for (const e of batch) {
+      if (JUNK.test(e.name)) continue;
+      if (e.isFile) out.push({ file: await entryFile(e as FileSystemFileEntry), dir: path });
+      else await walkDir(e as FileSystemDirectoryEntry, [...path, e.name], out);
+    }
+  }
+}
+
+function entryFile(e: FileSystemFileEntry): Promise<File> {
+  return new Promise((res, rej) => e.file(res, rej));
+}
 
 /** SHA-256 của tệp (hex) — server dùng để bỏ qua ảnh trùng. */
 export async function sha256Hex(file: Blob): Promise<string> {

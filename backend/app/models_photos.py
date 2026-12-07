@@ -6,6 +6,8 @@ Event (photos_enabled, face_search_until, photo_categories; photo_price không c
   └─ EventPhoto            1 ảnh: bản gốc (R2 riêng tư) + bản xem trước có watermark + ảnh nhỏ; downloads = lượt tải gốc
        └─ EventPhotoFace   1 khuôn mặt trong ảnh: khung (tỉ lệ 0–1), điểm phát hiện, độ nét, vector ArcFace 512 chiều
   PhotoDownload            (cũ) doanh nghiệp đã trả điểm cho ảnh nào — giữ làm lịch sử, không ghi mới
+  EventPhotoSource         thư mục Google Drive đã dán link → worker lấy ảnh về (services/event_photo_sources.py);
+                           EventPhoto.source_id / external_id (mã tệp Drive) để đồng bộ lại không lấy trùng
   FaceSearch               nhật ký lượt tìm bằng selfie (member_id NULL = khách không đăng nhập). KHÔNG lưu ảnh selfie,
                            không lưu vector selfie (cột embedding chỉ còn dữ liệu cũ, worker xoá sau 24 giờ).
 
@@ -41,7 +43,10 @@ PHOTO_STATUSES = {
 
 class EventPhoto(Base):
     __tablename__ = "event_photos"
-    __table_args__ = (UniqueConstraint("event_id", "sha256", name="uq_event_photo_sha"),)
+    __table_args__ = (
+        UniqueConstraint("event_id", "sha256", name="uq_event_photo_sha"),
+        UniqueConstraint("event_id", "external_id", name="uq_event_photo_external"),  # 1 tệp Drive = 1 ảnh / sự kiện
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
@@ -63,9 +68,52 @@ class EventPhoto(Base):
     face_status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")  # FACE_STATUSES
     face_error: Mapped[str] = mapped_column(String(300), default="", server_default="")
     uploaded_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    # ảnh lấy từ Google Drive: nguồn + mã tệp trên Drive (NULL = admin tải lên từ máy)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("event_photo_sources.id", ondelete="SET NULL"), index=True)
+    external_id: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+SOURCE_STATUSES = {
+    "queued": "Chờ lấy ảnh",
+    "running": "Đang lấy ảnh",
+    "done": "Xong",
+    "failed": "Lỗi",
+}
+
+
+class EventPhotoSource(Base):
+    """1 thư mục Google Drive (chia sẻ "Bất kỳ ai có đường liên kết") gắn với sự kiện. Lấy ảnh / đồng bộ lại: worker
+    duyệt thư mục (cả thư mục con), tải ảnh chưa có về R2 rồi đưa vào hàng đợi xử lý như ảnh tải lên từ máy.
+    Ảnh bị xoá trên Drive không bị xoá khỏi thư viện. Bộ đếm (found / added / skipped / failed) tính cho lần chạy gần nhất."""
+
+    __tablename__ = "event_photo_sources"
+    __table_args__ = (UniqueConstraint("event_id", "folder_id", name="uq_event_photo_source"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16), default="gdrive")
+    folder_id: Mapped[str] = mapped_column(String(200))
+    resource_key: Mapped[str] = mapped_column(String(100), default="")
+    url: Mapped[str] = mapped_column(String(500), default="")
+    name: Mapped[str] = mapped_column(String(200), default="")  # tên thư mục trên Drive
+    category: Mapped[str] = mapped_column(String(60), default="")  # mục ảnh cho ảnh ở thư mục gốc (và mọi ảnh nếu không chia)
+    split_subfolders: Mapped[bool] = mapped_column(default=False)  # mỗi thư mục con cấp 1 = 1 mục ảnh
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)  # SOURCE_STATUSES
+    error: Mapped[str] = mapped_column(String(300), default="")
+    found: Mapped[int] = mapped_column(Integer, default=0)  # ảnh trên Drive
+    added: Mapped[int] = mapped_column(Integer, default=0)  # đã lấy về lần này
+    skipped: Mapped[int] = mapped_column(Integer, default=0)  # đã có trong thư viện
+    failed: Mapped[int] = mapped_column(Integer, default=0)
+    failures: Mapped[list] = mapped_column(JSON, default=list)  # [{name, error}] tối đa 50 tệp lỗi gần nhất
+    attempts: Mapped[int] = mapped_column(Integer, default=0)  # lần thử lại khi Drive lỗi tạm
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)  # nhịp sống khi đang chạy
 
 
 class EventPhotoFace(Base):

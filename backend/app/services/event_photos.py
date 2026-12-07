@@ -107,13 +107,35 @@ def _normalize(v: list[float]) -> list[float]:
 
 # ------------------------------------------------------------------ admin: tải lên
 
+MAX_CATEGORIES = 50
 
-def init_batch(db: Session, e: Event, files: list[dict], category: str, admin_id: int | None) -> list[dict]:
+
+def clean_category(name: str) -> str:
+    return " ".join(str(name or "").split())[:60]
+
+
+def ensure_category(e: Event, name: str, create: bool) -> str:
+    """Mục ảnh hợp lệ của sự kiện. create=True (tải thư mục chia theo thư mục con / lấy từ Drive) → mục chưa có thì
+    thêm vào danh sách mục của sự kiện (tối đa MAX_CATEGORIES). Trả tên mục đã chuẩn hoá; "" = không chia mục."""
+    name = clean_category(name)
+    if not name:
+        return ""
+    cats = list(e.photo_categories or [])
+    if name in cats:
+        return name
+    if not create:
+        raise HTTPException(400, "Mục ảnh không có trong danh sách mục của sự kiện.")
+    if len(cats) >= MAX_CATEGORIES:
+        raise HTTPException(400, f"Sự kiện đã có {MAX_CATEGORIES} mục ảnh — không thêm được mục mới.")
+    e.photo_categories = [*cats, name]  # gán list mới để SQLAlchemy biết cột JSON đã đổi
+    return name
+
+
+def init_batch(db: Session, e: Event, files: list[dict], category: str, admin_id: int | None, create_category: bool = False) -> list[dict]:
     """files: [{filename, size, sha256}] → mỗi tệp {sha256, photo_id, upload_url, content_type} hoặc {sha256, duplicate}."""
     st = _require_storage()
     cfg = get_settings()
-    if category and category not in (e.photo_categories or []):
-        raise HTTPException(400, "Mục ảnh không có trong danh sách mục của sự kiện.")
+    category = ensure_category(e, category, create_category)
     shas = [str(f.get("sha256", "")).lower() for f in files]
     existing = {p.sha256: p for p in db.scalars(select(EventPhoto).where(EventPhoto.event_id == e.id, EventPhoto.sha256.in_(shas)))}
     out: list[dict] = []

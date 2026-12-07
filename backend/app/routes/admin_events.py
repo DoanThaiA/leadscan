@@ -27,7 +27,7 @@ from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, OCR_STATUSES, 
 from app.schemas_events import EventIn, EventOut, RegistrationAdminIn, RegistrationOut
 from app.schemas_jobs import CoverInitIn
 from app.schemas_jobs import slugify
-from app.services import event_dashboard, event_files, event_membership, event_photos, events as ev, job_covers, ocr
+from app.services import event_dashboard, event_files, event_membership, event_photo_sources, event_photos, events as ev, job_covers, ocr
 from app.services.notify import event_inbox, mail_provider
 from app.services.storage import StorageError
 from app.worker import deliver_event_registration, enqueue_event_paid
@@ -246,6 +246,7 @@ def delete_event(eid: int, request: Request, user: AdminUser = Depends(require_p
     # tự gỡ liên kết (SQLite khi dev không bật khoá ngoại nên ON DELETE SET NULL không chạy)
     db.execute(update(EventRegistration).where(EventRegistration.event_id == e.id).values(event_id=None))
     event_photos.delete_event_photos(db, e.id)  # ảnh trên R2 + dữ liệu khuôn mặt
+    event_photo_sources.delete_event_sources(db, e.id)
     db.delete(e)
     db.commit()
 

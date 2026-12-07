@@ -48,7 +48,8 @@ celery_app.conf.update(
         "event-photos-cleanup": {"task": "leadscan.event_photos_cleanup", "schedule": 1800.0},
     },
     # nhận diện khuôn mặt nặng CPU → hàng đợi riêng, container face-worker (docker-compose) chỉ nghe queue này
-    task_routes={"leadscan.index_event_photo": {"queue": "faces"}},
+    # lấy ảnh từ Google Drive cũng vào queue này (tải ảnh lớn, không chiếm worker gửi email)
+    task_routes={"leadscan.index_event_photo": {"queue": "faces"}, "leadscan.import_photo_source": {"queue": "faces"}},
 )
 
 
@@ -1082,10 +1083,33 @@ def index_event_photo_task(self, photo_id: int) -> None:
         event_photos.mark_failed(photo_id, f"Lỗi xử lý: {e}")
 
 
+@celery_app.task(name="leadscan.import_photo_source", bind=True, max_retries=3, acks_late=True)
+def import_photo_source_task(self, source_id: int) -> None:
+    """Lấy ảnh từ 1 thư mục Google Drive — mỗi lượt ≤ 2 phút rồi tự xếp hàng lượt tiếp. Drive giới hạn tốc độ / mạng lỗi
+    → thử lại sau 1, 2, 4 phút (ảnh đã lấy được giữ nguyên, lượt sau chạy tiếp)."""
+    from app.services import event_photo_sources as src
+
+    try:
+        more = src.run(source_id)
+    except src.Retry as e:
+        if self.request.retries < self.max_retries and not get_settings().celery_eager:
+            src.note_retry(source_id, str(e))
+            raise self.retry(countdown=60 * 2**self.request.retries) from e
+        src.fail(source_id, str(e))
+        return
+    except Exception as e:  # noqa: BLE001
+        log.exception("Lấy ảnh từ Drive (nguồn #%s) lỗi", source_id)
+        src.fail(source_id, f"Lỗi: {e}")
+        return
+    if more:
+        enqueue(import_photo_source_task, source_id)
+
+
 @celery_app.task(name="leadscan.event_photos_cleanup")
 def event_photos_cleanup_task() -> None:
-    from app.services import event_photos
+    from app.services import event_photo_sources, event_photos
 
     out = event_photos.cleanup()
+    out["drive_requeued"] = event_photo_sources.cleanup()
     if any(out.values()):
         log.info("Dọn ảnh sự kiện: %s", out)

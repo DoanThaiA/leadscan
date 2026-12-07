@@ -8,15 +8,34 @@ import { useAdmin } from "@/components/admin/AdminContext";
 import { Field, Icon, Skeleton } from "@/components/admin/ui";
 import { useSite } from "@/components/sites/SiteContext";
 import { api, errMsg, qs } from "@/lib/admin/api";
-import { FACE_STATUS_CLASS, PHOTO_STATUS_CLASS, fmtPoints, pool, sha256Hex, type PhotoAdminList, type PhotoSettings } from "@/lib/event-photos";
+import {
+  FACE_STATUS_CLASS,
+  PHOTO_STATUS_CLASS,
+  fmtBytes,
+  fmtPoints,
+  fromDirectoryInput,
+  fromDrop,
+  isPhoto,
+  photoMime,
+  pool,
+  sha256Hex,
+  type DriveCheck,
+  type PhotoAdminList,
+  type PhotoSettings,
+  type PhotoSource,
+  type PickedFile,
+} from "@/lib/event-photos";
 import { SITES, type SiteKey } from "@/lib/sites";
 
 const BATCH = 50; // số tệp mỗi lần xin link tải lên
 const PARALLEL = 4; // số tệp tải lên R2 cùng lúc
 const OK_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const SOURCE_CLASS: Record<string, string> = { queued: "s-contacted", running: "s-contacted", done: "s-active", failed: "s-rejected" };
+const SOURCE_LABEL: Record<string, string> = { queued: "Chờ lấy ảnh", running: "Đang lấy ảnh", done: "Xong", failed: "Lỗi" };
 
 type InitFile = { sha256: string; photo_id?: number; upload_url?: string; content_type?: string; duplicate?: boolean; error?: string };
-type Progress = { total: number; hashed: number; uploaded: number; dup: number; failed: string[]; running: boolean };
+type Progress = { total: number; hashed: number; uploaded: number; dup: number; failed: string[]; running: boolean; group: string; skipped: number };
+type Group = { category: string; create: boolean; files: File[] };
 
 export default function EventPhotosAdminPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,11 +63,12 @@ export default function EventPhotosAdminPage() {
   // còn ảnh đang chờ / đang xử lý / chờ nhận diện → tự làm mới mỗi 4 giây
   const busy = data ? (data.stats.by_status.pending ?? 0) + (data.stats.by_status.processing ?? 0) : 0;
   const facesBusy = data?.stats.face_ready ? data.stats.by_face.pending ?? 0 : 0;
+  const driveBusy = data?.sources.some((s) => s.status === "queued" || s.status === "running") ?? false;
   useEffect(() => {
-    if (!busy && !facesBusy) return;
+    if (!busy && !facesBusy && !driveBusy) return;
     const t = setInterval(load, 4000);
     return () => clearInterval(t);
-  }, [busy, facesBusy, load]);
+  }, [busy, facesBusy, driveBusy, load]);
 
   useEffect(() => {
     if (data) document.title = `Ảnh · ${data.event.title}`;
@@ -116,8 +136,13 @@ export default function EventPhotosAdminPage() {
       </div>
 
       <div className="adm-grid side" style={{ marginBottom: 16 }}>
-        <Uploader eventId={id} categories={data.settings.photo_categories} disabled={!editable || !st.storage_ready} onDone={load} />
-        <SettingsCard eventId={id} initial={data.settings} disabled={!editable} onSaved={load} />
+        <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
+          <Uploader eventId={id} categories={data.settings.photo_categories} disabled={!editable || !st.storage_ready} onDone={load} />
+          <DriveCard eventId={id} categories={data.settings.photo_categories} sources={data.sources} ready={data.gdrive_ready}
+            disabled={!editable || !st.storage_ready} onChange={load} />
+        </div>
+        {/* tải thư mục / lấy từ Drive có thể tạo mục mới → dựng lại thẻ để ô "Mục ảnh" không giữ danh sách cũ (lưu sẽ xoá mục mới) */}
+        <SettingsCard key={data.settings.photo_categories.join("|")} eventId={id} initial={data.settings} disabled={!editable} onSaved={load} />
       </div>
 
       <div className="adm-card">
@@ -242,72 +267,109 @@ function SettingsCard({ eventId, initial, disabled, onSaved }: { eventId: string
   );
 }
 
+/** Nhóm ảnh theo thư mục con cấp 1 (mỗi thư mục con = 1 mục ảnh, mục chưa có thì server tạo). Ảnh ở thư mục gốc → mục đang chọn. */
+function toGroups(items: PickedFile[], split: boolean, category: string): Group[] {
+  const by = new Map<string, File[]>();
+  for (const it of items) {
+    const k = split && it.dir.length ? it.dir[0] : "";
+    by.set(k, [...(by.get(k) ?? []), it.file]);
+  }
+  return [...by].map(([k, files]) => ({ category: k || category, create: !!k, files }));
+}
+
+function subfolderCounts(items: PickedFile[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const it of items) if (it.dir.length && isPhoto(it.file)) m.set(it.dir[0], (m.get(it.dir[0]) ?? 0) + 1);
+  return [...m];
+}
+
 function Uploader({ eventId, categories, disabled, onDone }: { eventId: string; categories: string[]; disabled: boolean; onDone: () => void }) {
   const [category, setCategory] = useState("");
   const [drag, setDrag] = useState(false);
   const [p, setP] = useState<Progress | null>(null);
+  const [folder, setFolder] = useState<PickedFile[] | null>(null); // thư mục có thư mục con — chờ chọn cách chia mục
+  const [split, setSplit] = useState(true);
   const input = useRef<HTMLInputElement>(null);
+  const dirInput = useRef<HTMLInputElement>(null);
+  const busy = disabled || !!p?.running;
 
   useEffect(() => {
     if (category && !categories.includes(category)) setCategory("");
   }, [categories, category]);
+  useEffect(() => {
+    dirInput.current?.setAttribute("webkitdirectory", ""); // chọn cả thư mục (React chưa khai báo thuộc tính này)
+  }, []);
 
-  async function run(fileList: FileList | File[]) {
-    const files = Array.from(fileList).filter((f) => OK_TYPES.includes(f.type));
-    const skipped = Array.from(fileList).length - files.length;
-    if (!files.length) {
-      alert("Chỉ nhận ảnh JPG, PNG hoặc WebP.");
+  function picked(items: PickedFile[]) {
+    if (!items.length) return;
+    if (items.some((it) => it.dir.length && isPhoto(it.file))) setFolder(items);
+    else run([{ category, create: false, files: items.map((it) => it.file) }]);
+  }
+
+  async function run(groups: Group[]) {
+    setFolder(null);
+    const skipped = groups.flatMap((g) => g.files).filter((f) => !isPhoto(f)).length;
+    groups = groups.map((g) => ({ ...g, files: g.files.filter(isPhoto) })).filter((g) => g.files.length);
+    const total = groups.reduce((n, g) => n + g.files.length, 0);
+    if (!total) {
+      alert("Không có ảnh JPG, PNG hoặc WebP nào.");
       return;
     }
-    const prog: Progress = { total: files.length, hashed: 0, uploaded: 0, dup: 0, failed: skipped ? [`${skipped} tệp không phải ảnh JPG/PNG/WebP`] : [], running: true };
+    const prog: Progress = {
+      total, hashed: 0, uploaded: 0, dup: 0, running: true, group: "", skipped, failed: [],
+    };
     const bump = () => setP({ ...prog, failed: [...prog.failed] });
     bump();
-    for (let i = 0; i < files.length; i += BATCH) {
-      const part = files.slice(i, i + BATCH);
-      const shas: string[] = [];
-      for (const f of part) {
-        shas.push(await sha256Hex(f));
-        prog.hashed++;
-        bump();
-      }
-      let res: { files: InitFile[] };
-      try {
-        res = await api.post<{ files: InitFile[] }>(`/events/${eventId}/photos/init`, {
-          category,
-          files: part.map((f, j) => ({ filename: f.name, size: f.size, sha256: shas[j] })),
+    for (const g of groups) {
+      prog.group = g.create ? g.category : "";
+      for (let i = 0; i < g.files.length; i += BATCH) {
+        const part = g.files.slice(i, i + BATCH);
+        const shas: string[] = [];
+        for (const f of part) {
+          shas.push(await sha256Hex(f));
+          prog.hashed++;
+          bump();
+        }
+        let res: { files: InitFile[] };
+        try {
+          res = await api.post<{ files: InitFile[] }>(`/events/${eventId}/photos/init`, {
+            category: g.category,
+            create_category: g.create,
+            files: part.map((f, j) => ({ filename: f.name, size: f.size, sha256: shas[j] })),
+          });
+        } catch (e) {
+          prog.failed.push(`${g.category ? `${g.category}: ` : ""}${errMsg(e)}`);
+          bump();
+          continue;
+        }
+        const done: number[] = [];
+        await pool(res.files, PARALLEL, async (r, j) => {
+          const f = part[j];
+          if (r.duplicate) {
+            prog.dup++;
+          } else if (r.error || !r.upload_url || !r.photo_id) {
+            prog.failed.push(`${f.name}: ${r.error ?? "lỗi"}`);
+          } else {
+            try {
+              const put = await fetch(r.upload_url, { method: "PUT", headers: { "Content-Type": r.content_type ?? photoMime(f) }, body: f });
+              if (!put.ok) throw new Error(String(put.status));
+              done.push(r.photo_id);
+              prog.uploaded++;
+            } catch {
+              prog.failed.push(`${f.name}: không tải lên được`);
+            }
+          }
+          bump();
         });
-      } catch (e) {
-        prog.failed.push(errMsg(e));
-        bump();
-        continue;
-      }
-      const done: number[] = [];
-      await pool(res.files, PARALLEL, async (r, j) => {
-        const f = part[j];
-        if (r.duplicate) {
-          prog.dup++;
-        } else if (r.error || !r.upload_url || !r.photo_id) {
-          prog.failed.push(`${f.name}: ${r.error ?? "lỗi"}`);
-        } else {
+        if (done.length) {
           try {
-            const put = await fetch(r.upload_url, { method: "PUT", headers: { "Content-Type": r.content_type ?? f.type }, body: f });
-            if (!put.ok) throw new Error(String(put.status));
-            done.push(r.photo_id);
-            prog.uploaded++;
-          } catch {
-            prog.failed.push(`${f.name}: không tải lên được`);
+            await api.post(`/events/${eventId}/photos/complete`, { ids: done });
+          } catch (e) {
+            prog.failed.push(errMsg(e));
           }
         }
-        bump();
-      });
-      if (done.length) {
-        try {
-          await api.post(`/events/${eventId}/photos/complete`, { ids: done });
-        } catch (e) {
-          prog.failed.push(errMsg(e));
-        }
+        onDone();
       }
-      onDone();
     }
     prog.running = false;
     bump();
@@ -315,6 +377,10 @@ function Uploader({ eventId, categories, disabled, onDone }: { eventId: string; 
   }
 
   const pct = p ? Math.round(((p.uploaded + p.dup + p.failed.length) / Math.max(1, p.total)) * 100) : 0;
+  const subs = folder ? subfolderCounts(folder) : [];
+  const folderPhotos = folder ? folder.filter((it) => isPhoto(it.file)).length : 0;
+  const rootPhotos = folder ? folder.filter((it) => !it.dir.length && isPhoto(it.file)).length : 0;
+  const rootCat = category || "Không chia mục";
 
   return (
     <div className="adm-card">
@@ -322,32 +388,66 @@ function Uploader({ eventId, categories, disabled, onDone }: { eventId: string; 
       <div className="bd" style={{ display: "grid", gap: 12 }}>
         {categories.length ? (
           <Field label="Mục ảnh" htmlFor="ph-cat">
-            <select id="ph-cat" className="adm-input" value={category} onChange={(e) => setCategory(e.target.value)} disabled={disabled || p?.running}>
+            <select id="ph-cat" className="adm-input" value={category} onChange={(e) => setCategory(e.target.value)} disabled={busy}>
               <option value="">(Không chia mục)</option>
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </Field>
         ) : null}
         <div
-          className={`ph-drop${drag ? " on" : ""}${disabled || p?.running ? " off" : ""}`}
+          className={`ph-drop${drag ? " on" : ""}${busy ? " off" : ""}`}
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
           onDragLeave={() => setDrag(false)}
-          onDrop={(e) => { e.preventDefault(); setDrag(false); if (!disabled && !p?.running) run(e.dataTransfer.files); }}
-          onClick={() => !disabled && !p?.running && input.current?.click()}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            if (busy) return;
+            fromDrop(e.dataTransfer).then(picked, () => alert("Không đọc được thư mục — hãy dùng nút “Chọn thư mục”."));
+          }}
+          onClick={() => !busy && input.current?.click()}
           role="button"
           tabIndex={0}
         >
           <Icon name="plus" size={22} />
-          <b>Kéo thả ảnh vào đây hoặc bấm để chọn</b>
+          <b>Kéo thả ảnh hoặc cả thư mục vào đây, hoặc bấm để chọn ảnh</b>
           <span>JPG, PNG, WebP · chọn được hàng trăm ảnh một lần · ảnh trùng tự bỏ qua</span>
-          <input ref={input} type="file" accept={OK_TYPES.join(",")} multiple hidden onChange={(e) => { if (e.target.files) run(e.target.files); e.target.value = ""; }} />
+          <input ref={input} type="file" accept={OK_TYPES.join(",")} multiple hidden
+            onChange={(e) => { if (e.target.files) picked(Array.from(e.target.files).map((file) => ({ file, dir: [] }))); e.target.value = ""; }} />
         </div>
+        <input ref={dirInput} type="file" multiple hidden
+          onChange={(e) => { if (e.target.files) picked(fromDirectoryInput(e.target.files)); e.target.value = ""; }} />
+        <div className="adm-actions" style={{ alignItems: "center" }}>
+          <button type="button" className="adm-btn sm" disabled={busy} onClick={() => dirInput.current?.click()}>
+            <Icon name="layers" size={14} /> Chọn thư mục
+          </button>
+          <span className="muted" style={{ fontSize: 12.5 }}>Lấy mọi ảnh trong thư mục, kể cả thư mục con.</span>
+        </div>
+        {folder ? (
+          <div className="adm-alert info" style={{ display: "grid", gap: 8 }}>
+            <b>{folderPhotos} ảnh · {subs.length} thư mục con{rootPhotos ? ` · ${rootPhotos} ảnh ở thư mục gốc` : ""}</b>
+            <ul style={{ margin: 0, paddingLeft: 18, maxHeight: 140, overflow: "auto", fontSize: 13 }}>
+              {subs.map(([n, c]) => <li key={n}>{n} — {c} ảnh{split && !categories.includes(n.trim()) ? " · mục mới" : ""}</li>)}
+            </ul>
+            <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} />
+              Mỗi thư mục con là một mục ảnh (mục chưa có sẽ được tạo)
+            </label>
+            <span className="muted" style={{ fontSize: 12.5 }}>
+              {split ? (rootPhotos ? `Ảnh ở thư mục gốc vào mục “${rootCat}”.` : "") : `Tất cả ảnh vào mục “${rootCat}”.`}
+            </span>
+            <div className="adm-actions">
+              <button type="button" className="adm-btn primary sm" onClick={() => run(toGroups(folder, split, category))}>Tải {folderPhotos} ảnh lên</button>
+              <button type="button" className="adm-btn sm" onClick={() => setFolder(null)}>Huỷ</button>
+            </div>
+          </div>
+        ) : null}
         {p ? (
           <div className="ph-progress">
             <div className="track"><i style={{ width: `${pct}%` }} /></div>
             <span>
-              {p.running ? `Đang tải ${p.uploaded + p.dup + p.failed.length}/${p.total}` : `Xong: ${p.uploaded} ảnh mới`}
+              {p.running ? `Đang tải ${p.uploaded + p.dup + p.failed.length}/${p.total}${p.group ? ` · mục “${p.group}”` : ""}` : `Xong: ${p.uploaded} ảnh mới`}
               {p.dup ? ` · ${p.dup} ảnh trùng bỏ qua` : ""}
+              {p.skipped ? ` · ${p.skipped} tệp không phải ảnh JPG/PNG/WebP bỏ qua` : ""}
               {p.running && p.hashed < p.total ? ` · đã kiểm tra ${p.hashed}` : ""}
             </span>
             {p.failed.length ? (
@@ -357,6 +457,173 @@ function Uploader({ eventId, categories, disabled, onDone }: { eventId: string; 
               </details>
             ) : null}
             {!p.running ? <span className="muted">Ảnh đang được xử lý nền (ảnh nhỏ, watermark, nhận diện khuôn mặt) — danh sách tự cập nhật.</span> : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function DriveCard({ eventId, categories, sources, ready, disabled, onChange }: {
+  eventId: string;
+  categories: string[];
+  sources: PhotoSource[];
+  ready: boolean;
+  disabled: boolean;
+  onChange: () => void;
+}) {
+  const [url, setUrl] = useState("");
+  const [category, setCategory] = useState("");
+  const [split, setSplit] = useState(true);
+  const [check, setCheck] = useState<DriveCheck | null>(null);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    if (category && !categories.includes(category)) setCategory("");
+  }, [categories, category]);
+
+  async function act(key: string, fn: () => Promise<void>) {
+    setBusy(key);
+    setErr("");
+    try {
+      await fn();
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const doCheck = () =>
+    act("check", async () => {
+      setCheck(null);
+      setCheck(await api.post<DriveCheck>(`/events/${eventId}/photos/drive/check`, { url: url.trim() }));
+    });
+  const doImport = () =>
+    act("import", async () => {
+      await api.post<PhotoSource>(`/events/${eventId}/photos/drive/import`, {
+        url: url.trim(),
+        category,
+        split_subfolders: split && !!check?.subfolders.length,
+      });
+      setUrl("");
+      setCheck(null);
+      onChange();
+    });
+  const sync = (s: PhotoSource) =>
+    act(`sync-${s.id}`, async () => {
+      await api.post(`/events/${eventId}/photos/drive/${s.id}/sync`);
+      onChange();
+    });
+  const remove = (s: PhotoSource) => {
+    if (!confirm(`Bỏ thư mục “${s.name}”? Ảnh đã lấy về vẫn giữ trên thư viện.`)) return;
+    act(`del-${s.id}`, async () => {
+      await api.del(`/events/${eventId}/photos/drive/${s.id}`);
+      onChange();
+    });
+  };
+
+  const off = disabled || !ready;
+  const splitting = !!check?.subfolders.length && split;
+  return (
+    <div className="adm-card">
+      <div className="hd"><h2>Lấy ảnh từ Google Drive</h2></div>
+      <div className="bd" style={{ display: "grid", gap: 12 }}>
+        {!ready ? (
+          <div className="adm-alert warn">Chưa cấu hình Google Drive (LEADSCAN_GDRIVE_API_KEY) — chưa lấy ảnh từ link Drive được.</div>
+        ) : (
+          <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+            Dán link thư mục Drive đã chia sẻ “Bất kỳ ai có đường liên kết đều xem được”. Hệ thống tự tải mọi ảnh (cả thư mục con) về
+            thư viện. Đồng bộ lại chỉ lấy ảnh mới; ảnh xoá trên Drive vẫn giữ trên thư viện.
+          </p>
+        )}
+        <div style={{ display: "flex", gap: 8 }}>
+          <input className="adm-input" placeholder="https://drive.google.com/drive/folders/…" value={url} disabled={off}
+            onChange={(e) => { setUrl(e.target.value); setCheck(null); }}
+            onKeyDown={(e) => { if (e.key === "Enter" && url.trim() && !busy) doCheck(); }} />
+          <button type="button" className="adm-btn" disabled={off || !url.trim() || !!busy} onClick={doCheck}>
+            {busy === "check" ? "Đang kiểm tra…" : "Kiểm tra"}
+          </button>
+        </div>
+        {check ? (
+          <div className="adm-alert info" style={{ display: "grid", gap: 8 }}>
+            <b>{check.name}</b>
+            <span>
+              {check.images} ảnh · <b>{check.new} ảnh mới</b>{check.new ? ` (${fmtBytes(check.new_size)})` : ""}
+              {check.existing ? ` · ${check.existing} đã có trên thư viện` : ""}
+              {check.oversize ? ` · ${check.oversize} ảnh lớn hơn ${check.max_mb} MB (bỏ qua)` : ""}
+              {check.other ? ` · ${check.other} tệp không phải ảnh (bỏ qua)` : ""}
+            </span>
+            {check.subfolders.length ? (
+              <>
+                <ul style={{ margin: 0, paddingLeft: 18, maxHeight: 140, overflow: "auto", fontSize: 13 }}>
+                  {check.root ? <li>(thư mục gốc) — {check.root} ảnh</li> : null}
+                  {check.subfolders.map((s) => <li key={s.name}>{s.name} — {s.count} ảnh{split && !categories.includes(s.name.trim()) ? " · mục mới" : ""}</li>)}
+                </ul>
+                <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} />
+                  Mỗi thư mục con là một mục ảnh (mục chưa có sẽ được tạo)
+                </label>
+              </>
+            ) : null}
+            {categories.length && (!splitting || check.root) ? (
+              <Field label={splitting ? "Mục cho ảnh ở thư mục gốc" : "Mục ảnh"} htmlFor="gd-cat">
+                <select id="gd-cat" className="adm-input" value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <option value="">(Không chia mục)</option>
+                  {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </Field>
+            ) : null}
+            {check.source_id ? <span className="muted" style={{ fontSize: 12.5 }}>Thư mục này đã thêm trước đó — lấy ảnh = đồng bộ lại với cài đặt mới.</span> : null}
+            <div className="adm-actions">
+              <button type="button" className="adm-btn primary sm" disabled={!!busy || !check.new} onClick={doImport}>
+                {busy === "import" ? "Đang bắt đầu…" : check.new ? `Lấy ${check.new} ảnh` : "Không có ảnh mới"}
+              </button>
+              <button type="button" className="adm-btn sm" onClick={() => setCheck(null)}>Huỷ</button>
+            </div>
+          </div>
+        ) : null}
+        {err ? <div className="adm-alert">{err}</div> : null}
+        {sources.length ? (
+          <div style={{ display: "grid", gap: 10 }}>
+            {sources.map((s) => {
+              const running = s.status === "queued" || s.status === "running";
+              const doneN = s.added + s.skipped + s.failed;
+              return (
+                <div key={s.id} className="ph-progress" style={{ borderTop: "1px solid var(--line-2)", paddingTop: 10 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <a href={s.url} target="_blank" rel="noopener" style={{ fontWeight: 600 }}>{s.name || "Thư mục Drive"}</a>
+                    <span className={`adm-badge ${SOURCE_CLASS[s.status] ?? ""}`}>{SOURCE_LABEL[s.status] ?? s.status}</span>
+                    {s.split_subfolders || s.category ? (
+                      <span className="muted" style={{ fontSize: 12.5 }}>{s.split_subfolders ? "chia mục theo thư mục con" : `mục “${s.category}”`}</span>
+                    ) : null}
+                    {disabled ? null : (
+                      <div className="adm-actions" style={{ marginLeft: "auto" }}>
+                        <button type="button" className="adm-btn sm" disabled={running || !!busy || !ready} onClick={() => sync(s)}>
+                          <Icon name="refresh" size={14} /> Đồng bộ lại
+                        </button>
+                        <button type="button" className="adm-btn sm danger" disabled={!!busy} onClick={() => remove(s)} title="Bỏ thư mục (giữ ảnh đã lấy)">
+                          <Icon name="trash" size={14} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {running && s.found ? <div className="track"><i style={{ width: `${Math.min(100, Math.round((doneN / s.found) * 100))}%` }} /></div> : null}
+                  <span>
+                    {s.status === "queued" ? "Đang chờ lấy ảnh…" : `${s.found} ảnh trên Drive · ${s.added} ảnh mới${s.skipped ? ` · ${s.skipped} đã có` : ""}`}
+                    {s.finished_at && !running ? ` · ${new Date(`${s.finished_at}Z`).toLocaleString("vi-VN")}` : ""}
+                  </span>
+                  {s.error ? <span className={s.status === "failed" ? "adm-err" : "muted"}>{s.error}</span> : null}
+                  {s.failures.length ? (
+                    <details>
+                      <summary className="adm-err">{s.failed} ảnh lỗi</summary>
+                      <ul>{s.failures.map((f) => <li key={f.id}>{f.name}: {f.error}</li>)}</ul>
+                    </details>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         ) : null}
       </div>

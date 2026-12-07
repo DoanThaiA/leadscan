@@ -290,6 +290,10 @@ class Settings(BaseSettings):
     photo_downloads_per_hour: int = 300  # lượt tải ảnh gốc mỗi IP mỗi giờ (chống tải hàng loạt)
     face_query_hours: int = 24  # (dữ liệu cũ) xoá vector selfie còn sót sau số giờ này — bản mới không lưu vector selfie
     face_keep_days: int = 7  # xoá vector khuôn mặt của sự kiện sau hạn tìm + số ngày này
+    # Lấy ảnh sự kiện từ thư mục Google Drive chia sẻ công khai (services/gdrive.py) — API key của Google Cloud,
+    # chỉ bật Google Drive API, giới hạn key theo IP máy chủ. Trống = tắt chức năng dán link Drive.
+    gdrive_api_key: str = ""
+    gdrive_max_files: int = 5000  # tối đa số ảnh trong 1 thư mục Drive (kể cả thư mục con)
     face_default_days: int = 30  # sự kiện để trống hạn tìm: hạn = ngày kết thúc sự kiện + số ngày này
 
     # Hàng đợi việc nền (Celery + Redis)

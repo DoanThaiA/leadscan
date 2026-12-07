@@ -15,7 +15,9 @@ from app.db import get_db
 from app.models import AdminUser
 from app.models_photos import FACE_STATUSES, PHOTO_STATUSES, EventPhoto
 from app.routes.admin_events import _get_event, _scope
+from app.services import event_photo_sources as src
 from app.services import event_photos as ph
+from app.services import gdrive
 
 router = APIRouter(prefix="/api/admin/events/{eid}/photos")
 
@@ -25,14 +27,14 @@ MAX_BATCH = 100
 class PhotoSettingsIn(BaseModel):
     photos_enabled: bool
     face_search_until: date | None = None
-    photo_categories: list[str] = Field(default_factory=list, max_length=20)
+    photo_categories: list[str] = Field(default_factory=list, max_length=ph.MAX_CATEGORIES)
 
     @field_validator("photo_categories")
     @classmethod
     def _cats(cls, v: list[str]) -> list[str]:
         out: list[str] = []
         for c in v:
-            c = " ".join(c.split())[:60]
+            c = ph.clean_category(c)
             if c and c not in out:
                 out.append(c)
         return out
@@ -45,13 +47,23 @@ class FileIn(BaseModel):
 
 
 class InitIn(BaseModel):
-    category: str = Field("", max_length=60)
+    category: str = Field("", max_length=200)
+    create_category: bool = False  # tải thư mục, chia mục theo thư mục con → mục chưa có thì tạo
     files: list[FileIn] = Field(min_length=1, max_length=MAX_BATCH)
 
 
 class IdsIn(BaseModel):
     ids: list[int] = Field(default_factory=list, max_length=2000)
     failed_only: bool = False
+
+
+class DriveCheckIn(BaseModel):
+    url: str = Field(min_length=10, max_length=500)
+
+
+class DriveImportIn(DriveCheckIn):
+    category: str = Field("", max_length=60)  # mục cho ảnh ở thư mục gốc (và mọi ảnh nếu không chia theo thư mục con)
+    split_subfolders: bool = False
 
 
 class PhotoPatch(BaseModel):
@@ -99,6 +111,8 @@ def list_photos(
         "stats": ph.admin_stats(db, e),
         "statuses": PHOTO_STATUSES,
         "face_statuses": FACE_STATUSES,
+        "sources": src.list_sources(db, e),
+        "gdrive_ready": gdrive.configured(),
         "items": items,
         "total": total,
         "page": page,
@@ -121,7 +135,8 @@ def save_settings(eid: int, body: PhotoSettingsIn, request: Request, user: Admin
 @router.post("/init")
 def init_upload(eid: int, body: InitIn, request: Request, user: AdminUser = Depends(require_perm("events.edit")), db: Session = Depends(get_db)):
     e = _get_event(db, eid, _scope(request, user))
-    return {"files": ph.init_batch(db, e, [f.model_dump() for f in body.files], body.category, user.id)}
+    files = ph.init_batch(db, e, [f.model_dump() for f in body.files], body.category, user.id, body.create_category)
+    return {"files": files, "categories": e.photo_categories or []}
 
 
 @router.post("/complete")
@@ -142,6 +157,36 @@ def delete_many(eid: int, body: IdsIn, request: Request, user: AdminUser = Depen
     if not body.ids:
         raise HTTPException(400, "Chưa chọn ảnh nào.")
     return {"deleted": ph.delete_photos(db, e, body.ids)}
+
+
+@router.post("/drive/check")
+def drive_check(eid: int, body: DriveCheckIn, request: Request, user: AdminUser = Depends(require_perm("events.edit")), db: Session = Depends(get_db)):
+    """Xem trước thư mục Drive: tên, số ảnh, ảnh mới / đã có, thư mục con — chưa lấy ảnh nào."""
+    e = _get_event(db, eid, _scope(request, user))
+    return src.check(db, e, body.url)
+
+
+@router.post("/drive/import")
+def drive_import(eid: int, body: DriveImportIn, request: Request, user: AdminUser = Depends(require_perm("events.edit")), db: Session = Depends(get_db)):
+    e = _get_event(db, eid, _scope(request, user))
+    s = src.start(db, e, body.url, body.category, body.split_subfolders, user.id)
+    db.refresh(s)
+    return src.item(s)
+
+
+@router.post("/drive/{sid}/sync")
+def drive_sync(eid: int, sid: int, request: Request, user: AdminUser = Depends(require_perm("events.edit")), db: Session = Depends(get_db)):
+    e = _get_event(db, eid, _scope(request, user))
+    s = src.resync(db, e, sid)
+    db.refresh(s)
+    return src.item(s)
+
+
+@router.delete("/drive/{sid}")
+def drive_remove(eid: int, sid: int, request: Request, user: AdminUser = Depends(require_perm("events.edit")), db: Session = Depends(get_db)):
+    e = _get_event(db, eid, _scope(request, user))
+    src.remove(db, e, sid)
+    return {"ok": True}
 
 
 @router.patch("/{pid}")
