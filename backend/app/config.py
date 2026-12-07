@@ -286,9 +286,11 @@ class Settings(BaseSettings):
     face_min_blur: float = 15.0  # độ nét tối thiểu (phương sai Laplacian trên mặt 112px)
     face_match: float = 0.45  # cosine ≥ ngưỡng này = "chắc chắn là bạn" (ArcFace buffalo_l — hiệu chỉnh trên ảnh thật)
     face_maybe: float = 0.30  # cosine ≥ ngưỡng này = "có thể là bạn" (ảnh thật: người khác ≤ 0.24, mặt nhỏ đúng người ~0.32)
-    face_search_per_hour: int = 10  # lượt tìm bằng selfie mỗi tài khoản mỗi giờ
-    face_query_hours: int = 24  # giữ vector selfie bao lâu (để chuyển trang không phải chụp lại)
-    face_keep_days: int = 7  # xoá vector khuôn mặt của sự kiện sau face_search_until + số ngày này
+    face_search_per_hour: int = 30  # lượt tìm bằng selfie mỗi IP mỗi giờ (khách cùng wifi sự kiện dùng chung IP)
+    photo_downloads_per_hour: int = 300  # lượt tải ảnh gốc mỗi IP mỗi giờ (chống tải hàng loạt)
+    face_query_hours: int = 24  # (dữ liệu cũ) xoá vector selfie còn sót sau số giờ này — bản mới không lưu vector selfie
+    face_keep_days: int = 7  # xoá vector khuôn mặt của sự kiện sau hạn tìm + số ngày này
+    face_default_days: int = 30  # sự kiện để trống hạn tìm: hạn = ngày kết thúc sự kiện + số ngày này
 
     # Hàng đợi việc nền (Celery + Redis)
     redis_url: str = "redis://localhost:6379/0"

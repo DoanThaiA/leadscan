@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Cập nhật Nginx đang chạy trên VPS cho trang sự kiện (cho tải profile PDF / ảnh chuyển khoản tới 20 MB)
-# và xoá header X-LeadScan-Site khách tự gửi tới leadscan.net (cổng c89 / epc dùng deploy/nginx-cong-su-kien.conf).
+# Cập nhật Nginx đang chạy trên VPS cho trang sự kiện (cho tải profile PDF / ảnh chuyển khoản tới 20 MB, selfie tìm ảnh
+# tới 5 MB) và xoá header X-LeadScan-Site khách tự gửi tới leadscan.net (cổng c89 / epc dùng deploy/nginx-cong-su-kien.conf).
 #
 #   sudo bash deploy/nginx-su-kien.sh                        # file mặc định /etc/nginx/sites-available/leadscan.conf
 #   sudo bash deploy/nginx-su-kien.sh /duong/dan/file.conf   # file cấu hình khác
+#   sudo bash deploy/nginx-su-kien.sh /etc/nginx/sites-available/leadscan-cong-su-kien.conf   # 2 cổng c89 / epc
 #
 # Chỉ chèn / thay các khối "location" của sự kiện (lấy từ deploy/nginx.conf) ngay trước "location /api/";
 # KHÔNG ghi đè cả file nên phần HTTPS do certbot thêm vẫn giữ nguyên. Có sao lưu, `nginx -t` lỗi thì trả lại
@@ -33,8 +34,8 @@ conf = io.open(path, encoding="utf-8").read()
 BLOCK = re.compile(r"(?:^[ \t]*#[^\n]*\n)*^[ \t]*location ~ \^/api/(?:events|admin/event-registrations)/[^\n]*\{\n[^{}]*?^[ \t]*\}\n\n?", re.M)
 
 blocks = [m.group(0).rstrip("\n") for m in BLOCK.finditer(src)]
-if len(blocks) != 3:
-    sys.exit(f"deploy/nginx.conf phải có 3 khối sự kiện, thấy {len(blocks)}.")
+if len(blocks) != 4:
+    sys.exit(f"deploy/nginx.conf phải có 4 khối sự kiện, thấy {len(blocks)}.")
 
 conf = BLOCK.sub("", conf)  # bỏ bản cũ (nếu đã chèn trước đó)
 
@@ -48,7 +49,7 @@ if "X-LeadScan-Site" not in conf:
     )
 anchor = re.compile(r"(?:^[ \t]*#[^\n]*\n)*^[ \t]*location /api/ \{", re.M)
 if not anchor.search(conf):
-    sys.exit(f"Không thấy 'location /api/' trong {path} — hãy chép tay 3 khối sự kiện từ deploy/nginx.conf.")
+    sys.exit(f"Không thấy 'location /api/' trong {path} — hãy chép tay 4 khối sự kiện từ deploy/nginx.conf.")
 insert = "\n\n".join(blocks) + "\n\n"
 conf = anchor.sub(lambda m: insert + m.group(0), conf)  # mọi khối server có /api/
 io.open(path, "w", encoding="utf-8").write(conf)
@@ -56,7 +57,7 @@ PY
 
 if nginx -t; then
   systemctl reload nginx
-  echo "Xong: Nginx đã nhận tệp sự kiện tới 20 MB. Bản cấu hình cũ: $BACKUP"
+  echo "Xong: Nginx đã nhận tệp sự kiện tới 20 MB, selfie tìm ảnh tới 5 MB. Bản cấu hình cũ: $BACKUP"
 else
   cp -p "$BACKUP" "$CONF"
   echo "nginx -t báo lỗi → đã trả lại cấu hình cũ, chưa thay đổi gì." >&2

@@ -14,7 +14,6 @@ x-backend: &backend
     LEADSCAN_REDIS_URL: redis://redis:6379/0
     LEADSCAN_CLIENT_IP_HEADER: X-Real-IP
     LEADSCAN_ENRICH_RAW_DIR: /data/enrich-raw  # bản gốc làm giàu MST (khi chưa cấu hình R2)
-    LEADSCAN_FACE_SVC_URL: ${LEADSCAN_FACE_SVC_URL:-http://face-svc:8100}  # nhận diện khuôn mặt (ảnh sự kiện); để trống trong .env = tắt
   volumes:
     - enrichraw:/data/enrich-raw
   depends_on:
@@ -94,6 +93,7 @@ services:
     command: ["celery", "-A", "app.worker", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
 
   # Ảnh sự kiện: worker riêng chỉ nghe queue "faces" (tạo ảnh nhỏ / watermark, gửi ảnh cho face-svc, lưu vector khuôn mặt).
+  # Luôn chạy (đăng ảnh lên thư viện cần nó); nhận diện chỉ chạy khi .env có LEADSCAN_FACE_SVC_URL.
   # Giới hạn CPU để lúc index hàng nghìn ảnh không làm chậm api / web.
   face-worker:
     <<: *backend
@@ -104,12 +104,15 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-      face-svc:
-        condition: service_started  # không chờ healthy: face-svc lỗi / nạp model chậm không làm hỏng cả lần deploy
 
   # Nhận diện khuôn mặt (face_svc/: SCRFD + ArcFace, gói buffalo_l của InsightFace, chạy CPU, giữ model trong RAM ~1 GB).
   # Chỉ trong mạng Docker, không mở cổng. ⚠ buffalo_l chỉ dùng cho nghiên cứu — chạy thật cần license thương mại InsightFace.
+  # MẶC ĐỊNH TẮT (profile "faces"): không build image, không tải model. Bật sau khi có license — trong .env:
+  #   COMPOSE_PROFILES=faces
+  #   LEADSCAN_FACE_SVC_URL=http://face-svc:8100
+  #   LEADSCAN_FACE_SVC_TOKEN=<chuỗi ngẫu nhiên>
   face-svc:
+    profiles: ["faces"]
     build: ./face_svc
     restart: unless-stopped
     environment:

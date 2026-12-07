@@ -44,7 +44,6 @@ app.include_router(admin_event_photos.router)
 app.include_router(admin_club.router)
 app.include_router(event_photos.public)  # /api/events/{slug}/photos — trước events.router
 app.include_router(events.router)
-app.include_router(event_photos.member)
 app.include_router(articles.public)
 app.include_router(articles.admin)
 app.include_router(articles.sections_admin)

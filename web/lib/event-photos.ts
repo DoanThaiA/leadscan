@@ -10,7 +10,6 @@ export interface PhotoItem {
   /** Kết quả tìm bằng selfie */
   score?: number;
   sure?: boolean;
-  downloaded?: boolean;
 }
 
 export interface PhotoAdminItem extends PhotoItem {
@@ -19,11 +18,13 @@ export interface PhotoAdminItem extends PhotoItem {
   error: string;
   face_count: number;
   size: number;
+  face_status: string;
+  face_error: string;
+  downloads: number;
 }
 
 export interface PhotoSettings {
   photos_enabled: boolean;
-  photo_price: number;
   face_search_until: string | null;
   photo_categories: string[];
 }
@@ -32,9 +33,11 @@ export interface PhotoStats {
   by_status: Record<string, number>;
   total: number;
   faces: number;
-  purchases: number;
-  points: number;
+  downloads: number;
   searches: number;
+  by_face: Record<string, number>;
+  face_until: string;
+  face_off: string;
   face_ready: boolean;
   storage_ready: boolean;
 }
@@ -44,6 +47,7 @@ export interface PhotoAdminList {
   settings: PhotoSettings;
   stats: PhotoStats;
   statuses: Record<string, string>;
+  face_statuses: Record<string, string>;
   items: PhotoAdminItem[];
   total: number;
   page: number;
@@ -57,28 +61,16 @@ export interface Gallery {
   page: number;
   pages: number;
   categories: { name: string; count: number }[];
-  price: number;
   face_enabled: boolean;
+  search_block: string; // "" = tìm bằng selfie được
   event: { slug: string; title: string; starts_at: string | null; venue: string; cover_image: string; face_search_until: string | null };
-}
-
-export interface PhotoMe {
-  logged_in: boolean;
-  can_search: boolean;
-  reason: string;
-  price: number;
-  balance: number | null;
-  downloaded: number[];
-  has_results: boolean;
 }
 
 export interface SearchResult {
   items: PhotoItem[];
   sure: number;
   maybe: number;
-  price: number;
   many_faces?: boolean;
-  none?: boolean;
 }
 
 export const PHOTO_STATUS_CLASS: Record<string, string> = {
@@ -87,6 +79,13 @@ export const PHOTO_STATUS_CLASS: Record<string, string> = {
   processing: "s-contacted",
   done: "s-active",
   failed: "s-rejected",
+};
+
+export const FACE_STATUS_CLASS: Record<string, string> = {
+  pending: "s-contacted",
+  done: "s-active",
+  failed: "s-rejected",
+  off: "",
 };
 
 export const fmtPoints = (n: number) => n.toLocaleString("vi-VN");
@@ -99,7 +98,7 @@ export async function sha256Hex(file: Blob): Promise<string> {
 
 /**
  * Thu ảnh selfie về cạnh dài ≤ maxSide, JPEG → base64 (không tiền tố).
- * ~150–300 KB: lọt giới hạn 1 MB của Nginx, gửi nhanh trên 4G. Trình duyệt tự xoay theo EXIF khi vẽ lên canvas.
+ * ~150–600 KB base64: lọt giới hạn 5 MB của Nginx cho /api/events/<slug>/photos/search, gửi nhanh trên 4G. Trình duyệt tự xoay theo EXIF khi vẽ lên canvas.
  */
 export async function shrinkImage(file: Blob, maxSide = 1024, quality = 0.88): Promise<string> {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions).catch(() => null);

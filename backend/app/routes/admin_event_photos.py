@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_perm
 from app.db import get_db
 from app.models import AdminUser
-from app.models_photos import PHOTO_STATUSES, EventPhoto
+from app.models_photos import FACE_STATUSES, PHOTO_STATUSES, EventPhoto
 from app.routes.admin_events import _get_event, _scope
 from app.services import event_photos as ph
 
@@ -24,7 +24,6 @@ MAX_BATCH = 100
 
 class PhotoSettingsIn(BaseModel):
     photos_enabled: bool
-    photo_price: int = Field(ge=0, le=1_000_000)
     face_search_until: date | None = None
     photo_categories: list[str] = Field(default_factory=list, max_length=20)
 
@@ -62,7 +61,6 @@ class PhotoPatch(BaseModel):
 def _settings(e) -> dict:
     return {
         "photos_enabled": e.photos_enabled,
-        "photo_price": e.photo_price,
         "face_search_until": e.face_search_until.isoformat() if e.face_search_until else None,
         "photo_categories": e.photo_categories or [],
     }
@@ -81,7 +79,9 @@ def list_photos(
     e = _get_event(db, eid, _scope(request, user))
     per = 60
     stmt = select(EventPhoto).where(EventPhoto.event_id == e.id)
-    if status in PHOTO_STATUSES:
+    if status == "face_failed":  # đã lên thư viện nhưng nhận diện lỗi
+        stmt = stmt.where(EventPhoto.status == "done", EventPhoto.face_status == "failed")
+    elif status in PHOTO_STATUSES:
         stmt = stmt.where(EventPhoto.status == status)
     if category is not None:
         stmt = stmt.where(EventPhoto.category == category)
@@ -90,13 +90,15 @@ def list_photos(
     items = []
     for p in rows:
         d = ph.item(p) if p.thumb_key else {"id": p.id, "category": p.category, "width": p.width, "height": p.height, "thumb": "", "preview": ""}
-        d.update(filename=p.filename, status=p.status, error=p.error, face_count=p.face_count, size=p.size)
+        d.update(filename=p.filename, status=p.status, error=p.error, face_count=p.face_count, size=p.size,
+                 face_status=p.face_status, face_error=p.face_error, downloads=p.downloads)
         items.append(d)
     return {
         "event": {"id": e.id, "title": e.title, "slug": e.slug, "site": e.site, "status": e.status},
         "settings": _settings(e),
         "stats": ph.admin_stats(db, e),
         "statuses": PHOTO_STATUSES,
+        "face_statuses": FACE_STATUSES,
         "items": items,
         "total": total,
         "page": page,
@@ -108,11 +110,12 @@ def list_photos(
 def save_settings(eid: int, body: PhotoSettingsIn, request: Request, user: AdminUser = Depends(require_perm("events.edit")), db: Session = Depends(get_db)):
     e = _get_event(db, eid, _scope(request, user))
     e.photos_enabled = body.photos_enabled
-    e.photo_price = body.photo_price
     e.face_search_until = body.face_search_until
     e.photo_categories = body.photo_categories
     db.commit()
-    return _settings(e)
+    # tắt thư viện / hết hạn → xoá vector khuôn mặt ngay; mở lại → nhận diện các ảnh chưa có vector
+    queued = ph.sync_faces(db, e)
+    return {**_settings(e), "queued": queued}
 
 
 @router.post("/init")

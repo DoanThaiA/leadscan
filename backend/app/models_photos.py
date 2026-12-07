@@ -1,13 +1,16 @@
-"""Ảnh sự kiện: thư viện ảnh, tìm ảnh của mình bằng selfie (nhận diện khuôn mặt), tải ảnh gốc trừ điểm ví.
+"""Ảnh sự kiện: thư viện ảnh công khai, tìm ảnh của mình bằng selfie (nhận diện khuôn mặt), tải ảnh gốc miễn phí.
 
-Event (photos_enabled, photo_price, face_search_until, photo_categories)
-  └─ EventPhoto            1 ảnh: bản gốc (R2 riêng tư) + bản xem trước có watermark + ảnh nhỏ
+Không cần đăng nhập để xem, tìm hay tải (từ 2026-12-07; trước đó tải ảnh gốc trừ điểm ví).
+
+Event (photos_enabled, face_search_until, photo_categories; photo_price không còn dùng)
+  └─ EventPhoto            1 ảnh: bản gốc (R2 riêng tư) + bản xem trước có watermark + ảnh nhỏ; downloads = lượt tải gốc
        └─ EventPhotoFace   1 khuôn mặt trong ảnh: khung (tỉ lệ 0–1), điểm phát hiện, độ nét, vector ArcFace 512 chiều
-  PhotoDownload            doanh nghiệp đã mua ảnh nào (mỗi ảnh trừ điểm 1 lần, tải lại miễn phí)
-  FaceSearch               nhật ký lượt tìm bằng selfie + vector của selfie (giữ 24 giờ để chuyển trang không phải
-                           chụp lại). KHÔNG lưu ảnh selfie.
+  PhotoDownload            (cũ) doanh nghiệp đã trả điểm cho ảnh nào — giữ làm lịch sử, không ghi mới
+  FaceSearch               nhật ký lượt tìm bằng selfie (member_id NULL = khách không đăng nhập). KHÔNG lưu ảnh selfie,
+                           không lưu vector selfie (cột embedding chỉ còn dữ liệu cũ, worker xoá sau 24 giờ).
 
-Vòng đời EventPhoto.status: uploading → pending → processing → done | failed (xem services/event_photos.py).
+Vòng đời EventPhoto.status (đăng ảnh): uploading → pending → processing → done (hiện trên thư viện) | failed.
+EventPhoto.face_status (nhận diện, độc lập): pending → done | failed | off. Xem services/event_photos.py.
 """
 
 from datetime import datetime
@@ -18,6 +21,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base, EmbeddingVector, utcnow
 
 FACE_DIM = 512  # ArcFace (InsightFace buffalo_l / w600k_r50)
+
+# Nhận diện khuôn mặt tách khỏi trạng thái đăng ảnh: face-svc lỗi / thư viện tắt thì ảnh vẫn lên thư viện.
+FACE_STATUSES = {
+    "pending": "Chờ nhận diện",
+    "done": "Đã nhận diện",
+    "failed": "Lỗi nhận diện",
+    "off": "Không nhận diện",  # thư viện tắt / hết hạn tìm / chưa bật face-svc — không có vector khuôn mặt (xem face_error)
+}
 
 PHOTO_STATUSES = {
     "uploading": "Đang tải lên",
@@ -48,6 +59,9 @@ class EventPhoto(Base):
     error: Mapped[str] = mapped_column(String(300), default="")
     face_count: Mapped[int] = mapped_column(Integer, default=0)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
+    downloads: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # lượt tải ảnh gốc (miễn phí, công khai)
+    face_status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")  # FACE_STATUSES
+    face_error: Mapped[str] = mapped_column(String(300), default="", server_default="")
     uploaded_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime)
@@ -92,7 +106,7 @@ class FaceSearch(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
-    member_id: Mapped[int] = mapped_column(ForeignKey("member_users.id", ondelete="CASCADE"), index=True)
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("member_users.id", ondelete="CASCADE"), index=True)  # NULL = khách không đăng nhập
     matches: Mapped[int] = mapped_column(Integer, default=0)
     det_score: Mapped[float] = mapped_column(Float, default=0)
     ip: Mapped[str] = mapped_column(String(64), default="")

@@ -625,31 +625,50 @@ docker image prune -f
 
 ## Phần 15 — Ảnh sự kiện & tìm ảnh bằng khuôn mặt
 
-Tính năng: admin tải ảnh sự kiện lên (Sự kiện → mở sự kiện → nút **Ảnh**), khách xem thư viện ở `/su-kien/<slug>/anh`,
-đăng nhập rồi chụp selfie để lọc ảnh có mặt mình, tải ảnh gốc trừ điểm ví (mặc định 1.000 điểm/ảnh, tải lại miễn phí).
+Tính năng: admin tải ảnh sự kiện lên (Sự kiện → mở sự kiện → nút **Ảnh**, có trên leadscan.net và cả 2 cổng c89 / epc),
+khách xem thư viện ở `/su-kien/<slug>/anh` **trên đúng trang của sự kiện** (sự kiện EPC ở epc.leadscan.net…).
+Công khai, không cần đăng nhập, miễn phí: xem ảnh, chụp selfie để lọc ảnh có mặt mình, tải ảnh gốc.
 
 Thành phần (docker-compose):
 
 | Container | Việc |
 |---|---|
-| `face-svc` | Nhận diện khuôn mặt (`face_svc/`, SCRFD + ArcFace, model buffalo_l tải lúc build ~280 MB). Chỉ trong mạng Docker. RAM ~1–2 GB. |
-| `face-worker` | Celery chỉ nghe queue `faces`: tạo ảnh nhỏ + bản xem trước có watermark, gửi ảnh cho face-svc, lưu vector vào PostgreSQL (pgvector). |
+| `face-worker` | Luôn chạy. Celery chỉ nghe queue `faces`: kiểm tra SHA-256, tạo ảnh nhỏ + bản xem trước có watermark (ảnh lên thư viện ngay), rồi — nếu bật — gửi ảnh cho face-svc, lưu vector vào PostgreSQL (pgvector). |
+| `face-svc` | Nhận diện khuôn mặt (`face_svc/`, SCRFD + ArcFace, model buffalo_l tải lúc build ~280 MB). Chỉ trong mạng Docker. RAM ~1–2 GB. **Mặc định tắt** (profile `faces`). |
 
-Cần: Cloudflare R2 đã cấu hình (ảnh lưu ở `SUKIEN/anh/`), CORS của bucket cho phép `PUT` từ tên miền admin (giống ảnh bìa).
-Trong `.env` đặt `LEADSCAN_FACE_SVC_TOKEN` (chuỗi ngẫu nhiên). Muốn tắt nhận diện: `LEADSCAN_FACE_SVC_URL=` (trống) —
-ảnh vẫn lên thư viện, khách không tìm được bằng selfie.
+Cần: Cloudflare R2 đã cấu hình (ảnh lưu ở `SUKIEN/anh/`), CORS của bucket cho phép `PUT` từ tên miền admin (cả
+c89.leadscan.net / epc.leadscan.net nếu admin cổng tải ảnh).
+
+**Bật nhận diện** (sau khi đã có license, xem dưới) — thêm vào `.env` rồi deploy:
 
 ```bash
-docker compose up -d --build face-svc face-worker   # lần đầu build face-svc mất vài phút (tải model)
+COMPOSE_PROFILES=faces
+LEADSCAN_FACE_SVC_URL=http://face-svc:8100
+LEADSCAN_FACE_SVC_TOKEN=<chuỗi ngẫu nhiên>
+docker compose up -d --build        # lần đầu build face-svc mất vài phút (tải model)
 docker compose logs -f face-svc face-worker
 ```
 
-Quy tắc: chỉ khách có đăng ký **đã thanh toán** của đúng sự kiện (email tài khoản = email đăng ký) mới tìm bằng selfie,
-tối đa 10 lượt/giờ. Ảnh selfie không lưu; vector selfie xoá sau 24 giờ; vector khuôn mặt của sự kiện xoá 7 ngày sau
-"Hạn tìm ảnh bằng khuôn mặt" (ảnh vẫn giữ).
+Tắt lại: bỏ `COMPOSE_PROFILES=faces`, để trống `LEADSCAN_FACE_SVC_URL`, `docker compose stop face-svc`. Ảnh vẫn ở
+thư viện, khách chỉ không tìm được bằng selfie. Ảnh tải lên khi đang tắt: bấm **Nhận diện lại** sau khi bật.
 
-⚠ **License:** model buffalo_l của InsightFace chỉ được dùng cho nghiên cứu phi thương mại. Trước khi mở cho khách,
-mua license thương mại của InsightFace (hoặc thay model khác cùng giao diện trong `face_svc/face.py`).
+**Nginx:** selfie gửi dạng base64 (~0,5–3 MB) vượt giới hạn 64k của `/api/` → cần khối `location` riêng cho
+`/api/events/<slug>/photos/search` trên cả 3 tên miền. Cập nhật file Nginx đang chạy:
+
+```bash
+sudo bash deploy/nginx-su-kien.sh                                                        # leadscan.net
+sudo bash deploy/nginx-su-kien.sh /etc/nginx/sites-available/leadscan-cong-su-kien.conf  # c89 + epc
+```
+
+Quy tắc dữ liệu:
+- Đăng ảnh và nhận diện tách riêng: face-svc lỗi → ảnh vẫn lên thư viện, chỉ báo "Lỗi nhận diện" (bấm Nhận diện lại).
+- Tệp trên R2 phải khớp SHA-256 trình duyệt khai báo (cơ sở chống trùng), sai → ảnh lỗi, không đăng.
+- Vector khuôn mặt chỉ tạo khi thư viện **đang bật** và còn hạn tìm. Tắt thư viện → xoá vector ngay.
+  Hạn tìm để trống = ngày kết thúc sự kiện + 30 ngày (`LEADSCAN_FACE_DEFAULT_DAYS`); quá hạn 7 ngày → worker xoá vector.
+- Ảnh selfie và vector selfie không lưu (chỉ ghi nhật ký lượt tìm). Giới hạn mỗi IP: 30 lượt tìm/giờ, 300 lượt tải/giờ.
+
+⚠ **License:** model buffalo_l của InsightFace chỉ được dùng cho nghiên cứu phi thương mại (InsightFace Model Zoo).
+Trước khi bật cho khách, mua license thương mại của InsightFace (hoặc thay model khác cùng giao diện trong `face_svc/face.py`).
 
 Ngưỡng khớp (`LEADSCAN_FACE_MATCH` 0.45 = chắc chắn, `LEADSCAN_FACE_MAYBE` 0.30 = có thể) nên hiệu chỉnh lại trên ảnh
 thật của một sự kiện đầu tiên.

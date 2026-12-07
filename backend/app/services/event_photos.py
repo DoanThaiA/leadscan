@@ -1,8 +1,8 @@
 """Ảnh sự kiện: tải lên, xử lý (ảnh nhỏ, bản xem trước có watermark, nhận diện khuôn mặt), thư viện, tìm bằng selfie,
-tải ảnh gốc trừ điểm ví.
+tải ảnh gốc — tất cả công khai, không cần đăng nhập, miễn phí.
 
 Lưu trên R2 (bucket riêng tư), thư mục SUKIEN/anh/<event_id>/:
-  orig/<uid>.<đuôi>     ảnh gốc — chỉ cấp link (60 giây, tải về) sau khi đã trừ điểm
+  orig/<uid>.<đuôi>     ảnh gốc — chỉ cấp link ký sẵn 60 giây (tải về) khi khách bấm tải
   preview/<uid>.webp    1600px, watermark — xem trên thư viện
   thumb/<uid>.webp      480px — lưới ảnh
 
@@ -10,8 +10,9 @@ Luồng admin: init (khai báo tệp + sha256 → link PUT ký sẵn) → trình
 trên R2, đưa vào hàng đợi "faces") → worker process(): tạo thumb/preview, gửi ảnh 2048px cho face-svc, lọc khuôn mặt
 (nhỏ / mờ / điểm thấp), lưu vector.
 
-Tìm bằng selfie: chỉ khách có đăng ký ĐÃ THANH TOÁN của đúng sự kiện (email tài khoản = email đăng ký), trong hạn
-face_search_until, tối đa cfg.face_search_per_hour lượt/giờ. Không lưu ảnh selfie, chỉ giữ vector 24 giờ.
+Tìm bằng selfie: ai cũng tìm được, trong hạn face_search_until, tối đa cfg.face_search_per_hour lượt/giờ mỗi IP.
+Không lưu ảnh selfie, không lưu vector selfie (kết quả trả thẳng về trình duyệt). Tải ảnh gốc: tối đa
+cfg.photo_downloads_per_hour lượt/giờ mỗi IP (chống tải hàng loạt), đếm vào EventPhoto.downloads.
 So khớp: cosine giữa vector selfie và mọi khuôn mặt của sự kiện (PostgreSQL: toán tử <=> của pgvector), lấy điểm cao
 nhất mỗi ảnh; "mở rộng truy vấn" bằng trung bình vector của các mặt khớp chắc nhất để bắt thêm ảnh nghiêng / khác sáng.
 """
@@ -20,26 +21,26 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import io
 import logging
 import math
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import Float, bindparam, delete, func, select, update
+from sqlalchemy import Float, bindparam, delete, func, or_, select, update
 from sqlalchemy.orm import Session, undefer
 
 from app.config import get_settings
 from app.db import EmbeddingVector, new_session, utcnow
-from app.models import MemberUser
-from app.models_events import Event, EventRegistration
+from app.models_events import Event
 from app.models_photos import FACE_DIM, EventPhoto, EventPhotoFace, FaceSearch, PhotoDownload
 from app.security import add_hit, rate_limited
 from app.services import events as ev
-from app.services import face_client, storage, wallet
+from app.services import face_client, storage
 
 log = logging.getLogger("leadscan.event_photos")
 
@@ -162,7 +163,7 @@ def complete(db: Session, e: Event, ids: list[int]) -> dict:
         if info is None or info.size != p.size:
             missing.append(p.id)
             continue
-        p.status, p.error, p.attempts = "pending", "", 0
+        p.status, p.error, p.attempts, p.face_status, p.face_error = "pending", "", 0, "pending", ""
         queued.append(p.id)
     db.commit()
     _enqueue(queued)
@@ -174,10 +175,12 @@ def reindex(db: Session, e: Event, ids: list[int] | None, failed_only: bool) -> 
     if ids:
         stmt = stmt.where(EventPhoto.id.in_(ids))
     if failed_only:
-        stmt = stmt.where(EventPhoto.status == "failed")
+        stmt = stmt.where(or_(EventPhoto.status == "failed", EventPhoto.face_status == "failed"))
     todo = []
     for p in db.scalars(stmt):
-        p.status, p.error, p.attempts = "pending", "", 0
+        if p.status != "done":
+            p.status, p.error = "pending", ""
+        p.face_status, p.face_error, p.attempts = "pending", "", 0
         todo.append(p.id)
     db.commit()
     _enqueue(todo)
@@ -320,59 +323,112 @@ def detect_faces(img) -> list[Detected]:
     return out
 
 
+def face_until(e: Event) -> date:
+    """Hạn tìm bằng selfie: face_search_until, để trống = ngày kết thúc sự kiện + cfg.face_default_days.
+    Luôn có hạn → vector khuôn mặt không nằm trong DB vô thời hạn (cleanup xoá sau hạn + face_keep_days)."""
+    if e.face_search_until:
+        return e.face_search_until
+    base = e.ends_at or e.starts_at or e.created_at or utcnow()
+    return base.date() + timedelta(days=get_settings().face_default_days)
+
+
+def face_off_reason(e: Event) -> str:
+    """"" = được tạo vector khuôn mặt cho ảnh của sự kiện. Chỉ tạo khi thư viện đang mở, còn hạn tìm, đã bật face-svc."""
+    if not e.photos_enabled:
+        return "Thư viện ảnh đang tắt — chưa nhận diện khuôn mặt (bật thư viện để nhận diện)."
+    if ev.today_vn() > face_until(e):
+        return "Đã hết hạn tìm bằng khuôn mặt — không nhận diện (gia hạn để nhận diện lại)."
+    if not face_client.configured():
+        return "Chưa bật nhận diện khuôn mặt — bấm “Nhận diện lại” sau khi bật."
+    return ""
+
+
 def process(photo_id: int) -> str:
-    """Xử lý 1 ảnh. Trả trạng thái mới. Lỗi tạm → Retry (worker thử lại, quá MAX_ATTEMPTS thì mark_failed)."""
+    """Xử lý 1 ảnh, 2 bước độc lập:
+      1. đăng ảnh: kiểm tra SHA-256 tệp thật, tạo ảnh nhỏ + bản xem trước → status "done" (hiện trên thư viện);
+      2. nhận diện khuôn mặt (chỉ khi thư viện mở, còn hạn, đã bật face-svc) → face_status.
+    Lỗi tạm (R2 / face-svc) → Retry; worker thử lại, quá số lần thì mark_failed — lỗi ở bước 2 không gỡ ảnh khỏi thư viện.
+    """
     cfg = get_settings()
     with new_session() as db:
         p = db.get(EventPhoto, photo_id)
         if not p or p.status == "uploading":
             return "skip"
-        p.status, p.attempts = "processing", p.attempts + 1
+        e = db.get(Event, p.event_id)
+        publish = p.status != "done" or not p.preview_key
+        off = face_off_reason(e) if e else "Sự kiện không còn."
+        if not publish and off:
+            _faces_off(db, p, off)
+            return p.status
+        if publish:
+            p.status = "processing"
+        p.attempts += 1
         db.commit()
         st = storage.backend()
         try:
             raw = st.get_bytes(p.original_key)
-        except Exception as e:  # noqa: BLE001 — R2 lỗi tạm / mất tệp
-            raise Retry(f"Không đọc được ảnh gốc trên R2: {e}") from e
-        img = _open_image(raw)
-        if img is None:
-            p.status, p.error = "failed", "Tệp không phải ảnh hợp lệ."
+        except Exception as ex:  # noqa: BLE001 — R2 lỗi tạm / mất tệp
+            raise Retry(f"Không đọc được ảnh gốc trên R2: {ex}") from ex
+
+        if publish and hashlib.sha256(raw).hexdigest() != p.sha256:
+            # mã băm trình duyệt khai báo là cơ sở chống trùng → tệp thật phải khớp, sai thì không đăng
+            p.status, p.error = "failed", "SHA-256 của tệp trên R2 không khớp mã đã khai báo (tải lên lỗi?) — xoá rồi tải lại ảnh."
             db.commit()
             return p.status
+        img = _open_image(raw)
+        if img is None:
+            if publish:
+                p.status, p.error = "failed", "Tệp không phải ảnh hợp lệ."
+                db.commit()
+            else:
+                _faces_off(db, p, "Không đọc được ảnh gốc để nhận diện.")
+            return p.status
 
-        uid = _uid(p)
-        thumb_key, preview_key = _key(p.event_id, "thumb", uid, "webp"), _key(p.event_id, "preview", uid, "webp")
-        try:
-            st.put_bytes(thumb_key, _webp(_fit(img, THUMB), 78), "image/webp")
-            st.put_bytes(preview_key, _webp(_watermark(_fit(img, PREVIEW), cfg.photo_watermark), 82), "image/webp")
-        except Exception as e:  # noqa: BLE001
-            raise Retry(f"Không lưu được ảnh xem trước lên R2: {e}") from e
+        if publish:
+            uid = _uid(p)
+            thumb_key, preview_key = _key(p.event_id, "thumb", uid, "webp"), _key(p.event_id, "preview", uid, "webp")
+            try:
+                st.put_bytes(thumb_key, _webp(_fit(img, THUMB), 78), "image/webp")
+                st.put_bytes(preview_key, _webp(_watermark(_fit(img, PREVIEW), cfg.photo_watermark), 82), "image/webp")
+            except Exception as ex:  # noqa: BLE001
+                raise Retry(f"Không lưu được ảnh xem trước lên R2: {ex}") from ex
+            p.width, p.height = img.info.get("orig_size", img.size)
+            p.thumb_key, p.preview_key = thumb_key, preview_key
+            p.status, p.error, p.processed_at = "done", "", utcnow()
+            p.face_status, p.face_error = "pending", ""
+            db.commit()  # ảnh lên thư viện ngay, không chờ nhận diện
 
-        note = ""
-        faces: list[Detected] = []
-        if face_client.configured():
-            faces = detect_faces(img)
-        else:
-            note = "Chưa bật nhận diện khuôn mặt — bấm “Nhận diện lại” sau khi bật."
-
+        if off:
+            _faces_off(db, p, off)
+            return p.status
+        faces = detect_faces(img)  # face-svc lỗi → Retry (ảnh vẫn ở thư viện)
         db.execute(delete(EventPhotoFace).where(EventPhotoFace.photo_id == p.id))
         db.add_all(
             EventPhotoFace(photo_id=p.id, event_id=p.event_id, bbox=f.bbox, det_score=f.score, blur=f.blur, size_px=f.size_px, embedding=f.embedding)
             for f in faces
         )
-        p.width, p.height = img.info.get("orig_size", img.size)
-        p.thumb_key, p.preview_key = thumb_key, preview_key
-        p.face_count, p.status, p.error, p.processed_at = len(faces), "done", note, utcnow()
+        p.face_count, p.face_status, p.face_error = len(faces), "done", ""
         db.commit()
         return p.status
 
 
+def _faces_off(db: Session, p: EventPhoto, reason: str) -> None:
+    db.execute(delete(EventPhotoFace).where(EventPhotoFace.photo_id == p.id))
+    p.face_count, p.face_status, p.face_error = 0, "off", reason[:300]
+    db.commit()
+
+
 def mark_failed(photo_id: int, error: str) -> None:
+    """Hết lượt thử. Ảnh đã đăng → chỉ đánh dấu lỗi nhận diện, ảnh vẫn hiện trên thư viện."""
     with new_session() as db:
         p = db.get(EventPhoto, photo_id)
-        if p:
+        if not p:
+            return
+        if p.status == "done":
+            p.face_status, p.face_error = "failed", error[:300]
+        else:
             p.status, p.error = "failed", error[:300]
-            db.commit()
+        db.commit()
 
 
 def back_to_pending(photo_id: int, error: str) -> None:
@@ -380,7 +436,28 @@ def back_to_pending(photo_id: int, error: str) -> None:
         p = db.get(EventPhoto, photo_id)
         if p and p.status == "processing":
             p.status, p.error = "pending", error[:300]
-            db.commit()
+        elif p and p.status == "done":
+            p.face_error = error[:300]
+        db.commit()
+
+
+def sync_faces(db: Session, e: Event) -> int:
+    """Sau khi đổi cài đặt thư viện: tắt / hết hạn → xoá vector khuôn mặt ngay; mở lại → đưa ảnh chưa nhận diện vào hàng đợi."""
+    reason = face_off_reason(e)
+    if not e.photos_enabled or ev.today_vn() > face_until(e):
+        db.execute(delete(EventPhotoFace).where(EventPhotoFace.event_id == e.id))
+        db.execute(update(EventPhoto).where(EventPhoto.event_id == e.id, EventPhoto.status == "done")
+                   .values(face_count=0, face_status="off", face_error=reason[:300]))
+        db.commit()
+        return 0
+    if reason:  # face-svc chưa bật: giữ nguyên, admin bấm "Nhận diện lại" sau khi bật
+        return 0
+    todo = list(db.scalars(select(EventPhoto.id).where(EventPhoto.event_id == e.id, EventPhoto.status == "done", EventPhoto.face_status == "off")))
+    if todo:
+        db.execute(update(EventPhoto).where(EventPhoto.id.in_(todo)).values(face_status="pending", face_error="", attempts=0))
+        db.commit()
+        _enqueue(todo)
+    return len(todo)
 
 
 # ------------------------------------------------------------------ thư viện công khai
@@ -406,31 +483,25 @@ def gallery(db: Session, e: Event, category: str, page: int, per_page: int = 48)
         "page": page,
         "pages": pages,
         "categories": cats,
-        "price": e.photo_price,
     }
 
 
 # ------------------------------------------------------------------ tìm bằng selfie
 
 
-def search_block_reason(db: Session, e: Event, member: MemberUser | None) -> str:
+def search_block_reason(e: Event) -> str:
     """"" = được tìm. Ngược lại là câu giải thích cho khách."""
     if not e.photos_enabled:
         return "Sự kiện chưa mở thư viện ảnh."
     if not face_client.configured():
         return "Tính năng tìm ảnh bằng khuôn mặt chưa bật."
-    if e.face_search_until and ev.today_vn() > e.face_search_until:
+    if ev.today_vn() > face_until(e):
         return "Đã hết hạn tìm ảnh bằng khuôn mặt của sự kiện này."
-    if member is None:
-        return "Vui lòng đăng nhập để tìm ảnh của bạn."
-    reg = db.scalar(
-        select(EventRegistration.id).where(
-            EventRegistration.event_id == e.id, func.lower(EventRegistration.email) == member.email.lower(), EventRegistration.status == "paid"
-        ).limit(1)
-    )
-    if not reg:
-        return "Chỉ khách đã đăng ký và thanh toán vé sự kiện này (cùng email với tài khoản đang đăng nhập) mới tìm được ảnh bằng khuôn mặt."
     return ""
+
+
+def _ip_key(prefix: str, ip: str) -> str:
+    return f"{prefix}:{hashlib.sha256(ip.encode()).hexdigest()[:32]}"
 
 
 def decode_selfie(data: str) -> bytes:
@@ -486,26 +557,25 @@ def match(db: Session, event_id: int, q: list[float]) -> dict[int, float]:
     return best
 
 
-def results(db: Session, e: Event, q: list[float], company_id: int) -> dict:
+def results(db: Session, e: Event, q: list[float]) -> dict:
     cfg = get_settings()
     best = match(db, e.id, q)
     ranked = sorted(best.items(), key=lambda kv: -kv[1])[:MAX_RESULTS]
     photos = {p.id: p for p in db.scalars(select(EventPhoto).where(EventPhoto.id.in_([pid for pid, _ in ranked]), EventPhoto.status == "done"))}
-    bought = downloaded_ids(db, company_id, list(photos))
     items = []
     for pid, s in ranked:
         p = photos.get(pid)
         if p:
-            items.append({**item(p), "score": round(s, 3), "sure": s >= cfg.face_match, "downloaded": pid in bought})
-    return {"items": items, "sure": sum(1 for i in items if i["sure"]), "maybe": sum(1 for i in items if not i["sure"]), "price": e.photo_price}
+            items.append({**item(p), "score": round(s, 3), "sure": s >= cfg.face_match})
+    return {"items": items, "sure": sum(1 for i in items if i["sure"]), "maybe": sum(1 for i in items if not i["sure"])}
 
 
-def search(db: Session, e: Event, member: MemberUser, image: bytes, ip: str) -> dict:
+def search(db: Session, e: Event, image: bytes, ip: str, member_id: int | None = None) -> dict:
     cfg = get_settings()
-    reason = search_block_reason(db, e, member)
+    reason = search_block_reason(e)
     if reason:
         raise HTTPException(403, reason)
-    key = f"face-search:{member.id}"
+    key = _ip_key("face-search", ip)
     if rate_limited(db, key, cfg.face_search_per_hour, timedelta(hours=1)):
         raise HTTPException(429, f"Bạn đã tìm {cfg.face_search_per_hour} lần trong 1 giờ. Vui lòng thử lại sau.")
     add_hit(db, key)
@@ -523,69 +593,27 @@ def search(db: Session, e: Event, member: MemberUser, image: bytes, ip: str) -> 
         raise HTTPException(422, "Khuôn mặt trong ảnh quá nhỏ. Hãy chụp gần hơn.")
     if f.get("blur", 0) < cfg.face_min_blur:
         raise HTTPException(422, "Ảnh bị mờ. Hãy giữ chắc máy và chụp lại.")
-    q = _normalize(f["embedding"])
-    out = results(db, e, q, member.company_id)
-    db.add(FaceSearch(event_id=e.id, member_id=member.id, matches=len(out["items"]), det_score=float(f["score"]), ip=ip[:64], embedding=q))
+    out = results(db, e, _normalize(f["embedding"]))
+    # chỉ ghi nhật ký (thống kê lượt tìm) — không lưu vector selfie
+    db.add(FaceSearch(event_id=e.id, member_id=member_id, matches=len(out["items"]), det_score=float(f["score"]), ip=ip[:64]))
     db.commit()
     return {**out, "many_faces": len(faces) > 1}
-
-
-def last_results(db: Session, e: Event, member: MemberUser) -> dict | None:
-    """Kết quả của lần tìm gần nhất (trong cfg.face_query_hours giờ) — chuyển trang / quay lại không phải chụp lại."""
-    cfg = get_settings()
-    fs = db.scalar(
-        select(FaceSearch).options(undefer(FaceSearch.embedding))
-        .where(FaceSearch.event_id == e.id, FaceSearch.member_id == member.id, FaceSearch.embedding.is_not(None),
-               FaceSearch.created_at > utcnow() - timedelta(hours=cfg.face_query_hours))
-        .order_by(FaceSearch.id.desc()).limit(1)
-    )
-    if not fs or fs.embedding is None:
-        return None
-    return results(db, e, list(fs.embedding), member.company_id)
-
-
-def forget_search(db: Session, e: Event, member: MemberUser) -> int:
-    """Khách xoá vector selfie đã lưu của mình (nút "Xoá dữ liệu khuôn mặt của tôi")."""
-    n = db.execute(
-        update(FaceSearch).where(FaceSearch.event_id == e.id, FaceSearch.member_id == member.id, FaceSearch.embedding.is_not(None)).values(embedding=None)
-    ).rowcount
-    db.commit()
-    return n or 0
 
 
 # ------------------------------------------------------------------ tải ảnh gốc
 
 
-def downloaded_ids(db: Session, company_id: int, photo_ids: list[int] | None = None, event_id: int | None = None) -> set[int]:
-    stmt = select(PhotoDownload.photo_id).where(PhotoDownload.company_id == company_id, PhotoDownload.photo_id.is_not(None))
-    if photo_ids is not None:
-        if not photo_ids:
-            return set()
-        stmt = stmt.where(PhotoDownload.photo_id.in_(photo_ids))
-    if event_id is not None:
-        stmt = stmt.where(PhotoDownload.event_id == event_id)
-    return set(db.scalars(stmt))
-
-
-def download(db: Session, p: EventPhoto, e: Event, member: MemberUser) -> dict:
-    """Trừ điểm (lần đầu) rồi cấp link tải ảnh gốc 60 giây. Ảnh đã mua → tải lại miễn phí."""
+def download(db: Session, p: EventPhoto, ip: str) -> dict:
+    """Link tải ảnh gốc 60 giây (Content-Disposition: attachment). Miễn phí, không cần đăng nhập."""
+    cfg = get_settings()
     st = _require_storage()
-    c = wallet.lock_company(db, member.company_id)  # khoá ví tới hết transaction: 2 lần bấm cùng lúc không trừ 2 lần
-    d = db.scalar(select(PhotoDownload).where(PhotoDownload.company_id == c.id, PhotoDownload.photo_id == p.id))
-    charged = 0
-    if d:
-        d.downloads += 1
-        d.last_download_at = utcnow()
-    else:
-        price = max(0, e.photo_price)
-        tx = None
-        if price:
-            tx = wallet.post(db, c, -price, "photo", note=f"Tải ảnh #{p.id} – {e.title}")  # thiếu điểm → 400
-            db.flush()
-        db.add(PhotoDownload(company_id=c.id, member_id=member.id, photo_id=p.id, event_id=e.id, points=price, wallet_tx_id=tx.id if tx else None))
-        charged = price
+    key = _ip_key("photo-dl", ip)
+    if rate_limited(db, key, cfg.photo_downloads_per_hour, timedelta(hours=1)):
+        raise HTTPException(429, f"Bạn đã tải {cfg.photo_downloads_per_hour} ảnh trong 1 giờ. Vui lòng thử lại sau.")
+    add_hit(db, key)
+    db.execute(update(EventPhoto).where(EventPhoto.id == p.id).values(downloads=EventPhoto.downloads + 1))
     db.commit()
-    return {"url": st.presign_get(p.original_key, p.filename, False, DOWNLOAD_TTL), "charged": charged, "balance": c.points_balance}
+    return {"url": st.presign_get(p.original_key, p.filename, False, DOWNLOAD_TTL)}
 
 
 # ------------------------------------------------------------------ dọn dẹp (beat)
@@ -596,24 +624,34 @@ def cleanup() -> dict:
     now = utcnow()
     out = {"query_vectors": 0, "event_faces": 0, "requeued": 0, "abandoned": 0}
     with new_session() as db:
+        # vector selfie còn sót từ bản cũ (bản mới không lưu)
         out["query_vectors"] = db.execute(
             update(FaceSearch).where(FaceSearch.embedding.is_not(None), FaceSearch.created_at < now - timedelta(hours=cfg.face_query_hours)).values(embedding=None)
         ).rowcount or 0
-        # hết hạn tìm bằng selfie + face_keep_days → xoá vector khuôn mặt (ảnh vẫn giữ để xem và tải)
-        cutoff = ev.today_vn() - timedelta(days=cfg.face_keep_days)
-        expired = list(db.scalars(select(Event.id).where(Event.face_search_until.is_not(None), Event.face_search_until < cutoff)))
-        if expired:
-            out["event_faces"] = db.execute(delete(EventPhotoFace).where(EventPhotoFace.event_id.in_(expired))).rowcount or 0
-        # việc kẹt (worker chết / Redis mất việc) → giao lại
+        # vector khuôn mặt chỉ giữ khi thư viện mở và chưa quá hạn tìm + face_keep_days (để trống hạn → hạn mặc định)
+        today = ev.today_vn()
+        for e in db.scalars(select(Event).where(Event.id.in_(select(EventPhotoFace.event_id).distinct()))).all():
+            if not e.photos_enabled:
+                reason = "Thư viện ảnh đang tắt — đã xoá dữ liệu khuôn mặt."
+            elif today > face_until(e) + timedelta(days=cfg.face_keep_days):
+                reason = "Hết hạn tìm bằng khuôn mặt — đã xoá dữ liệu khuôn mặt."
+            else:
+                continue
+            out["event_faces"] += db.execute(delete(EventPhotoFace).where(EventPhotoFace.event_id == e.id)).rowcount or 0
+            db.execute(update(EventPhoto).where(EventPhoto.event_id == e.id, EventPhoto.status == "done")
+                       .values(face_count=0, face_status="off", face_error=reason))
+        # việc kẹt (worker chết / Redis mất việc) → giao lại: đăng ảnh dở hoặc nhận diện dở
         stuck = list(db.scalars(select(EventPhoto.id).where(
-            EventPhoto.status.in_(["pending", "processing"]), EventPhoto.updated_at < now - timedelta(minutes=30), EventPhoto.attempts < MAX_ATTEMPTS
+            or_(EventPhoto.status.in_(["pending", "processing"]), (EventPhoto.status == "done") & (EventPhoto.face_status == "pending")),
+            EventPhoto.updated_at < now - timedelta(minutes=30), EventPhoto.attempts < MAX_ATTEMPTS,
         )))
         # upload bỏ dở quá 1 ngày → xoá bản ghi + tệp
         abandoned = list(db.scalars(select(EventPhoto.id).where(EventPhoto.status == "uploading", EventPhoto.created_at < now - timedelta(days=1))))
         db.commit()
     if stuck:
         with new_session() as db:
-            db.execute(update(EventPhoto).where(EventPhoto.id.in_(stuck)).values(status="pending", updated_at=now))
+            db.execute(update(EventPhoto).where(EventPhoto.id.in_(stuck), EventPhoto.status == "processing").values(status="pending"))
+            db.execute(update(EventPhoto).where(EventPhoto.id.in_(stuck)).values(updated_at=now))
             db.commit()
         _enqueue(stuck)
         out["requeued"] = len(stuck)
@@ -626,15 +664,19 @@ def cleanup() -> dict:
 def admin_stats(db: Session, e: Event) -> dict:
     by_status = dict(db.execute(select(EventPhoto.status, func.count()).where(EventPhoto.event_id == e.id).group_by(EventPhoto.status)).all())
     faces = db.scalar(select(func.count()).select_from(EventPhotoFace).where(EventPhotoFace.event_id == e.id)) or 0
-    dl = db.execute(select(func.count(), func.coalesce(func.sum(PhotoDownload.points), 0)).where(PhotoDownload.event_id == e.id)).one()
+    downloads = db.scalar(select(func.coalesce(func.sum(EventPhoto.downloads), 0)).where(EventPhoto.event_id == e.id)) or 0
     searches = db.scalar(select(func.count()).select_from(FaceSearch).where(FaceSearch.event_id == e.id)) or 0
+    by_face = dict(db.execute(select(EventPhoto.face_status, func.count()).where(EventPhoto.event_id == e.id, EventPhoto.status == "done")
+                              .group_by(EventPhoto.face_status)).all())
     return {
         "by_status": by_status,
         "total": sum(by_status.values()),
         "faces": faces,
-        "purchases": dl[0],
-        "points": int(dl[1]),
+        "downloads": int(downloads),
         "searches": searches,
+        "by_face": by_face,
+        "face_until": face_until(e).isoformat(),
+        "face_off": face_off_reason(e),
         "face_ready": face_client.configured(),
         "storage_ready": storage.configured(),
     }

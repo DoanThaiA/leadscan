@@ -6,8 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
 import { Field, Icon, Skeleton } from "@/components/admin/ui";
+import { useSite } from "@/components/sites/SiteContext";
 import { api, errMsg, qs } from "@/lib/admin/api";
-import { PHOTO_STATUS_CLASS, fmtPoints, pool, sha256Hex, type PhotoAdminList, type PhotoSettings } from "@/lib/event-photos";
+import { FACE_STATUS_CLASS, PHOTO_STATUS_CLASS, fmtPoints, pool, sha256Hex, type PhotoAdminList, type PhotoSettings } from "@/lib/event-photos";
+import { SITES, type SiteKey } from "@/lib/sites";
 
 const BATCH = 50; // số tệp mỗi lần xin link tải lên
 const PARALLEL = 4; // số tệp tải lên R2 cùng lúc
@@ -20,6 +22,7 @@ export default function EventPhotosAdminPage() {
   const { id } = useParams<{ id: string }>();
   const { can } = useAdmin();
   const editable = can("events.edit");
+  const here = useSite().key;
   const [data, setData] = useState<PhotoAdminList | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -38,13 +41,14 @@ export default function EventPhotosAdminPage() {
     load();
   }, [load]);
 
-  // còn ảnh đang chờ / đang xử lý → tự làm mới mỗi 4 giây
+  // còn ảnh đang chờ / đang xử lý / chờ nhận diện → tự làm mới mỗi 4 giây
   const busy = data ? (data.stats.by_status.pending ?? 0) + (data.stats.by_status.processing ?? 0) : 0;
+  const facesBusy = data?.stats.face_ready ? data.stats.by_face.pending ?? 0 : 0;
   useEffect(() => {
-    if (!busy) return;
+    if (!busy && !facesBusy) return;
     const t = setInterval(load, 4000);
     return () => clearInterval(t);
-  }, [busy, load]);
+  }, [busy, facesBusy, load]);
 
   useEffect(() => {
     if (data) document.title = `Ảnh · ${data.event.title}`;
@@ -54,6 +58,10 @@ export default function EventPhotosAdminPage() {
   if (!data) return <Skeleton h={400} />;
 
   const st = data.stats;
+  const faceFailed = st.by_face.failed ?? 0;
+  // thư viện mở trên đúng trang của sự kiện (sự kiện EPC → epc.leadscan.net)
+  const evSite = (data.event.site in SITES ? data.event.site : "leadscan") as SiteKey;
+  const galleryUrl = `${evSite === here ? "" : SITES[evSite].url}/su-kien/${data.event.slug}/anh`;
   const toggle = (pid: number) =>
     setSelected((s) => {
       const n = new Set(s);
@@ -82,11 +90,11 @@ export default function EventPhotosAdminPage() {
       <div className="adm-head">
         <div>
           <h1>Ảnh sự kiện</h1>
-          <p>Thư viện ảnh, tìm ảnh bằng khuôn mặt và tải ảnh gốc trừ điểm ví.</p>
+          <p>Thư viện ảnh công khai: khách xem, tìm ảnh bằng selfie và tải ảnh gốc miễn phí, không cần đăng nhập.</p>
         </div>
         <div className="adm-actions">
           {data.settings.photos_enabled && data.event.status !== "draft" ? (
-            <a className="adm-btn" href={`/su-kien/${data.event.slug}/anh`} target="_blank" rel="noopener"><Icon name="external" size={14} /> Xem thư viện</a>
+            <a className="adm-btn" href={galleryUrl} target="_blank" rel="noopener"><Icon name="external" size={14} /> Xem thư viện</a>
           ) : null}
         </div>
       </div>
@@ -96,13 +104,15 @@ export default function EventPhotosAdminPage() {
         <div className="adm-alert warn" style={{ marginBottom: 16 }}>
           Chưa bật dịch vụ nhận diện khuôn mặt (LEADSCAN_FACE_SVC_URL). Ảnh vẫn lên thư viện; khi bật xong bấm “Nhận diện lại tất cả”.
         </div>
+      ) : st.face_off ? (
+        <div className="adm-alert warn" style={{ marginBottom: 16 }}>{st.face_off}</div>
       ) : null}
 
       <div className="adm-grid cols-4" style={{ marginBottom: 16 }}>
         <div className="adm-card adm-stat"><small>Ảnh</small><b>{fmtPoints(st.total)}</b><span>{fmtPoints(st.by_status.done ?? 0)} đã xử lý{busy ? ` · ${busy} đang chờ` : ""}{st.by_status.failed ? ` · ${st.by_status.failed} lỗi` : ""}</span></div>
-        <div className="adm-card adm-stat"><small>Khuôn mặt</small><b>{fmtPoints(st.faces)}</b><span>đã nhận diện</span></div>
-        <div className="adm-card adm-stat"><small>Lượt tìm bằng selfie</small><b>{fmtPoints(st.searches)}</b><span>&nbsp;</span></div>
-        <div className="adm-card adm-stat"><small>Ảnh đã bán</small><b>{fmtPoints(st.purchases)}</b><span>{fmtPoints(st.points)} điểm</span></div>
+        <div className="adm-card adm-stat"><small>Khuôn mặt</small><b>{fmtPoints(st.faces)}</b><span>đã nhận diện{facesBusy ? ` · ${facesBusy} ảnh đang chờ` : ""}{faceFailed ? ` · ${faceFailed} ảnh lỗi` : ""}</span></div>
+        <div className="adm-card adm-stat"><small>Lượt tìm bằng selfie</small><b>{fmtPoints(st.searches)}</b><span>hạn tìm {st.face_until.split("-").reverse().join("/")}</span></div>
+        <div className="adm-card adm-stat"><small>Lượt tải ảnh gốc</small><b>{fmtPoints(st.downloads)}</b><span>miễn phí</span></div>
       </div>
 
       <div className="adm-grid side" style={{ marginBottom: 16 }}>
@@ -112,7 +122,11 @@ export default function EventPhotosAdminPage() {
 
       <div className="adm-card">
         <div className="adm-tabs">
-          {[["", "Tất cả", st.total], ...Object.entries(data.statuses).map(([k, v]) => [k, v, st.by_status[k] ?? 0])].map(([k, label, n]) => (
+          {[
+            ["", "Tất cả", st.total],
+            ...Object.entries(data.statuses).map(([k, v]) => [k, v, st.by_status[k] ?? 0]),
+            ...(faceFailed ? [["face_failed", "Lỗi nhận diện", faceFailed]] : []),
+          ].map(([k, label, n]) => (
             <button key={k as string} className={status === k ? "on" : ""} onClick={() => { setStatus(k as string); setPage(1); setSelected(new Set()); }}>
               {label} <span>{n}</span>
             </button>
@@ -131,7 +145,7 @@ export default function EventPhotosAdminPage() {
               ) : (
                 <>
                   <button className="adm-btn sm" onClick={() => setSelected(new Set(data.items.map((p) => p.id)))} disabled={!data.items.length}>Chọn cả trang</button>
-                  {st.by_status.failed ? <button className="adm-btn sm" onClick={() => bulk("reindex", [], true)}><Icon name="refresh" size={14} /> Xử lý lại ảnh lỗi</button> : null}
+                  {st.by_status.failed || faceFailed ? <button className="adm-btn sm" onClick={() => bulk("reindex", [], true)}><Icon name="refresh" size={14} /> Xử lý lại ảnh lỗi</button> : null}
                   <button className="adm-btn sm" onClick={() => confirm("Nhận diện lại khuôn mặt cho toàn bộ ảnh của sự kiện?") && bulk("reindex", [])} disabled={!st.total}>
                     <Icon name="refresh" size={14} /> Nhận diện lại tất cả
                   </button>
@@ -148,15 +162,18 @@ export default function EventPhotosAdminPage() {
                 type="button"
                 className={`ph-cell${selected.has(p.id) ? " on" : ""}`}
                 onClick={() => editable && toggle(p.id)}
-                title={p.error || p.filename}
+                title={p.error || p.face_error || p.filename}
               >
                 {p.thumb ? <img src={p.thumb} alt={p.filename} loading="lazy" /> : <span className="ph-ph"><Icon name="layers" size={22} /></span>}
                 <span className="ph-meta">
                   <span className={`adm-badge ${PHOTO_STATUS_CLASS[p.status] ?? ""}`}>{data.statuses[p.status] ?? p.status}</span>
-                  {p.status === "done" ? <span className="ph-faces">{p.face_count} mặt</span> : null}
+                  {p.status === "done" ? (
+                    p.face_status === "done" ? <span className="ph-faces">{p.face_count} mặt</span>
+                      : <span className={`adm-badge ${FACE_STATUS_CLASS[p.face_status] ?? ""}`}>{data.face_statuses[p.face_status] ?? p.face_status}</span>
+                  ) : null}
                 </span>
                 <span className="ph-name">{p.category ? `${p.category} · ` : ""}{p.filename}</span>
-                {p.status === "failed" || (p.error && p.status === "done") ? <span className="ph-err">{p.error}</span> : null}
+                {p.status === "failed" ? <span className="ph-err">{p.error}</span> : p.status === "done" && p.face_status === "failed" ? <span className="ph-err">{p.face_error}</span> : null}
                 {selected.has(p.id) ? <span className="ph-check"><Icon name="check" size={14} /></span> : null}
               </button>
             ))}
@@ -188,10 +205,10 @@ function SettingsCard({ eventId, initial, disabled, onSaved }: { eventId: string
     setErr("");
     try {
       const body = { ...s, photo_categories: cats.split("\n").map((c) => c.trim()).filter(Boolean) };
-      const saved = await api.put<PhotoSettings>(`/events/${eventId}/photos/settings`, body);
+      const saved = await api.put<PhotoSettings & { queued: number }>(`/events/${eventId}/photos/settings`, body);
       setS(saved);
       setCats(saved.photo_categories.join("\n"));
-      setMsg("Đã lưu");
+      setMsg(saved.queued ? `Đã lưu · nhận diện ${saved.queued} ảnh` : "Đã lưu");
       setTimeout(() => setMsg(""), 2000);
       onSaved();
     } catch (e) {
@@ -207,16 +224,13 @@ function SettingsCard({ eventId, initial, disabled, onSaved }: { eventId: string
           <input type="checkbox" checked={s.photos_enabled} disabled={disabled} onChange={(e) => setS({ ...s, photos_enabled: e.target.checked })} />
           Mở thư viện ảnh cho khách
         </label>
-        <Field label="Giá tải 1 ảnh gốc (điểm)" htmlFor="ph-price">
-          <input id="ph-price" className="adm-input" type="number" min={0} step={500} value={s.photo_price} disabled={disabled}
-            onChange={(e) => setS({ ...s, photo_price: Math.max(0, Number(e.target.value) || 0) })} />
-        </Field>
         <Field label="Hạn tìm ảnh bằng khuôn mặt" htmlFor="ph-until">
           <input id="ph-until" className="adm-input" type="date" value={s.face_search_until ?? ""} disabled={disabled}
             onChange={(e) => setS({ ...s, face_search_until: e.target.value || null })} />
         </Field>
         <p className="muted" style={{ fontSize: 12.5, marginTop: -8 }}>
-          Trống = không hạn. Sau hạn 7 ngày, dữ liệu khuôn mặt tự xoá (ảnh vẫn giữ để xem và tải).
+          Trống = ngày kết thúc sự kiện + 30 ngày. Sau hạn 7 ngày, dữ liệu khuôn mặt tự xoá (ảnh vẫn giữ để xem và tải).
+          Tắt thư viện thì dữ liệu khuôn mặt bị xoá ngay; bật lại sẽ nhận diện lại.
         </p>
         <Field label="Mục ảnh (mỗi dòng 1 mục)" htmlFor="ph-cats">
           <textarea id="ph-cats" className="adm-input" rows={4} placeholder={"Phiên sáng\nTiệc tối"} value={cats} disabled={disabled} onChange={(e) => setCats(e.target.value)} />
