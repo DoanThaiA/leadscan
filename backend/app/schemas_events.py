@@ -97,6 +97,9 @@ class EventIn(BaseModel):
     contact_name: Line = Field("", max_length=120)
     contact_phone: Phone = Field("", max_length=20)
     notify_email: Email = Field("", max_length=200)
+    # Tặng tài khoản thành viên + điểm kèm vé đã thanh toán. None (trang quản trị bản cũ không gửi) = giữ nguyên;
+    # tạo mới mà không gửi → bật cho sự kiện LeadScan, tắt cho c89 / epc.
+    grant_membership: bool | None = None
 
     @field_validator("ticket_types")
     @classmethod
@@ -186,6 +189,7 @@ class EventPublic(Out):
     fee_note: str
     contact_name: str
     contact_phone: str
+    grant_membership: bool = False  # form hiện dòng "tặng tài khoản thành viên + điểm ví"
     published_at: UtcDatetime | None
     updated_at: UtcDatetime
 
@@ -286,6 +290,7 @@ class RegisterIn(BaseModel):
     phone: Phone
     email: Email
     company: Line = Field("", max_length=200)
+    tax_code: str = Field("", max_length=20)  # MST, không bắt buộc — dùng khi tặng tài khoản thành viên
     position: Line = Field("", max_length=120)
     gender: str = ""
     # vé khách tích chọn; hạng vé còn hay không thì kiểm tra theo sự kiện khi lưu
@@ -318,6 +323,14 @@ class RegisterIn(BaseModel):
     @classmethod
     def _gender(cls, v):
         return _check_gender(v)
+
+    @field_validator("tax_code", mode="before")
+    @classmethod
+    def _tax_code(cls, v):
+        v = re.sub(r"[\s.]", "", str(v or ""))
+        if v and not re.fullmatch(r"\d{10}(-?\d{3})?", v):
+            raise ValueError("Mã số thuế gồm 10 hoặc 13 chữ số.")
+        return v
 
     @field_validator("items")
     @classmethod
@@ -376,6 +389,7 @@ class RegistrationOut(Out):
     phone: str
     email: str
     company: str
+    tax_code: str = ""
     position: str
     gender: str = ""
     items: list[OrderItem]
@@ -402,4 +416,5 @@ class RegistrationOut(Out):
     email_sent_at: UtcDatetime | None
     receipt_sent_at: UtcDatetime | None = None
     confirm_sent_at: UtcDatetime | None = None
+    member_note: str = ""
     created_at: UtcDatetime

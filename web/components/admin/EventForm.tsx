@@ -59,6 +59,9 @@ export function EventForm({
 }) {
   const [v, setV] = useState<Values>(() => initialValues(initial));
   const [tickets, setTickets] = useState(() => ticketRows(initial?.ticket_types));
+  // Tặng tài khoản thành viên + điểm kèm vé. null = sự kiện mới chưa chọn → theo trang đăng (LeadScan bật, cổng tắt)
+  const [grant, setGrant] = useState<boolean | null>(initial ? Boolean(initial.grant_membership) : null);
+  const grantOn = grant ?? v.site === "leadscan";
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,6 +82,8 @@ export function EventForm({
       ticket_total: digits(v.ticket_total) ? Number(digits(v.ticket_total)) : null,
       tickets_sold: Number(digits(v.tickets_sold) || 0),
       ticket_types: ticketBody(tickets),
+      // chỉ nhân viên LeadScan ở trang tổng hợp chỉnh được; cổng gửi null = giữ nguyên / máy chủ tự chọn
+      grant_membership: meta?.scope === null ? grantOn : null,
     };
     setBusy(true);
     setErrors({});
@@ -251,6 +256,18 @@ export function EventForm({
                     : "Chỉ bạn xem được, chưa hiện trên trang web."}
               </p>
               {input("notify_email", "Email nhận đăng ký", { full: true, max: 200, placeholder: meta?.event_email || "Để trống = dùng email mặc định" })}
+              {meta?.scope === null ? (
+                <label style={{ gridColumn: "1 / -1", display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13.5 }}>
+                  <input type="checkbox" checked={grantOn} onChange={(e) => setGrant(e.target.checked)} style={{ marginTop: 3 }} />
+                  <span>
+                    <b>Tặng tài khoản thành viên LeadScan + điểm ví</b>
+                    <span className="muted" style={{ display: "block", fontSize: 12.5 }}>
+                      Đăng ký đã thanh toán: tạo tài khoản (mật khẩu = mã đăng ký), thành viên 1 năm, cộng điểm = tiền vé. Huỷ vé thì thu hồi điểm.
+                      {v.site !== "leadscan" ? " Lưu ý: tiền vé sự kiện cổng đối tác về tài khoản ban tổ chức, không về LeadScan." : ""}
+                    </span>
+                  </span>
+                </label>
+              ) : null}
               <div className="adm-actions" style={{ gridColumn: "1 / -1" }}>
                 <button className="adm-btn primary" type="submit" disabled={busy}>{busy ? "Đang lưu…" : submitLabel}</button>
               </div>

@@ -944,21 +944,26 @@ def deliver_event_registration(reg_id: int) -> bool:
     Trả về True khi cả hai phía đều đã gửi xong."""
     from app.db import new_session, utcnow
     from app.models_events import EventRegistration
-    from app.services import event_files, events as ev
+    from app.services import event_files, event_membership, events as ev
     from app.services.notify import profile_attachable, send_event_receipt, send_event_registration
     from app.services.storage import StorageError
 
     cfg = get_settings()
+    granted = event_membership.grant_by_id(reg_id)  # vé 0đ: tặng tài khoản trước để email xác nhận kèm thông tin
     with new_session() as db:
         r = db.get(EventRegistration, reg_id)
         if not r:
             return False
         if not r.receipt_sent_at:
+            if granted == "error" and r.status == "paid":
+                return False  # cấp tài khoản lỗi → chưa gửi, lần thử lại cấp tiếp rồi mới gửi
             payment = ev.payment_info(r.event, r, cfg) if r.event else None
             if send_event_receipt(cfg, r, payment):
                 r.receipt_sent_at = utcnow()
                 if r.status == "paid":  # miễn phí: email này đã báo "đăng ký đã được xác nhận"
                     r.confirm_sent_at = r.receipt_sent_at
+                    if r.member_granted_at:
+                        r.member_mail_sent_at = r.receipt_sent_at  # email đã kèm thông tin tài khoản tặng kèm
                 db.commit()
         if r.email_sent_at:
             return bool(r.receipt_sent_at)
@@ -978,10 +983,9 @@ def deliver_event_registration(reg_id: int) -> bool:
 
 @celery_app.task(name="leadscan.event_registration", bind=True, max_retries=3)
 def event_registration_task(self, reg_id: int) -> None:
-    from app.services.notify import mail_provider
-
     cfg = get_settings()
-    if not deliver_event_registration(reg_id) and mail_provider(cfg) and not cfg.celery_eager:
+    # Thử lại cả khi chưa cấu hình mail: vé 0đ có thể lỗi ở bước tặng tài khoản thành viên (máy chủ thật luôn có mail)
+    if not deliver_event_registration(reg_id) and not cfg.celery_eager:
         if self.request.retries < self.max_retries:
             raise self.retry(countdown=120 * 2**self.request.retries)
 
@@ -993,9 +997,14 @@ def deliver_event_paid(reg_id: int, notify_organizer: bool = True) -> bool:
     Trả về True khi khách đã nhận email xác nhận (hoặc không còn gì để gửi)."""
     from app.db import new_session, utcnow
     from app.models_events import EventRegistration
+    from app.services import event_membership
     from app.services.notify import send_event_paid, send_event_receipt
 
     cfg = get_settings()
+    # Tặng tài khoản + thành viên trước (thường đã làm ở enqueue_event_paid — gọi lại không cộng 2 lần). Lỗi → chưa gửi
+    # email xác nhận (khách sẽ thiếu thông tin đăng nhập), trả False để task thử lại cả hai bước.
+    if event_membership.grant_by_id(reg_id) == "error":
+        return False
     with new_session() as db:
         r = db.get(EventRegistration, reg_id)
         if not r or r.status != "paid":
@@ -1007,23 +1016,28 @@ def deliver_event_paid(reg_id: int, notify_organizer: bool = True) -> bool:
         if not send_event_receipt(cfg, r):
             return False
         r.confirm_sent_at = utcnow()
+        if r.member_granted_at:
+            r.member_mail_sent_at = r.confirm_sent_at  # email xác nhận đã kèm thông tin tài khoản tặng kèm
         db.commit()
         return True
 
 
 @celery_app.task(name="leadscan.event_paid", bind=True, max_retries=3)
 def event_paid_task(self, reg_id: int, notify_organizer: bool = True) -> None:
-    from app.services.notify import mail_provider
-
     cfg = get_settings()
-    if not deliver_event_paid(reg_id, notify_organizer) and mail_provider(cfg) and not cfg.celery_eager:
+    # Thử lại cả khi chưa cấu hình mail: lỗi có thể nằm ở bước tặng tài khoản thành viên (máy chủ thật luôn có mail)
+    if not deliver_event_paid(reg_id, notify_organizer) and not cfg.celery_eager:
         if self.request.retries < self.max_retries:
             # lần thử lại chỉ gửi khách, không báo trùng ban tổ chức
             raise self.retry(args=(reg_id, False), countdown=120 * 2**self.request.retries)
 
 
 def enqueue_event_registration(reg_id: int) -> None:
-    """Redis lỗi → gửi luôn tại chỗ (đăng ký đã nằm trong DB, admin vẫn thấy)."""
+    """Redis lỗi → gửi luôn tại chỗ (đăng ký đã nằm trong DB, admin vẫn thấy).
+    Vé miễn phí (đã "paid" ngay khi đăng ký) → tặng tài khoản thành viên trước, để email xác nhận kèm thông tin đăng nhập."""
+    from app.services import event_membership
+
+    event_membership.grant_by_id(reg_id)  # chưa thanh toán / sự kiện tắt → không làm gì
     if not enqueue(event_registration_task, reg_id):
         try:
             deliver_event_registration(reg_id)
@@ -1032,6 +1046,11 @@ def enqueue_event_registration(reg_id: int) -> None:
 
 
 def enqueue_event_paid(reg_id: int, notify_organizer: bool = True) -> None:
+    """Đăng ký vừa "Đã thanh toán" (OCR khớp, admin xác nhận, đọc lại OCR, MCP): tặng tài khoản thành viên + điểm ngay
+    (đồng bộ — admin thấy kết quả liền, email xác nhận kèm thông tin đăng nhập), rồi gửi email nền."""
+    from app.services import event_membership
+
+    event_membership.grant_by_id(reg_id)
     if not enqueue(event_paid_task, reg_id, notify_organizer):
         try:
             deliver_event_paid(reg_id, notify_organizer)

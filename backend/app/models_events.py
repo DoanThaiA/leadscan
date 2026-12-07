@@ -14,6 +14,7 @@ Tệp (profile PDF, ảnh biên lai) nằm trên Cloudflare R2 bucket riêng tư
 from datetime import date, datetime
 
 from sqlalchemy import JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import false as sa_false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, utcnow
@@ -97,6 +98,10 @@ class Event(Base):
     contact_phone: Mapped[str] = mapped_column(String(20), default="")
     notify_email: Mapped[str] = mapped_column(String(200), default="")  # email nhận báo đăng ký mới
 
+    # Đăng ký đã thanh toán → tặng tài khoản thành viên LeadScan (1 năm) + điểm ví = tiền vé (services/event_membership.py).
+    # Mặc định bật cho sự kiện của LeadScan, tắt cho c89 / epc (tiền vé về tài khoản ban tổ chức, không về LeadScan).
+    grant_membership: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+
     published_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -119,6 +124,7 @@ class EventRegistration(Base):
     phone: Mapped[str] = mapped_column(String(20))
     email: Mapped[str] = mapped_column(String(150))
     company: Mapped[str] = mapped_column(String(200), default="")
+    tax_code: Mapped[str] = mapped_column(String(20), default="", server_default="")  # MST (không bắt buộc)
     position: Mapped[str] = mapped_column(String(120), default="")
     # Giới tính (GENDERS): chọn ở form đăng ký / admin sửa; dashboard check-in dùng để hiện ảnh chào nam / nữ
     gender: Mapped[str] = mapped_column(String(8), default="", server_default="")
@@ -159,6 +165,22 @@ class EventRegistration(Base):
     checked_in_at: Mapped[datetime | None] = mapped_column(DateTime)  # lễ tân quét QR / bấm "Đã đến" lúc nào
     checked_in_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
 
+    # Tài khoản thành viên LeadScan tặng kèm vé (services/event_membership.py) — chỉ khi sự kiện bật grant_membership.
+    # member_company_id: doanh nghiệp đã nhận (giữ lại cả khi thu hồi điểm → không gia hạn thành viên 2 lần).
+    # member_granted_at: đã tặng tài khoản + thành viên cho lần thanh toán hiện tại (None = chưa / đã thu hồi).
+    # member_points: số điểm tặng đã DUYỆT tính cho đơn (thu hồi → 0). member_points_due: điểm chờ người có quyền
+    # "Xác nhận đã nhận tiền" duyệt (OCR khớp / nhân viên không có quyền duyệt tiền xác nhận → chưa cộng ngay).
+    # member_short: điểm lần thu hồi trước không trừ được vì khách đã tiêu → lần xác nhận lại cộng bớt đúng phần này.
+    member_company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id", ondelete="SET NULL"), index=True)
+    member_points: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    member_points_due: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    member_short: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    member_points_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))  # ai duyệt điểm
+    member_granted_at: Mapped[datetime | None] = mapped_column(DateTime)
+    member_mail_sent_at: Mapped[datetime | None] = mapped_column(DateTime)  # khách đã nhận email báo tài khoản tặng kèm
+    member_new_account: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())  # mật khẩu = mã đăng ký
+    member_note: Mapped[str] = mapped_column(String(300), default="", server_default="")  # bỏ qua vì sao / cần admin xử lý
+
     # Nhóm trên dashboard công khai do ban tổ chức chọn tay; trống = tự xếp theo nhu cầu (services/event_dashboard.py)
     board_group: Mapped[str] = mapped_column(String(40), default="", server_default="")
 
@@ -171,3 +193,5 @@ class EventRegistration(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
     event: Mapped[Event | None] = relationship(lazy="joined")
+    # Doanh nghiệp nhận tài khoản thành viên tặng kèm vé (app.models.Company) — chỉ tải khi cần
+    member_company: Mapped["Company | None"] = relationship(foreign_keys=[member_company_id], lazy="select")  # noqa: F821

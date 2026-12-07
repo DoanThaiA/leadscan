@@ -20,6 +20,7 @@ from app.models import (
     OPP_SOURCES,
     PARTNER_KINDS,
     Activity,
+    Company,
     Contact,
     EnrichRequest,
     InvoiceRequest,
@@ -36,12 +37,12 @@ from app.models import (
     UserOpportunity,
     WalletTransaction,
 )
-from app.registration_form import AREAS, CUSTOMER_SIZES, INDUSTRIES, MAX_INDUSTRIES, REGIONS, SIZES, clean1, pick_industries
+from app.registration_form import AREAS, CUSTOMER_SIZES, INDUSTRIES, MAX_INDUSTRIES, REGIONS, SIZES, clean1, pick_industries, tax_key
 from app.registration_form import _valid_url as valid_url
 from app.schemas import LoginIn, PasswordChangeIn
 from app.schemas_commerce import EnrichIn, EnrichOut, InvoiceIn, OrderCreateIn, OrderOut, TxOut
 from app.security import add_hit, client_ip, hash_password, origin_allowed, rate_limited, sha256
-from app.services import attachments, catalog, crm, email_codes, mcv_payments, payments, promos, tiers
+from app.services import attachments, catalog, crm, email_codes, event_membership, mcv_payments, payments, promos, tiers
 from app.services import products as prod
 from app.services.mcv import McvClient, McvError
 from app.worker import enqueue, issue_einvoice_task, match_request_now, send_invoice_request_task, send_password_reset_task, send_search_request_task
@@ -228,6 +229,8 @@ def _profile(db: Session, user: MemberUser) -> dict:
         "email": user.email,
         "company_name": c.name,
         "tax_code": c.tax_code,
+        # Doanh nghiệp tạo từ vé sự kiện chưa có MST (mã tạm EV…) → thành viên tự bổ sung 1 lần; còn lại chỉ LeadScan sửa
+        "tax_code_editable": event_membership.has_placeholder_tax(c),
         "industries": [x.strip() for x in (c.industry or "").split(",") if x.strip()],
         "company_size": c.company_size,
         "province": c.province,
@@ -279,10 +282,17 @@ def update_profile(raw: dict, user: MemberUser = Depends(current_member), db: Se
             d["website"] = w
         else:
             errors["website"] = "Website chưa đúng định dạng."
+    c = user.company
+    new_tax = ""
+    if event_membership.has_placeholder_tax(c) and str(raw.get("tax_code") or "").strip():
+        new_tax = re.sub(r"[\s.]", "", clean1(raw.get("tax_code"), 20))
+        if not re.fullmatch(r"\d{10}(-?\d{3})?", new_tax):
+            errors["tax_code"] = "Mã số thuế gồm 10 hoặc 13 chữ số."
+        elif db.scalar(select(Company.id).where(Company.tax_key == tax_key(new_tax), Company.id != c.id)):
+            errors["tax_code"] = "Mã số thuế này đã được đăng ký. Vui lòng liên hệ LeadScan để được hỗ trợ."
     if errors:
         return JSONResponse({"detail": "Vui lòng kiểm tra lại thông tin.", "fields": errors}, status_code=422)
 
-    c = user.company
     ct = _primary_contact(db, c.id)
     before = _profile(db, user)
     user.full_name = d["full_name"]
@@ -299,9 +309,17 @@ def update_profile(raw: dict, user: MemberUser = Depends(current_member), db: Se
         if old != new:
             fmt = (lambda v: ", ".join(v)) if k == "industries" else (lambda v: v or "(trống)")
             changes.append(f"{label}: {fmt(old)} → {fmt(new)}")
+    if new_tax:
+        c.tax_code, c.tax_key = new_tax, tax_key(new_tax)
+        changes.append(f"Mã số thuế: (trống) → {new_tax}")
     if changes:
         db.add(Activity(company_id=c.id, kind="update", content=f"{user.full_name} tự cập nhật thông tin — " + "; ".join(changes)[:3800]))
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # 2 doanh nghiệp cùng bổ sung 1 MST cùng lúc
+        db.rollback()
+        return JSONResponse({"detail": "Vui lòng kiểm tra lại thông tin.",
+                             "fields": {"tax_code": "Mã số thuế này đã được đăng ký. Vui lòng liên hệ LeadScan để được hỗ trợ."}}, status_code=422)
     return {"me": _me(user), "profile": _profile(db, user), "changed": len(changes)}
 
 

@@ -15,7 +15,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import case, func, or_, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from starlette.concurrency import run_in_threadpool
 
 from app import sites
@@ -27,7 +27,7 @@ from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, OCR_STATUSES, 
 from app.schemas_events import EventIn, EventOut, RegistrationAdminIn, RegistrationOut
 from app.schemas_jobs import CoverInitIn
 from app.schemas_jobs import slugify
-from app.services import event_dashboard, event_files, events as ev, job_covers, ocr
+from app.services import event_dashboard, event_files, event_membership, events as ev, job_covers, ocr
 from app.services.notify import event_inbox, mail_provider
 from app.services.storage import StorageError
 from app.worker import deliver_event_registration, enqueue_event_paid
@@ -91,6 +91,7 @@ def _unique_slug(db: Session, wanted: str, title: str, exclude_id: int | None = 
 def _apply(db: Session, e: Event, body: EventIn, scope: str | None) -> None:
     data = body.model_dump()
     wanted_site = data.pop("site", None)
+    grant = data.pop("grant_membership", None)
     if scope:
         e.site = scope  # tài khoản cổng / đang ở cổng: luôn đăng vào cổng đó, không đổi được
     elif wanted_site:
@@ -101,6 +102,10 @@ def _apply(db: Session, e: Event, body: EventIn, scope: str | None) -> None:
     data["slug"] = _unique_slug(db, data["slug"], data["title"], exclude_id=e.id)
     for f, v in data.items():
         setattr(e, f, v)
+    if grant is not None and not scope:  # chỉ nhân viên LeadScan ở trang tổng hợp bật / tắt (LeadScan bỏ điểm ra)
+        e.grant_membership = grant
+    elif not e.id:
+        e.grant_membership = e.site == sites.MAIN  # mặc định: LeadScan bật, cổng c89 / epc tắt
     if e.status == "published" and not e.published_at:
         e.published_at = utcnow()
 
@@ -250,6 +255,10 @@ def delete_event(eid: int, request: Request, user: AdminUser = Depends(require_p
 def _reg_out(r: EventRegistration) -> dict:
     d = RegistrationOut.model_validate(r).model_dump(mode="json")
     d["event_slug"] = r.event.slug if r.event else None
+    m = event_membership.summary(r)
+    if m and m["membership_expires_at"]:
+        m["membership_expires_at"] = m["membership_expires_at"].isoformat() + "Z"
+    d["member"] = m  # tài khoản thành viên tặng kèm vé (None = chưa tặng)
     return d
 
 
@@ -293,6 +302,7 @@ def list_registrations(
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     rows = db.scalars(
         stmt.order_by(EventRegistration.created_at.desc(), EventRegistration.id.desc())
+        .options(selectinload(EventRegistration.member_company))
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()
@@ -350,6 +360,8 @@ def update_registration(rid: int, body: RegistrationAdminIn, request: Request, u
         raise HTTPException(422, "Nhóm này không có trong sự kiện.")
     just_paid = False
     if body.status is not None and body.status != r.status:
+        if r.status == "paid":  # bỏ xác nhận thanh toán / huỷ vé → thu hồi điểm đã tặng kèm
+            event_membership.revoke(db, r, reason=f"chuyển sang “{EVENT_REG_STATUSES[body.status]}”", actor_id=user.id)
         r.status = body.status
         just_paid = body.status == "paid"
         if body.status == "paid":
@@ -365,7 +377,21 @@ def update_registration(rid: int, body: RegistrationAdminIn, request: Request, u
         _set_checked_in(r, body.checked_in, user)
     db.commit()
     if just_paid:
+        # người có quyền duyệt tiền xác nhận → cộng điểm tặng kèm ngay; còn lại điểm chờ duyệt (services/event_membership.py)
+        event_membership.grant_by_id(r.id, approver_id=user.id if event_membership.can_approve(user) else None)
         enqueue_event_paid(r.id, notify_organizer=False)  # báo khách đã xác nhận; admin tự bấm nên không báo ban tổ chức
+    db.refresh(r)
+    return _reg_out(r)
+
+
+@router.post("/event-registrations/{rid}/approve-points")
+def approve_points(rid: int, request: Request, user: AdminUser = Depends(require_perm(event_membership.APPROVE_PERM)), db: Session = Depends(get_db)):
+    """Duyệt cộng điểm tặng kèm vé đang chờ (vé xác nhận bằng OCR / bởi nhân viên không có quyền duyệt tiền)."""
+    r = _get_reg(db, rid, _scope(request, user))
+    try:
+        event_membership.approve(db, r.id, user.id)
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from None
     db.refresh(r)
     return _reg_out(r)
 
@@ -412,6 +438,8 @@ async def recheck(rid: int, request: Request, user: AdminUser = Depends(require_
 
     was_paid = r.status == "paid"
     _apply_ocr(r, res)
+    if was_paid and r.status != "paid":
+        event_membership.revoke(db, r, reason="đọc lại ảnh chuyển khoản không khớp", actor_id=user.id)
     db.commit()
     if r.status == "paid" and not was_paid:
         await run_in_threadpool(enqueue_event_paid, r.id, False)
@@ -442,6 +470,7 @@ def delete_registration(rid: int, request: Request, user: AdminUser = Depends(re
     """Xoá vĩnh viễn 1 đăng ký kèm tệp trên R2."""
     r = _get_reg(db, rid, _scope(request, user))
     keys = [r.profile_key, r.proof_key]
+    event_membership.revoke(db, r, reason="xoá đăng ký", actor_id=user.id)
     db.delete(r)
     db.commit()
     event_files.purge(keys)

@@ -203,3 +203,44 @@ def test_anh_qr_tren_cong_tro_ve_trang_quan_tri_cua_cong(client):
     assert on_c89.status_code == 200
     assert on_c89.content == checkin_qr_png("SK7KQ4MX", "c89") != checkin_qr_png("SK7KQ4MX")
     assert Image.open(io.BytesIO(on_c89.content)).format == "PNG"
+
+
+# ------------------------------------------------------------------ lệnh chuyển đăng ký sang cổng (app.cli move-event-registrations)
+
+
+def test_lenh_chuyen_dang_ky_sang_cong_c89(admin, c89_admin, client, tmp_path, capsys):
+    from app.cli import main as cli
+
+    src = admin.post(EVENTS, json=event()).json()
+    dst = c89_admin.post(EVENTS, json=event(title="Business Matching CEO1989 × Coolmate (c89)")).json()
+    codes = {}
+    for mail in ("binh@gmail.com", "an@minhan.vn", "khac@x.vn"):
+        codes[mail] = client.post(f"/api/events/{src['slug']}/register", json=registration(email=mail)).json()["code"]
+    # c89 đã có sẵn 1 đăng ký trùng email an@minhan.vn → bỏ qua
+    client.post(f"/api/events/{dst['slug']}/register", json=registration(email="an@minhan.vn"), headers=C89)
+    f = tmp_path / "ds.csv"
+    f.write_text("ho_ten,email\nBình,BINH@gmail.com\nAn,an@minhan.vn\nVắng,vang@x.vn\n", encoding="utf-8")
+    base = ["move-event-registrations", "--from-event", src["slug"], "--to-event", dst["slug"], "--emails-file", str(f)]
+
+    assert cli(base) == 0  # chạy thử: chưa đổi gì
+    out = capsys.readouterr().out
+    assert "CHẠY THỬ: sẽ chuyển 1, bỏ qua 1, không thấy 1" in out and "vang@x.vn" in out
+    assert c89_admin.get(REGS).json()["total"] == 1
+
+    assert cli(base + ["--apply"]) == 0
+    assert "Đã chuyển 1" in capsys.readouterr().out
+    c89 = {r["email"]: r for r in c89_admin.get(REGS).json()["items"]}
+    assert c89["binh@gmail.com"]["code"] == codes["binh@gmail.com"]  # giữ nguyên mã đăng ký
+    assert c89["binh@gmail.com"]["event_title"] == dst["title"]
+    left = {r["email"] for r in admin.get(REGS + "?site=leadscan").json()["items"]}
+    assert left == {"an@minhan.vn", "khac@x.vn"}
+
+
+def test_lenh_chuyen_kiem_tra_tham_so(admin, c89_admin, capsys):
+    from app.cli import main as cli
+
+    src = admin.post(EVENTS, json=event()).json()
+    assert cli(["move-event-registrations", "--from-event", src["slug"]]) == 1  # thiếu email / --all
+    assert cli(["move-event-registrations", "--from-event", src["slug"], "--to-site", "xyz", "--all"]) == 1
+    assert cli(["move-event-registrations", "--from-event", src["slug"], "--all"]) == 1  # chưa có bản c89
+    assert "Không tìm thấy sự kiện đích" in capsys.readouterr().out

@@ -101,6 +101,8 @@ export interface EventPublic extends EventCard, Record<EventSectionKey, string> 
   payment_ready: boolean; // đã có tài khoản nhận phí → vẽ được mã QR
   bank_name: string;
   account_name: string;
+  /** Vé đã thanh toán được tặng tài khoản thành viên LeadScan + điểm ví = tiền vé */
+  grant_membership: boolean;
 }
 
 export interface EventAdmin extends Omit<EventPublic, "is_open" | "file_upload" | "profile_max_mb" | "proof_max_mb" | "payment_ready"> {
@@ -214,6 +216,7 @@ export interface EventRegistration {
   phone: string;
   email: string;
   company: string;
+  tax_code: string;
   position: string;
   gender: "" | "male" | "female";
   items: OrderItem[];
@@ -240,7 +243,24 @@ export interface EventRegistration {
   email_sent_at: string | null;
   receipt_sent_at: string | null;
   confirm_sent_at: string | null;
+  /** Tài khoản thành viên LeadScan tặng kèm vé; null = chưa tặng (sự kiện tắt / chưa thanh toán) */
+  member: RegistrationMember | null;
+  member_note: string; // bỏ qua vì sao / cần admin xử lý tay
   created_at: string;
+}
+
+export interface RegistrationMember {
+  company_id: number;
+  company_code: string;
+  company_name: string;
+  points: number; // điểm đã cộng (đã duyệt) từ đơn này (0 sau khi thu hồi)
+  points_due: number; // chờ người có quyền "Xác nhận đã nhận tiền" duyệt
+  short: number; // lần thu hồi trước thiếu do khách đã tiêu
+  mail_sent: boolean; // khách đã nhận email báo tài khoản
+  granted: boolean; // false = đã thu hồi điểm
+  new_account: boolean; // tài khoản tạo mới, mật khẩu = mã đăng ký
+  membership_expires_at: string | null;
+  needs_tax_code: boolean; // doanh nghiệp đang dùng MST tạm
 }
 
 export interface EventsMeta {

@@ -283,6 +283,12 @@ Hai trang chỉ để **đăng sự kiện**: trang chủ là danh sách sự ki
 - **Hội viên CLB** (chỉ cổng CEO 1989, `c89.leadscan.net/admin/hoi-vien`; bảng `club_members`, migration `e2a7c5d9f4b1`, code `routes/admin_club.py`, `services/club_members.py`): danh sách theo cột file "DANH SÁCH HỘI VIÊN CEO1989.xlsx" (họ tên, ngày sinh, SĐT, ngày gia nhập, người bảo trợ, công ty, địa chỉ giao hoa sinh nhật, website, chức danh, ngành nghề, phí năm, ghi chú). Tìm không dấu theo tên / SĐT / công ty / chức danh / ngành / người bảo trợ, lọc tháng sinh và đã/chưa đóng phí, sắp xếp theo sinh nhật; thêm / sửa / xoá.
   - **Nhập từ Excel**: nút trên trang (xem trước rồi mới lưu) hoặc `docker compose exec api python -m app.cli import-club-members /duong-dan/file.xlsx [--dry-run]`. Cột nhận theo tên tiêu đề; SĐT mất số 0 / có dấu cách được chuẩn hoá; ngày dạng chữ (09/2/1989, 09/6/89) được đọc. Nhập lại không trùng: khớp theo SĐT (không có SĐT thì họ tên + ngày sinh), ô trống trong file không xoá dữ liệu cũ.
   - Quyền `club_members.view / edit / delete` (vai trò cổng có thể tick); quản trị viên cổng có sẵn.
+- **Chuyển đăng ký đã nhận trên LeadScan sang bản sự kiện của cổng** (theo email; chung DB nên chỉ đổi `event_id` + `site`, giữ mã đăng ký, thanh toán, check-in, tệp; không gửi email). Mặc định chạy thử, thêm `--apply` mới ghi:
+  ```
+  docker compose exec api python -m app.cli move-event-registrations --email a@b.vn --email c@d.vn
+  docker compose cp ds.csv api:/tmp/ds.csv && docker compose exec api python -m app.cli move-event-registrations --emails-file /tmp/ds.csv --apply
+  ```
+  Mặc định từ sự kiện CEO1989 × Coolmate sang bản `-c89`; đổi bằng `--to-site epc`, `--from-event <slug>`, `--to-event <slug>`. `--all` = chuyển hết. Sự kiện đích đã có đăng ký cùng email → bỏ qua (trừ khi `--allow-duplicate`).
 - **Email** đăng ký của cổng dùng link theo tên miền cổng (`LEADSCAN_C89_URL`, `LEADSCAN_EPC_URL`) và dòng "Trang".
 - **Triển khai lần đầu**: trỏ DNS `c89.leadscan.net`, `epc.leadscan.net` về IP VPS → `git pull && docker compose up -d --build` → cài `deploy/nginx-cong-su-kien.conf` (hướng dẫn ở đầu file) → `sudo certbot --nginx -d c89.leadscan.net -d epc.leadscan.net` → chạy lại `sudo bash deploy/nginx-su-kien.sh` để leadscan.net xoá header `X-LeadScan-Site` khách tự gửi.
 

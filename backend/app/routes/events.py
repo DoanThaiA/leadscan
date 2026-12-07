@@ -238,6 +238,7 @@ def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg
             phone=form.phone,
             email=form.email,
             company=form.company,
+            tax_code=form.tax_code,
             position=form.position,
             gender=form.gender,
             items=items,

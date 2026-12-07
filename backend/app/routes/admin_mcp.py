@@ -228,6 +228,7 @@ EVENT_DESC = {
     "notes": _d("Lưu ý, quyền lợi, liên hệ. " + _TEXT_FMT),
     "bank_bin": _d("Mã BIN NAPAS tài khoản nhận phí (trống = tài khoản thu chung)."),
     "notify_email": _d("Email nhận báo đăng ký mới."),
+    "grant_membership": _d("true = đăng ký đã thanh toán được tặng tài khoản thành viên LeadScan 1 năm + điểm ví bằng tiền vé (mật khẩu tài khoản mới = mã đăng ký). Bỏ trống khi tạo: bật cho sự kiện LeadScan, tắt cho c89 / epc."),
 }
 
 REG_DESC = {

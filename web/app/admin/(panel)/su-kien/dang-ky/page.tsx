@@ -11,7 +11,7 @@ import { OrderLines } from "@/components/events/OrderLines";
 import { useAdminBrand } from "@/components/sites/SiteContext";
 import { Dialog, Field, Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
-import { fmtDateTime, fmtNum, fromNow } from "@/lib/admin/format";
+import { fmtDate, fmtDateTime, fmtNum, fromNow } from "@/lib/admin/format";
 import {
   eventPublicUrl,
   OCR_STATUS,
@@ -270,6 +270,13 @@ function RegistrationDialog({
       onChange(out);
       setMsg({ ok: out.ocr_status === "matched", text: out.ocr_message || "Đã đọc lại ảnh." });
     });
+  const approvePoints = () => {
+    if (!r.member || !confirm(`Đã đối soát tiền thật? Cộng ${fmtNum(r.member.points_due)} điểm vào ví ${r.member.company_code}.`)) return;
+    run("approve", async () => {
+      onChange(await api.post<EventRegistration>(`/event-registrations/${r.id}/approve-points`));
+      setMsg({ ok: true, text: "Đã cộng điểm vào ví thành viên." });
+    });
+  };
   const resend = () =>
     run("resend", async () => {
       onChange(await api.post<EventRegistration>(`/event-registrations/${r.id}/resend`));
@@ -314,6 +321,27 @@ function RegistrationDialog({
         <div><dt>Điện thoại</dt><dd><a href={`tel:${r.phone}`}>{r.phone}</a></dd></div>
         <div><dt>Email</dt><dd><a href={`mailto:${r.email}`} style={{ color: "var(--brand-600)" }}>{r.email}</a></dd></div>
         {r.company ? <div><dt>Doanh nghiệp</dt><dd>{r.company}{r.position ? ` — ${r.position}` : ""}</dd></div> : null}
+        {r.tax_code ? <div><dt>Mã số thuế</dt><dd className="mono">{r.tax_code}</dd></div> : null}
+        {r.member ? (
+          <div>
+            <dt>Tài khoản thành viên</dt>
+            <dd>
+              <Link href={`/admin/khach-hang/${r.member.company_id}`} style={{ color: "var(--brand-600)" }}>{r.member.company_code || `#${r.member.company_id}`}</Link>
+              {!r.member.granted ? " · đã thu hồi điểm" : r.member.points_due ? ` · ${fmtNum(r.member.points_due)} điểm chờ duyệt` : ` · +${fmtNum(r.member.points)} điểm`}
+              {r.member.new_account ? " · tài khoản mới (mật khẩu = mã đăng ký)" : " · tài khoản có sẵn"}
+              {r.member.membership_expires_at ? ` · thành viên đến ${fmtDate(r.member.membership_expires_at)}` : ""}
+              {r.member.needs_tax_code ? <span className="adm-badge s-rejected" style={{ marginLeft: 6 }}>Chưa có MST</span> : null}
+              {r.member.granted && r.member.points_due ? (
+                <Can perm="payments.confirm">
+                  <button className="adm-btn sm primary" style={{ marginLeft: 8 }} onClick={approvePoints} disabled={!!busy}>
+                    {busy === "approve" ? "Đang duyệt…" : "Duyệt cộng điểm"}
+                  </button>
+                </Can>
+              ) : null}
+            </dd>
+          </div>
+        ) : null}
+        {r.member_note ? <div><dt>Ghi chú tặng thành viên</dt><dd style={{ color: "var(--danger-600, #b42318)" }}>{r.member_note}</dd></div> : null}
         <div><dt>Mã đăng ký / nội dung CK</dt><dd className="mono">{r.code}</dd></div>
         <div><dt>Đăng ký lúc</dt><dd>{fmtDateTime(r.created_at)}</dd></div>
         <div><dt>Thanh toán</dt><dd>{r.paid_at ? <span className="adm-badge s-active">Đã nhận {fmtDateTime(r.paid_at)}</span> : <span className="adm-badge s-rejected">Chưa ghi nhận</span>}</dd></div>

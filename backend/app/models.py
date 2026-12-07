@@ -258,6 +258,7 @@ TX_KINDS = {
     "purchase": "Mua phiếu cơ hội",
     "refund": "Hoàn điểm",
     "adjust": "Điều chỉnh",
+    "event": "Vé sự kiện",  # tặng kèm vé sự kiện đã thanh toán (âm = thu hồi khi huỷ vé)
 }
 INVOICE_STATUSES = {"pending": "Chờ xuất", "issued": "Đã xuất"}
 OPP_STATUSES = {"draft": "Nháp", "published": "Đang bán", "closed": "Đã đóng"}

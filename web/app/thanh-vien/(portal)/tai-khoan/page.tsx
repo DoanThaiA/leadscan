@@ -13,6 +13,7 @@ interface Profile {
   email: string;
   company_name: string;
   tax_code: string;
+  tax_code_editable?: boolean; // doanh nghiệp tạo từ vé sự kiện, chưa có MST → tự bổ sung 1 lần
   industries: string[];
   company_size: string;
   province: string;
@@ -23,7 +24,7 @@ interface Profile {
   contact_phone: string;
   options: { industries: string[]; sizes: string[]; max_industries: number };
 }
-type Editable = Omit<Profile, "email" | "tax_code" | "options">;
+type Editable = Omit<Profile, "email" | "tax_code" | "tax_code_editable" | "options"> & { tax_code?: string };
 
 const PROVINCES = ["Hà Nội", "TP. Hồ Chí Minh", "Hải Phòng", "Đà Nẵng", "Cần Thơ", "Bắc Ninh", "Bắc Giang", "Hải Dương", "Hưng Yên", "Vĩnh Phúc",
   "Thái Nguyên", "Quảng Ninh", "Đồng Nai", "Bình Dương", "Long An", "Bà Rịa - Vũng Tàu"];
@@ -31,6 +32,7 @@ const PROVINCES = ["Hà Nội", "TP. Hồ Chí Minh", "Hải Phòng", "Đà Nẵ
 const pick = (p: Profile): Editable => ({
   full_name: p.full_name, company_name: p.company_name, industries: p.industries, company_size: p.company_size, province: p.province,
   address: p.address, website: p.website, contact_name: p.contact_name, contact_position: p.contact_position, contact_phone: p.contact_phone,
+  ...(p.tax_code_editable ? { tax_code: "" } : {}),
 });
 
 /** Thông tin tài khoản & doanh nghiệp: xem / tự sửa (trừ mã số thuế và email đăng nhập) + đổi mật khẩu. */
@@ -72,6 +74,8 @@ export default function MemberAccountPage() {
     if (!form.contact_name.trim()) er.contact_name = "Vui lòng nhập họ tên người liên hệ.";
     if (!form.industries.length) er.industries = "Vui lòng chọn ít nhất 1 ngành hàng.";
     else if (form.industries.length > profile.options.max_industries) er.industries = `Chọn tối đa ${profile.options.max_industries} ngành hàng.`;
+    const tax = (form.tax_code ?? "").replace(/[\s.]/g, "");
+    if (tax && !/^\d{10}(-?\d{3})?$/.test(tax)) er.tax_code = "Mã số thuế gồm 10 hoặc 13 chữ số.";
     if (form.contact_phone.trim() && !/^(0|\+?84)\d{9,10}$/.test(form.contact_phone.replace(/[\s.\-()]/g, ""))) er.contact_phone = "Số điện thoại chưa đúng định dạng.";
     setPErrors(er);
     setPMsg(null);
@@ -137,7 +141,7 @@ export default function MemberAccountPage() {
               <dl className="adm-kv">
                 <dt>Tên doanh nghiệp</dt><dd><b style={{ overflowWrap: "anywhere" }}>{p.company_name}</b></dd>
                 <dt>Mã khách hàng</dt><dd className="mono">{c.code}</dd>
-                <dt>Mã số thuế</dt><dd className="mono">{p.tax_code}</dd>
+                <dt>Mã số thuế</dt><dd className="mono">{p.tax_code || (p.tax_code_editable ? <span className="muted">Chưa có — bấm “Sửa thông tin” để bổ sung</span> : "—")}</dd>
                 <dt>Ngành hàng</dt><dd>{p.industries.join(", ") || "—"}</dd>
                 <dt>Quy mô</dt><dd>{p.company_size || "—"}</dd>
                 <dt>Địa chỉ</dt><dd>{[p.address, p.province].filter(Boolean).join(", ") || "—"}</dd>
@@ -151,10 +155,18 @@ export default function MemberAccountPage() {
                 <fieldset className="adm-form-grid" style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
                   <legend className="muted" style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", marginBottom: 8 }}>Doanh nghiệp</legend>
                   <div style={{ gridColumn: "1 / -1" }}>{text("company_name", "Tên doanh nghiệp *", { max: 150, full: true })}</div>
-                  <Field label="Mã số thuế" htmlFor="p-tax">
-                    <input id="p-tax" className="adm-input mono" value={p.tax_code} disabled readOnly />
-                    <span className="muted" style={{ fontSize: 12 }}>Cần đổi mã số thuế? Liên hệ LeadScan.</span>
-                  </Field>
+                  {p.tax_code_editable ? (
+                    <Field label="Mã số thuế" error={pErrors.tax_code} htmlFor="p-tax_code">
+                      <input id="p-tax_code" className="adm-input mono" inputMode="numeric" maxLength={20} placeholder="0101234567" value={form.tax_code ?? ""}
+                        aria-invalid={!!pErrors.tax_code} onChange={(e) => set("tax_code", e.target.value)} />
+                      <span className="muted" style={{ fontSize: 12 }}>Bổ sung 1 lần, sau đó muốn đổi vui lòng liên hệ LeadScan.</span>
+                    </Field>
+                  ) : (
+                    <Field label="Mã số thuế" htmlFor="p-tax">
+                      <input id="p-tax" className="adm-input mono" value={p.tax_code} disabled readOnly />
+                      <span className="muted" style={{ fontSize: 12 }}>Cần đổi mã số thuế? Liên hệ LeadScan.</span>
+                    </Field>
+                  )}
                   <Field label="Quy mô *" error={pErrors.company_size} htmlFor="p-size">
                     <select id="p-size" className="adm-input" value={form.company_size} onChange={(e) => set("company_size", e.target.value)} aria-invalid={!!pErrors.company_size}>
                       {!p.options.sizes.includes(form.company_size) ? <option value="">— Chọn quy mô —</option> : null}

@@ -9,7 +9,7 @@ import { OrderLines } from "./OrderLines";
 
 type Errors = Record<string, string>;
 
-const FIELDS = ["full_name", "gender", "phone", "email", "company", "position", "items", "needs", "profile_file", "agree"];
+const FIELDS = ["full_name", "gender", "phone", "email", "company", "position", "tax_code", "items", "needs", "profile_file", "agree"];
 const NEEDS_MAX = 5000;
 const PDF_EXT = /\.pdf$/i;
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
@@ -188,6 +188,7 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
         email: val("email"),
         company: val("company"),
         position: val("position"),
+        tax_code: val("tax_code"),
         gender: val("gender"),
         items: lines.map(({ id, qty }) => ({ id, qty })),
         needs: val("needs"),
@@ -287,6 +288,16 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
           <label htmlFor="ev-position">Chức vụ <span className="opt-t">(không bắt buộc)</span></label>
           <input id="ev-position" name="position" type="text" autoComplete="organization-title" maxLength={120} placeholder="Giám đốc" {...aria("position")} />
           {err("position")}
+        </div>
+        <div className="fld full">
+          <label htmlFor="ev-tax">Mã số thuế doanh nghiệp <span className="opt-t">(không bắt buộc)</span></label>
+          <input id="ev-tax" name="tax_code" type="text" inputMode="numeric" maxLength={20} placeholder="0101234567" {...aria("tax_code")} />
+          {e.grant_membership ? (
+            <span className="hint">
+              Vé đã thanh toán được tặng tài khoản thành viên LeadScan 1 năm và điểm ví bằng số tiền vé. Mật khẩu tài khoản mới là mã đăng ký, gửi kèm email xác nhận.
+            </span>
+          ) : null}
+          {err("tax_code")}
         </div>
 
         <div className="fld full" role="group" aria-labelledby="ev-ticket-lbl" aria-describedby={errors.items ? "items-err" : "ev-ticket-hint"}>

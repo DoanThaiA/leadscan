@@ -7,6 +7,8 @@
     python -m app.cli crawl-profit500 --chart 12 --year 2026 --purposes ban_hang_b2b   # quét PROFIT500 vào phân hệ làm giàu MST
     python -m app.cli import-opportunities FILE.json [--publish]        # nhập cơ hội từ file JSON (mặc định: nháp)
     python -m app.cli import-job data/jobs/truong-phong-kinh-doanh.json # đăng / cập nhật bài tuyển dụng từ file JSON
+    python -m app.cli move-event-registrations --email a@b.vn [--apply]  # chuyển đăng ký sự kiện sang cổng c89 (chạy thử nếu thiếu --apply)
+    python -m app.cli event-members [--event SLUG] [--approve-by ADMIN_EMAIL] [--apply] [--no-email]  # chạy bù tặng thành viên cho vé đã thanh toán
 
 Mật khẩu lấy từ biến môi trường LEADSCAN_ADMIN_PASSWORD nếu có, nếu không sẽ hỏi khi chạy.
 """
@@ -495,6 +497,102 @@ def cmd_crawl_profit500(args) -> int:
     return 1 if stats.errors and not (stats.created or stats.updated or stats.skipped) else 0
 
 
+def _read_emails(args) -> list[str]:
+    """Email từ --email (lặp được, hoặc cách nhau dấu phẩy) và --emails-file (mỗi dòng 1 email, hoặc CSV: lấy ô có @)."""
+    out: list[str] = []
+    for v in args.email or []:
+        out += [x for x in v.replace(";", ",").split(",")]
+    if args.emails_file:
+        for line in Path(args.emails_file).read_text(encoding="utf-8-sig").splitlines():
+            out += [c for c in line.replace(";", ",").replace("\t", ",").split(",") if "@" in c]
+    seen: dict[str, None] = {}
+    for x in out:
+        x = x.strip().strip('"').strip().lower()
+        if x and "@" in x:
+            seen.setdefault(x, None)
+    return list(seen)
+
+
+def cmd_move_event_registrations(args) -> int:
+    """Chuyển đăng ký sự kiện (theo email) từ sự kiện gốc trên LeadScan sang bản sự kiện của 1 cổng (c89 / epc).
+
+    LeadScan và các cổng dùng CHUNG 1 DB: chuyển = đổi event_id + site của dòng đăng ký sang sự kiện đích.
+    Mã đăng ký, trạng thái thanh toán, giờ check-in, profile PDF, ảnh chuyển khoản giữ nguyên; không gửi email nào.
+    Mặc định chỉ chạy thử (in danh sách); thêm --apply mới ghi vào DB.
+    """
+    from app import sites
+    from app.models_events import Event, EventRegistration
+
+    site = args.to_site.strip().lower()
+    if site not in sites.PORTALS:
+        print(f"--to-site chỉ nhận: {', '.join(sites.PORTALS)}")
+        return 1
+    emails = _read_emails(args)
+    if not emails and not args.all:
+        print("Cần --email / --emails-file, hoặc --all để chuyển mọi đăng ký của sự kiện gốc.")
+        return 1
+    if emails and args.all:
+        print("Dùng --all thì không truyền thêm email.")
+        return 1
+
+    with new_session() as db:
+        src = db.scalar(select(Event).where(Event.slug == args.from_event))
+        if not src:
+            print(f"Không tìm thấy sự kiện gốc: {args.from_event}")
+            return 1
+        dst_slug = args.to_event or f"{args.from_event}-{site}"
+        dst = db.scalar(select(Event).where(Event.slug == dst_slug))
+        if not dst:
+            print(f"Không tìm thấy sự kiện đích: {dst_slug}")
+            return 1
+        if dst.site != site:
+            print(f"Sự kiện đích {dst_slug} thuộc trang '{dst.site}', không phải '{site}'.")
+            return 1
+        if dst.id == src.id:
+            print("Sự kiện gốc và đích là một.")
+            return 1
+
+        stmt = select(EventRegistration).where(EventRegistration.event_id == src.id).order_by(EventRegistration.id)
+        if emails:
+            stmt = stmt.where(func.lower(EventRegistration.email).in_(emails))
+        rows = list(db.scalars(stmt))
+        already = {
+            e.lower()
+            for e in db.scalars(select(EventRegistration.email).where(EventRegistration.event_id == dst.id))
+        }
+
+        print(f"Từ : [{src.site}] {src.title} ({src.slug})")
+        print(f"Sang: [{dst.site}] {dst.title} ({dst.slug})")
+        moved = skipped = 0
+        for r in rows:
+            flag = ""
+            if r.email.lower() in already and not args.allow_duplicate:
+                skipped += 1
+                print(f"  BỎ QUA  {r.code}  {r.email:<35} {r.full_name} — đã có đăng ký cùng email ở sự kiện đích")
+                continue
+            # Tính lại tiền đơn theo bảng giá (ticket_types) của sự kiện đích; hạng vé không có ở đích cũng coi là khác
+            prices = {t.get("id"): t.get("price", 0) for t in (dst.ticket_types or [])}
+            items = r.items or []
+            if not items or any(x.get("id") not in prices for x in items) or r.amount != sum(
+                prices[x["id"]] * int(x.get("qty") or 0) for x in items
+            ):
+                flag = "  (phí khác bảng giá sự kiện đích, giữ nguyên số đã đăng ký)"
+            print(f"  CHUYỂN  {r.code}  {r.email:<35} {r.full_name} · {r.status}{flag}")
+            moved += 1
+            if args.apply:
+                r.event_id, r.site, r.event_title = dst.id, dst.site, dst.title
+        found = {r.email.lower() for r in rows}
+        missing = [e for e in emails if e not in found]
+        for e in missing:
+            print(f"  KHÔNG THẤY  {e} — không có đăng ký ở sự kiện gốc")
+        if args.apply:
+            db.commit()
+            print(f"Đã chuyển {moved} đăng ký, bỏ qua {skipped}, không thấy {len(missing)}.")
+        else:
+            print(f"CHẠY THỬ: sẽ chuyển {moved}, bỏ qua {skipped}, không thấy {len(missing)}. Thêm --apply để ghi vào DB.")
+    return 0
+
+
 def cmd_gen_data_key(_args) -> int:
     from app.enrich.crypto import generate_key
 
@@ -525,6 +623,89 @@ def cmd_import_club_members(args) -> int:
     for w in r["warnings"]:
         print(f"  dòng {w['row']} ({w['name']}): {w['message']}")
     return 0
+
+
+def cmd_event_members(args) -> int:
+    """Chạy bù tặng tài khoản thành viên (services/event_membership.py) cho sự kiện đang bật "Tặng tài khoản thành viên":
+
+    1. đăng ký ĐÃ THANH TOÁN chưa được tặng → tặng tài khoản + thành viên. Điểm chờ duyệt trên trang quản trị, trừ khi
+       --approve-by là email quản trị có quyền "Xác nhận đã nhận tiền" (đã đối soát tiền thật) → cộng luôn;
+    2. đăng ký đã tặng nhưng khách CHƯA nhận email báo tài khoản (member_mail_sent_at trống) → gửi email.
+    Hai bước theo dõi riêng: email lỗi thì lần chạy sau gửi lại, mã thoát 1. Mặc định chỉ chạy thử.
+    """
+    from app import accounts
+    from app.models_events import Event, EventRegistration
+    from app.services import event_membership
+    from app.services.notify import send_event_membership
+
+    cfg = get_settings()
+    with new_session() as db:
+        approver_id = None
+        if args.approve_by:
+            a = db.scalar(select(AdminUser).where(func.lower(AdminUser.email) == args.approve_by.strip().lower()))
+            if not a or not event_membership.can_approve(a):
+                print(f"{args.approve_by}: không phải tài khoản quản trị có quyền \"Xác nhận đã nhận tiền\".")
+                return 1
+            approver_id = a.id
+        stmt = select(Event).where(Event.grant_membership.is_(True))
+        if args.event:
+            e = db.scalar(select(Event).where(Event.slug == args.event))
+            if not e:
+                print(f"Không tìm thấy sự kiện: {args.event}")
+                return 1
+            if not e.grant_membership:
+                print(f"Sự kiện {e.slug} đang tắt \"Tặng tài khoản thành viên\" — bật ở trang sửa sự kiện trước.")
+                return 1
+            stmt = stmt.where(Event.id == e.id)
+        event_ids = [e.id for e in db.scalars(stmt)]
+        base = select(EventRegistration).where(EventRegistration.event_id.in_(event_ids), EventRegistration.status == "paid")
+        to_grant = list(db.scalars(base.where(EventRegistration.member_granted_at.is_(None)).order_by(EventRegistration.id)))
+        to_mail = [r.id for r in db.scalars(base.where(EventRegistration.member_granted_at.is_not(None),
+                                                      EventRegistration.member_mail_sent_at.is_(None)).order_by(EventRegistration.id))]
+        if not to_grant and not to_mail:
+            print("Không có đăng ký nào cần tặng hay gửi email.")
+            return 0
+        total = 0
+        for r in to_grant:
+            u = accounts.user_by_email(db, r.email)
+            who = "tài khoản mới" if not u else ("đã là thành viên" if u.member else "đã có tài khoản")
+            total += r.amount or 0
+            print(f"TẶNG   {r.code}  {r.email:<35} {f'{r.amount or 0:,}'.replace(',', '.'):>12}đ  {who:<16} {r.event_title[:40]}")
+        if to_grant:
+            print(f"Tổng: {len(to_grant)} đăng ký, " + f"{total:,} điểm".replace(",", ".")
+                  + (" — cộng luôn (đã duyệt)." if approver_id else " — chờ duyệt trên trang quản trị."))
+        if to_mail and not args.no_email:
+            print(f"Gửi email báo tài khoản còn thiếu: {len(to_mail)} đăng ký.")
+        grant_ids = [r.id for r in to_grant]
+    if not args.apply:
+        print("Chạy thử — thêm --apply để làm thật.")
+        return 0
+
+    failed = granted = 0
+    for rid in grant_ids:
+        res = event_membership.grant_by_id(rid, approver_id=approver_id)
+        if res == "granted":
+            granted += 1
+            to_mail.append(rid)
+        elif res != "already":
+            failed += 1
+            print(f"  #{rid}: chưa tặng được ({res})")
+    sent = 0
+    if not args.no_email:
+        for rid in to_mail:
+            with new_session() as db:
+                r = db.get(EventRegistration, rid)
+                if not r.member_granted_at or r.member_mail_sent_at:
+                    continue
+                if send_event_membership(cfg, r):
+                    r.member_mail_sent_at = utcnow()
+                    db.commit()
+                    sent += 1
+                else:
+                    failed += 1
+                    print(f"  #{rid}: chưa gửi được email cho {r.email} — chạy lại lệnh để gửi lại")
+    print(f"Đã tặng {granted}/{len(grant_ids)} đăng ký, gửi {sent} email, lỗi {failed}.")
+    return 1 if failed else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -584,6 +765,22 @@ def main(argv: list[str] | None = None) -> int:
     cm.add_argument("--site", default="c89", help="Cổng của CLB (mặc định c89 = CLB CEO 1989)")
     cm.add_argument("--dry-run", action="store_true", help="Chỉ xem trước, không lưu")
     cm.set_defaults(fn=cmd_import_club_members)
+    mv = sub.add_parser("move-event-registrations", help="Chuyển đăng ký sự kiện (theo email) từ LeadScan sang cổng c89 / epc")
+    mv.add_argument("--to-site", default="c89", help="Cổng đích: c89 (mặc định) / epc")
+    mv.add_argument("--from-event", default="ceo1989-x-coolmate-tu-noi-luc-den-tang-truong", help="Đường dẫn (slug) sự kiện gốc")
+    mv.add_argument("--to-event", default="", help="Đường dẫn sự kiện đích (mặc định <sự kiện gốc>-<cổng>)")
+    mv.add_argument("--email", action="append", help="Email người đăng ký (lặp lại hoặc cách nhau dấu phẩy)")
+    mv.add_argument("--emails-file", default="", help="File danh sách email: mỗi dòng 1 email, hoặc CSV")
+    mv.add_argument("--all", action="store_true", help="Chuyển mọi đăng ký của sự kiện gốc")
+    mv.add_argument("--allow-duplicate", action="store_true", help="Vẫn chuyển khi sự kiện đích đã có đăng ký cùng email")
+    mv.add_argument("--apply", action="store_true", help="Ghi vào DB (mặc định chỉ chạy thử)")
+    mv.set_defaults(fn=cmd_move_event_registrations)
+    evm = sub.add_parser("event-members", help="Chạy bù: tặng tài khoản thành viên + điểm ví cho đăng ký sự kiện đã thanh toán")
+    evm.add_argument("--event", default="", help="Đường dẫn (slug) sự kiện; trống = mọi sự kiện đang bật tặng thành viên")
+    evm.add_argument("--apply", action="store_true", help="Tặng thật (mặc định chỉ chạy thử, in danh sách)")
+    evm.add_argument("--no-email", action="store_true", help="Không gửi email báo tài khoản cho khách")
+    evm.add_argument("--approve-by", default="", help="Email quản trị có quyền \"Xác nhận đã nhận tiền\": cộng điểm luôn thay vì chờ duyệt")
+    evm.set_defaults(fn=cmd_event_members)
     args = p.parse_args(argv)
     return args.fn(args)
 

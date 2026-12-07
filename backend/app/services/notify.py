@@ -828,6 +828,54 @@ def send_event_paid(cfg: Settings, r) -> bool:
     return send_mail(cfg, f"[Sự kiện] Đã thanh toán {_vnd(r.amount)} — {r.full_name} ({r.code})", body + "\n", to=to)
 
 
+def _event_member_lines(cfg: Settings, r) -> list[str]:
+    """Khối "tài khoản thành viên LeadScan tặng kèm vé" (services/event_membership.py) — [] nếu đơn không được tặng."""
+    from app.services import event_membership
+
+    m = event_membership.summary(r)
+    if not m or not m["granted"]:
+        return []
+    until = _vn(m["membership_expires_at"])[:10] if m["membership_expires_at"] else "—"
+    lines = ["", "TÀI KHOẢN THÀNH VIÊN LEADSCAN TẶNG KÈM VÉ:"]
+    if m["new_account"]:
+        lines += [
+            f"  • Email đăng nhập : {r.email}",
+            f"  • Mật khẩu        : {r.code}  (chính là mã đăng ký / mã check-in)",
+        ]
+    else:
+        lines.append(f"  • Tài khoản       : {r.email} (đăng nhập bằng mật khẩu bạn đang dùng)")
+    lines += [
+        (f"  • Điểm vào ví     : {_vnd(m['points_due']).removesuffix('đ')} điểm — cộng sau khi LeadScan đối soát thanh toán"
+         if m["points_due"] else
+         f"  • Điểm vào ví     : {_vnd(m['points']).removesuffix('đ')} điểm (1 điểm = 1đ, dùng mua phiếu cơ hội)"),
+        f"  • Thành viên đến  : {until}",
+        f"  • Đăng nhập tại   : {_site(cfg)}/dang-nhap",
+    ]
+    if m["new_account"]:
+        lines.append("Mã đăng ký được in trên mã QR và nội dung chuyển khoản — vui lòng đổi mật khẩu ngay sau lần đăng nhập đầu.")
+    if m["needs_tax_code"]:
+        lines.append("Vui lòng bổ sung mã số thuế doanh nghiệp ở trang Tài khoản để xuất hoá đơn khi cần.")
+    return lines
+
+
+def send_event_membership(cfg: Settings, r) -> bool:
+    """Email riêng báo tài khoản thành viên tặng kèm vé — cho đơn đã nhận email xác nhận từ trước (chạy bù bằng CLI)."""
+    lines = _event_member_lines(cfg, r)
+    if not lines:
+        return True
+    body = "\n".join([
+        f"Chào {r.full_name},",
+        "",
+        f"Cảm ơn bạn đã mua vé sự kiện “{r.event_title}” (mã đăng ký {r.code}).",
+        "LeadScan tặng bạn tài khoản thành viên và cộng điểm vào ví bằng số tiền vé đã mua:",
+        *lines[1:],
+        "",
+        "Trân trọng,",
+        "LeadScan",
+    ]) + "\n"
+    return send_mail(cfg, f"[LeadScan] Tài khoản thành viên tặng kèm vé {r.event_title}", body, to=r.email)
+
+
 def send_event_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
     """Xác nhận cho người đăng ký: đã nhận đăng ký, kèm hướng dẫn chuyển khoản nếu còn phải nộp phí.
 
@@ -857,6 +905,7 @@ def send_event_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
             f"(hoặc đọc mã đăng ký {r.code}). Ảnh mã QR: {qr}",
             *([shared] if shared else []),
         ]
+        member = _event_member_lines(cfg, r)
     else:
         p = payment or {}
         head += [
@@ -871,7 +920,8 @@ def send_event_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
             "đối soát tự động. Ghi đúng nội dung chuyển khoản giúp xác nhận nhanh hơn.",
         ]
         qr_text = []
-    tail = []
+        member = []
+    tail = list(member)
     if r.event:
         tail += ["", f"Trang sự kiện: {sites.url(r.site, cfg)}/su-kien/{r.event.slug}?ma={r.code}"]
     tail += ["", "Trân trọng,", "Ban tổ chức"]
