@@ -686,9 +686,37 @@ thư mục con — chưa tải gì) → **Lấy ảnh**. Worker `face-worker` t�
 **Đồng bộ lại** chỉ lấy ảnh mới (theo mã tệp Drive + SHA-256, ảnh đã tải từ máy cũng không lấy trùng). Ảnh xoá trên Drive
 vẫn giữ trên thư viện; không có đồng bộ tự động.
 
-Thư mục phải chia sẻ **"Bất kỳ ai có đường liên kết" → Người xem** (thư mục riêng tư / chỉ chia sẻ cho email chưa hỗ trợ).
+Thư mục phải chia sẻ **"Bất kỳ ai có đường liên kết" → Người xem**, hoặc (khi dùng service account) chia sẻ cho email
+của service account với quyền **Người xem** — cách này đọc được cả thư mục riêng tư.
 
-Cần 1 API key Google Cloud (miễn phí, quota Drive API rất rộng):
+Hai cách đăng nhập Google Drive — **nên dùng service account**:
+
+| | Service account (`LEADSCAN_GDRIVE_SERVICE_ACCOUNT`) | API key (`LEADSCAN_GDRIVE_API_KEY`) |
+|---|---|---|
+| Tải ảnh | Có đăng nhập, quota riêng — tải hàng nghìn ảnh ổn định | Ẩn danh — Google hay chặn IP VPS sau vài chục ảnh (lỗi "trang chặn truy cập tự động"); hệ thống tự chờ rồi lấy tiếp nhưng rất chậm |
+| Thư mục | Công khai, hoặc riêng tư đã chia sẻ cho email service account | Chỉ thư mục công khai |
+
+**Service account** (miễn phí):
+
+1. https://console.cloud.google.com → tạo project (vd `leadscan-anh`), hoặc dùng project đã tạo API key.
+2. **APIs & Services → Library** → **Google Drive API** → **Enable**.
+3. **IAM & Admin → Service Accounts → Create service account**: đặt tên (vd `anh-su-kien`) → **Create and continue** →
+   bỏ qua phần quyền (không cần role nào) → **Done**.
+4. Bấm vào service account vừa tạo → tab **Keys → Add key → Create new key → JSON** → trình duyệt tải về 1 tệp `.json`.
+   Giữ tệp này như mật khẩu (không gửi qua chat, không đưa lên git).
+5. Chép tệp lên VPS (vd `scp anh-su-kien.json root@<VPS>:/root/`), rồi trong thư mục dự án trên VPS ghi vào `.env`
+   dưới dạng 1 dòng và xoá tệp gốc:
+
+```bash
+echo "LEADSCAN_GDRIVE_SERVICE_ACCOUNT='$(python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1]))))' /root/anh-su-kien.json)'" >> .env
+rm /root/anh-su-kien.json
+docker compose up -d api worker face-worker
+```
+
+Sau khi bật, thẻ Drive trên trang Ảnh hiện email service account (dạng `...@<project>.iam.gserviceaccount.com`) — thư mục
+riêng tư thì chia sẻ cho email này (Người xem). Có service account thì API key không còn được dùng (có thể xoá).
+
+**API key** (cách cũ — chỉ thư mục công khai, dễ bị Google chặn khi tải nhiều):
 
 1. https://console.cloud.google.com → tạo project (vd `leadscan-anh`).
 2. **APIs & Services → Library** → tìm **Google Drive API** → **Enable**.
@@ -702,6 +730,10 @@ LEADSCAN_GDRIVE_API_KEY=<key>
 docker compose up -d api worker face-worker
 ```
 
-Chưa có key thì thẻ Drive hiện cảnh báo, các phần khác vẫn chạy. Lỗi hay gặp: "chưa chia sẻ" (đổi quyền chia sẻ thư mục),
-"API key không hợp lệ / chưa bật Google Drive API" (kiểm tra bước 2 và 4), ảnh > `LEADSCAN_PHOTO_MAX_MB` (40 MB) bị bỏ qua
-và liệt kê trong "ảnh lỗi".
+Chưa cấu hình cách nào thì thẻ Drive hiện cảnh báo, các phần khác vẫn chạy. Lỗi hay gặp:
+- "chưa chia sẻ" / "không có quyền xem" → đổi quyền chia sẻ thư mục (hoặc chia sẻ cho email service account);
+- "Google tạm chặn truy cập tự động" → IP VPS bị chặn vì tải ẩn danh bằng API key: hệ thống tự chờ (5 phút → 1 giờ) rồi
+  lấy tiếp, ảnh đã lấy vẫn giữ. Chuyển sang service account để hết hẳn;
+- "Chủ thư mục đã tắt quyền tải xuống" → trên Drive: Chia sẻ → ⚙ → cho người xem tải xuống, rồi Đồng bộ lại;
+- "API key không hợp lệ / chưa bật Google Drive API" (kiểm tra bước 2 và 4);
+- ảnh > `LEADSCAN_PHOTO_MAX_MB` (40 MB) bị bỏ qua và liệt kê trong "ảnh lỗi".

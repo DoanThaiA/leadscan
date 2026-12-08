@@ -467,3 +467,113 @@ def test_worker_bi_chan_thi_hen_gio_chay_lai(admin, r2, face, drive, monkeypatch
     s = _source(e["id"])
     assert s.status == "running" and "5 phút" in s.error and s.added == 1
     assert src.cleanup() == 0  # đang chờ có hẹn giờ → không coi là kẹt
+
+
+# ------------------------------------------------------------------ Google chặn truy cập tự động + service account
+
+SORRY = (b"<html><head><title>Sorry...</title></head><body>We're sorry... but your computer or network may be sending "
+         b"automated queries. <a href='https://www.google.com/sorry/index'>more</a></body></html>")
+
+
+def test_http_drive_trang_chan_tu_dong_la_bi_chan_tam(monkeypatch):
+    page = {"body": SORRY}
+    d = _http(monkeypatch, lambda req: httpx.Response(403, content=page["body"], headers={"content-type": "text/html"}))
+    with pytest.raises(gdrive.DriveThrottled):
+        d.download("f1", 5000)
+    # trang 403 HTML khác (không phải trang chặn) → lỗi quyền, kèm tiêu đề trang để biết lý do
+    page["body"] = b"<html><title>Error 403 (Forbidden)!!1</title></html>"
+    with pytest.raises(gdrive.DriveError) as ex:
+        d.download("f1", 5000)
+    assert "Error 403 (Forbidden)" in str(ex.value)
+
+
+def test_bi_chan_tu_dong_ngay_anh_dau_van_cho_khong_ghi_loi_tung_anh(admin, r2, face, drive, monkeypatch):
+    _tree(drive)
+    e = make_event(admin)
+    _enable(admin, e["id"])
+    with dbmod.new_session() as db:
+        ev = db.get(Event, e["id"])
+        monkeypatch.setattr(src, "_enqueue", lambda sid: None)
+        sid = src.start(db, ev, URL, "", False, None).id
+    real = drive.download
+    blocked = {"on": True}
+
+    def download(file_id, max_bytes, resource_key=""):
+        if blocked["on"]:
+            raise gdrive.DriveThrottled("Google tạm chặn truy cập tự động", progressed=False)
+        return real(file_id, max_bytes, resource_key)
+
+    monkeypatch.setattr(drive, "download", download)
+    with pytest.raises(gdrive.DriveThrottled) as ex:
+        src.run(sid)
+    s = _source(e["id"])
+    assert ex.value.progressed is False and (s.status, s.found, s.failed, s.failures) == ("running", 5, 0, [])
+    blocked["on"] = False
+    assert src.run(sid) is False
+    assert (_source(e["id"]).status, _source(e["id"]).added) == ("done", 5)
+
+
+def _sa_info():
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    return key.public_key(), {"type": "service_account", "client_email": "anh@leadscan-anh.iam.gserviceaccount.com",
+                              "private_key": pem, "token_uri": "https://evil.example/token"}
+
+
+def test_service_account_ky_jwt_xin_token_va_goi_drive_co_dang_nhap(monkeypatch):
+    import base64
+    import json
+    from urllib.parse import parse_qs
+
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding
+
+    pub, info = _sa_info()
+    tokens, calls = [], []
+
+    def handler(req: httpx.Request):
+        if req.url.host == "oauth2.googleapis.com":  # không dùng token_uri trong tệp JSON
+            form = parse_qs(req.content.decode())
+            head, claims, sig = form["assertion"][0].split(".")
+            pad = lambda x: x + "=" * (-len(x) % 4)  # noqa: E731
+            pub.verify(base64.urlsafe_b64decode(pad(sig)), f"{head}.{claims}".encode(), padding.PKCS1v15(), hashes.SHA256())
+            c = json.loads(base64.urlsafe_b64decode(pad(claims)))
+            assert c["iss"] == info["client_email"] and c["scope"].endswith("drive.readonly") and c["aud"] == gdrive.TOKEN_URL
+            tokens.append(f"tok{len(tokens) + 1}")
+            return httpx.Response(200, json={"access_token": tokens[-1], "expires_in": 3600})
+        calls.append(req)
+        if req.headers["Authorization"] == "Bearer tok1" and len(calls) == 2:
+            return httpx.Response(401, json={"error": {"errors": [{"reason": "authError"}]}})  # token bị thu hồi → xin lại
+        return httpx.Response(200, json={"id": ROOT, "name": "X", "mimeType": FOLDER})
+
+    real = httpx.Client
+    monkeypatch.setattr(gdrive.httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    d = gdrive.HttpDrive(sa=gdrive.ServiceAccount(info))
+    assert d.get(ROOT, "id,name")["name"] == "X"
+    assert calls[0].headers["Authorization"] == "Bearer tok1" and "key" not in calls[0].url.params
+    assert d.get(ROOT, "id,name")["name"] == "X"  # lần 2: 401 → xin token mới → thành công
+    assert tokens == ["tok1", "tok2"] and calls[-1].headers["Authorization"] == "Bearer tok2"
+
+
+def test_cau_hinh_service_account(monkeypatch, tmp_path):
+    import json
+
+    _, info = _sa_info()
+    f = tmp_path / "sa.json"
+    f.write_text(json.dumps(info), encoding="utf-8")
+    cfg = type("S", (), {"gdrive_service_account": str(f), "gdrive_api_key": "KEY"})()
+    monkeypatch.setattr(gdrive, "get_settings", lambda: cfg)
+    gdrive._sa_cache.clear()
+    c = gdrive.client()
+    assert isinstance(c, gdrive.HttpDrive) and c.sa is not None and gdrive.configured()
+    assert gdrive.account_email() == info["client_email"]
+    cfg.gdrive_service_account = json.dumps(info)  # nội dung JSON 1 dòng cũng được
+    assert gdrive.client().sa.email == info["client_email"]
+    cfg.gdrive_service_account = "{khong phai json"
+    with pytest.raises(gdrive.DriveError) as ex:
+        gdrive.client()
+    assert ex.value.status == 503
+    gdrive._sa_cache.clear()

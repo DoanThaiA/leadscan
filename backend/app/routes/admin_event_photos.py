@@ -113,6 +113,7 @@ def list_photos(
         "face_statuses": FACE_STATUSES,
         "sources": src.list_sources(db, e),
         "gdrive_ready": gdrive.configured(),
+        "gdrive_account": gdrive.account_email(),
         "items": items,
         "total": total,
         "page": page,

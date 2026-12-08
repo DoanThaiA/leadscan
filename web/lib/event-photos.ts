@@ -50,6 +50,7 @@ export interface PhotoAdminList {
   face_statuses: Record<string, string>;
   sources: PhotoSource[];
   gdrive_ready: boolean;
+  gdrive_account: string; // email service account — chia sẻ thư mục riêng tư cho email này; "" = dùng API key
   items: PhotoAdminItem[];
   total: number;
   page: number;

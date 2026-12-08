@@ -138,7 +138,7 @@ export default function EventPhotosAdminPage() {
       <div className="adm-grid side" style={{ marginBottom: 16 }}>
         <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
           <Uploader eventId={id} categories={data.settings.photo_categories} disabled={!editable || !st.storage_ready} onDone={load} />
-          <DriveCard eventId={id} categories={data.settings.photo_categories} sources={data.sources} ready={data.gdrive_ready}
+          <DriveCard eventId={id} categories={data.settings.photo_categories} sources={data.sources} ready={data.gdrive_ready} account={data.gdrive_account}
             disabled={!editable || !st.storage_ready} onChange={load} />
         </div>
         {/* tải thư mục / lấy từ Drive có thể tạo mục mới → dựng lại thẻ để ô "Mục ảnh" không giữ danh sách cũ (lưu sẽ xoá mục mới) */}
@@ -464,11 +464,12 @@ function Uploader({ eventId, categories, disabled, onDone }: { eventId: string; 
   );
 }
 
-function DriveCard({ eventId, categories, sources, ready, disabled, onChange }: {
+function DriveCard({ eventId, categories, sources, ready, account, disabled, onChange }: {
   eventId: string;
   categories: string[];
   sources: PhotoSource[];
   ready: boolean;
+  account: string;
   disabled: boolean;
   onChange: () => void;
 }) {
@@ -531,11 +532,14 @@ function DriveCard({ eventId, categories, sources, ready, disabled, onChange }: 
       <div className="hd"><h2>Lấy ảnh từ Google Drive</h2></div>
       <div className="bd" style={{ display: "grid", gap: 12 }}>
         {!ready ? (
-          <div className="adm-alert warn">Chưa cấu hình Google Drive (LEADSCAN_GDRIVE_API_KEY) — chưa lấy ảnh từ link Drive được.</div>
+          <div className="adm-alert warn">
+            Chưa cấu hình Google Drive (LEADSCAN_GDRIVE_SERVICE_ACCOUNT hoặc LEADSCAN_GDRIVE_API_KEY) — chưa lấy ảnh từ link Drive được.
+          </div>
         ) : (
           <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
-            Dán link thư mục Drive đã chia sẻ “Bất kỳ ai có đường liên kết đều xem được”. Hệ thống tự tải mọi ảnh (cả thư mục con) về
-            thư viện. Đồng bộ lại chỉ lấy ảnh mới; ảnh xoá trên Drive vẫn giữ trên thư viện.
+            Dán link thư mục Drive đã chia sẻ “Bất kỳ ai có đường liên kết đều xem được”
+            {account ? <> hoặc chia sẻ cho <b style={{ userSelect: "all" }}>{account}</b> (Người xem)</> : null}. Hệ thống tự tải mọi
+            ảnh (cả thư mục con) về thư viện. Đồng bộ lại chỉ lấy ảnh mới; ảnh xoá trên Drive vẫn giữ trên thư viện.
           </p>
         )}
         <div style={{ display: "flex", gap: 8 }}>

@@ -268,6 +268,11 @@ def run(source_id: int, budget: float = CHUNK_SECONDS) -> bool:
                 time.sleep(pause)
             try:
                 raw = drive.download(f.id, limit, f.resource_key)  # khoá của chính tệp, không phải của thư mục
+            except gdrive.DriveThrottled as ex:
+                log.warning("Drive chặn tải tự động (nguồn #%s, lượt này đã lấy %s ảnh): %s", s.id, added_now, ex)
+                _counts(db, e, s, files)
+                db.commit()
+                raise gdrive.DriveThrottled(str(ex), progressed=added_now > 0) from ex
             except gdrive.DriveError as ex:
                 if ex.status == 403:
                     log.warning("Drive từ chối tải %s (nguồn #%s, đã có ảnh: %s): %s", f.id, s.id, got_any, ex)

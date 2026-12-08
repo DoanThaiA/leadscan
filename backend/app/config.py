@@ -293,6 +293,9 @@ class Settings(BaseSettings):
     # Lấy ảnh sự kiện từ thư mục Google Drive chia sẻ công khai (services/gdrive.py) — API key của Google Cloud,
     # chỉ bật Google Drive API, giới hạn key theo IP máy chủ. Trống = tắt chức năng dán link Drive.
     gdrive_api_key: str = ""
+    # (khuyên dùng thay API key) tệp khoá JSON của service account Google: nội dung JSON 1 dòng hoặc đường dẫn tệp.
+    # Tải có đăng nhập → không bị chặn kiểu "automated queries"; đọc được thư mục riêng tư chia sẻ cho email service account.
+    gdrive_service_account: str = ""
     gdrive_max_files: int = 5000  # tối đa số ảnh trong 1 thư mục Drive (kể cả thư mục con)
     face_default_days: int = 30  # sự kiện để trống hạn tìm: hạn = ngày kết thúc sự kiện + số ngày này
 

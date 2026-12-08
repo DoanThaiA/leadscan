@@ -1,4 +1,11 @@
-"""Google Drive API v3 — chỉ đọc thư mục chia sẻ công khai ("Bất kỳ ai có đường liên kết") bằng API key.
+"""Google Drive API v3 — chỉ đọc thư mục Drive để lấy ảnh sự kiện.
+
+Hai cách đăng nhập (cấu hình 1 trong 2, có cả 2 thì dùng service account):
+  LEADSCAN_GDRIVE_SERVICE_ACCOUNT  (khuyên dùng) tài khoản dịch vụ — gọi API có đăng nhập: không bị Google chặn kiểu
+                                   "truy cập tự động" như tải ẩn danh, đọc được cả thư mục riêng tư đã chia sẻ cho email
+                                   của service account. Ký JWT RS256 bằng `cryptography`, đổi lấy access token 1 giờ.
+  LEADSCAN_GDRIVE_API_KEY          chỉ thư mục "Bất kỳ ai có đường liên kết"; tải ẩn danh — Google hay chặn IP máy chủ
+                                   (trang "automated queries") sau vài chục ảnh.
 
 Dùng cho "Lấy ảnh từ Google Drive" của ảnh sự kiện (services/event_photo_sources.py):
   folder(fid)          → thông tin thư mục (tên) — kiểm tra link + quyền xem
@@ -12,10 +19,13 @@ Test: set_fake(FakeDrive) thay cho HTTP thật.
 
 from __future__ import annotations
 
+import base64
+import json
 import re
 import time
 from dataclasses import dataclass, field
 from typing import Protocol
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -23,6 +33,8 @@ import httpx
 from app.config import get_settings
 
 API = "https://www.googleapis.com/drive/v3/files"
+TOKEN_URL = "https://oauth2.googleapis.com/token"  # cố định — không lấy token_uri trong tệp JSON (không gửi chữ ký đi nơi khác)
+SCOPE = "https://www.googleapis.com/auth/drive.readonly"
 FOLDER = "application/vnd.google-apps.folder"
 IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 IMAGE_EXT = {"jpg", "jpeg", "png", "webp"}
@@ -113,18 +125,77 @@ class Backend(Protocol):
     def download(self, file_id: str, max_bytes: int, resource_key: str = "") -> bytes: ...
 
 
+def _b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+class ServiceAccount:
+    """Tài khoản dịch vụ Google (tệp khoá JSON). Access token giữ trong bộ nhớ, hết hạn thì xin lại."""
+
+    def __init__(self, info: dict):
+        from cryptography.hazmat.primitives.serialization import load_pem_private_key
+
+        try:
+            self.email = str(info["client_email"])
+            self.key = load_pem_private_key(str(info["private_key"]).encode(), password=None)
+        except Exception as ex:  # noqa: BLE001
+            raise DriveError("LEADSCAN_GDRIVE_SERVICE_ACCOUNT không phải tệp khoá JSON hợp lệ của service account.", 503) from ex
+        self._token, self._exp = "", 0.0
+
+    def assertion(self, now: int) -> str:
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import padding
+
+        head = _b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
+        claims = _b64url(json.dumps({"iss": self.email, "scope": SCOPE, "aud": TOKEN_URL, "iat": now, "exp": now + 3600}).encode())
+        sig = self.key.sign(f"{head}.{claims}".encode(), padding.PKCS1v15(), hashes.SHA256())
+        return f"{head}.{claims}.{_b64url(sig)}"
+
+    def token(self, force: bool = False) -> str:
+        if self._token and not force and time.time() < self._exp - 120:
+            return self._token
+        try:
+            with httpx.Client(timeout=30) as c:
+                r = c.post(TOKEN_URL, data={
+                    "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": self.assertion(int(time.time())),
+                })
+        except httpx.HTTPError as ex:
+            raise DriveRetry(f"Không kết nối được máy chủ đăng nhập Google: {ex}") from ex
+        if r.status_code != 200:
+            try:
+                why = r.json().get("error_description") or r.json().get("error") or r.status_code
+            except ValueError:
+                why = r.status_code
+            raise DriveError(f"Service account Google không đăng nhập được ({why}) — kiểm tra tệp khoá / service account còn hoạt động.", 503)
+        d = r.json()
+        self._token, self._exp = str(d["access_token"]), time.time() + int(d.get("expires_in", 3600))
+        return self._token
+
+
+def _blocked_page(status: int, body: bytes) -> bool:
+    """Trang HTML "Sorry… automated queries" — Google tạm chặn IP vì truy cập ẩn danh dồn dập (không phải lỗi quyền)."""
+    head = body[:4000].lower()
+    return status in (403, 429) and any(m in head for m in (b"automated queries", b"unusual traffic", b"/sorry/"))
+
+
 class HttpDrive:
-    def __init__(self, api_key: str, timeout: float = 60):
+    def __init__(self, api_key: str = "", sa: ServiceAccount | None = None, timeout: float = 60):
         self.key = api_key
+        self.sa = sa
         self.timeout = timeout
 
     def _headers(self, file_id: str, resource_key: str) -> dict:
         return {"X-Goog-Drive-Resource-Keys": f"{file_id}/{resource_key}"} if resource_key else {}
 
     def _call(self, url: str, params: dict, headers: dict, stream_max: int | None = None):
-        params = {**params, "key": self.key, "supportsAllDrives": "true"}
+        params = {**params, "supportsAllDrives": "true"}
+        if not self.sa:
+            params["key"] = self.key
         delay = 1.0
+        refreshed = False
         for attempt in range(RETRIES):
+            if self.sa:
+                headers = {**headers, "Authorization": f"Bearer {self.sa.token(force=refreshed)}"}
             try:
                 with httpx.Client(timeout=self.timeout, follow_redirects=True) as c:
                     if stream_max is None:
@@ -149,6 +220,11 @@ class HttpDrive:
                 continue
             if r.status_code == 200:
                 return r.json()
+            if r.status_code == 401 and self.sa and not refreshed:  # token hết hạn sớm → xin lại 1 lần
+                refreshed = True
+                continue
+            if _blocked_page(r.status_code, body):
+                raise DriveThrottled("Google tạm chặn truy cập tự động từ máy chủ (trang “automated queries”).", progressed=False)
             reason = _reason(body)
             if r.status_code == 429 or (r.status_code == 403 and "ratelimit" in reason.lower()) or r.status_code >= 500:
                 if attempt == RETRIES - 1:
@@ -164,10 +240,13 @@ class HttpDrive:
             if r.status_code == 404:
                 raise DriveError("Không tìm thấy thư mục / ảnh, hoặc chưa chia sẻ “Bất kỳ ai có đường liên kết”.", 404)
             if r.status_code in (401, 403):
-                why = f" (Google: {reason or ('trang chặn truy cập tự động' if b'<html' in body[:300].lower() else r.status_code)})"
+                title = re.search(rb"<title>(.*?)</title>", body[:4000], re.I | re.S)
+                why = f" (Google: {reason or (title.group(1).decode('utf-8', 'ignore').strip()[:80] if title else r.status_code)})"
                 if stream_max is not None:  # thư mục xem được nhưng tải ảnh bị từ chối
                     raise DriveError(f"Google không cho tải ảnh này{why}. Kiểm tra quyền chia sẻ và quyền tải xuống của ảnh trên Drive.", 403)
-                raise DriveError(f"Không có quyền xem{why}. Hãy chia sẻ thư mục “Bất kỳ ai có đường liên kết đều xem được”.", 403)
+                hint = (f"chia sẻ thư mục cho {self.sa.email} (Người xem) hoặc “Bất kỳ ai có đường liên kết”" if self.sa
+                        else "chia sẻ thư mục “Bất kỳ ai có đường liên kết đều xem được”")
+                raise DriveError(f"Không có quyền xem{why}. Hãy {hint}.", 403)
             raise DriveError(f"Google Drive báo lỗi {r.status_code} {reason}.", 502)
         raise DriveRetry("Google Drive không phản hồi.")
 
@@ -192,8 +271,6 @@ class HttpDrive:
 
 def _reason(body: bytes) -> str:
     try:
-        import json
-
         err = json.loads(body).get("error", {})
         errs = err.get("errors") or [{}]
         return str(errs[0].get("reason") or err.get("status") or "")
@@ -210,16 +287,50 @@ def set_fake(backend: Backend | None) -> None:
 
 
 def configured() -> bool:
-    return _fake is not None or bool(get_settings().gdrive_api_key)
+    cfg = get_settings()
+    return _fake is not None or bool(cfg.gdrive_service_account or cfg.gdrive_api_key)
+
+
+_sa_cache: dict[str, ServiceAccount] = {}  # giữ access token giữa các lượt worker
+
+
+def _service_account(value: str) -> ServiceAccount:
+    """Giá trị biến môi trường: nội dung JSON (1 dòng) hoặc đường dẫn tới tệp JSON."""
+    if value not in _sa_cache:
+        raw = value.strip()
+        if not raw.startswith("{"):
+            try:
+                raw = Path(raw).read_text(encoding="utf-8")
+            except OSError as ex:
+                raise DriveError(f"Không đọc được tệp khoá service account ({raw}).", 503) from ex
+        try:
+            info = json.loads(raw)
+        except ValueError as ex:
+            raise DriveError("LEADSCAN_GDRIVE_SERVICE_ACCOUNT không phải JSON hợp lệ.", 503) from ex
+        _sa_cache[value] = ServiceAccount(info)
+    return _sa_cache[value]
+
+
+def account_email() -> str:
+    """Email service account (admin chia sẻ thư mục riêng tư cho email này); "" nếu dùng API key."""
+    value = get_settings().gdrive_service_account
+    if _fake is not None or not value:
+        return ""
+    try:
+        return _service_account(value).email
+    except DriveError:
+        return ""
 
 
 def client() -> Backend:
     if _fake is not None:
         return _fake
-    key = get_settings().gdrive_api_key
-    if not key:
-        raise DriveError("Chưa cấu hình Google Drive (LEADSCAN_GDRIVE_API_KEY).", 503)
-    return HttpDrive(key)
+    cfg = get_settings()
+    if cfg.gdrive_service_account:
+        return HttpDrive(sa=_service_account(cfg.gdrive_service_account))
+    if not cfg.gdrive_api_key:
+        raise DriveError("Chưa cấu hình Google Drive (LEADSCAN_GDRIVE_SERVICE_ACCOUNT hoặc LEADSCAN_GDRIVE_API_KEY).", 503)
+    return HttpDrive(cfg.gdrive_api_key)
 
 
 def folder(link: Link) -> dict:
