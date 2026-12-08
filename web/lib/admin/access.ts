@@ -27,6 +27,7 @@ const ROUTES: [path: string, perms: string[]][] = [
   ["/admin/tuyen-dung/moi", ["jobs.edit"]],
   ["/admin/tuyen-dung/ho-so", ["applications.view"]],
   ["/admin/dao-tao", ["training.view"]],
+  ["/admin/trang", ["pages.view"]],
   ["/admin/su-kien", ["events.view"]],
   ["/admin/su-kien/moi", ["events.edit"]],
   ["/admin/su-kien/dang-ky", ["event_regs.view"]],

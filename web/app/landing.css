@@ -78,6 +78,13 @@ header.scrolled{border-color:var(--line)}
 .nav-drop-menu a:hover,.nav-drop-menu a:focus-visible{background:var(--blue-50);color:var(--blue)}
 .nav-drop-menu a span{font-size:12px;color:var(--soft);background:var(--blue-50);border-radius:9px;padding:0 7px;line-height:18px}
 .nav-drop-menu a.all{border-top:1px solid var(--line);border-radius:0 0 6px 6px;margin-top:4px;padding-top:11px;color:var(--blue);font-weight:500}
+/* Menu "Giới thiệu" xổ xuống các trang con: tên + mô tả ngắn */
+.nav-drop-pages{min-width:270px}
+.nav-drop-pages a{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:1px;padding:10px 12px}
+.nav-drop-pages a b{font-weight:600;color:var(--ink);font-size:14.5px}
+.nav-drop-pages a small{font-size:12.5px;color:var(--soft);line-height:1.4}
+.nav-drop-pages a:hover b,.nav-drop-pages a.cur b{color:var(--blue)}
+.nav-drop-pages a.cur{background:var(--blue-50)}
 .mobile-sub{padding-left:16px}
 .mobile-sub a{font-size:14.5px;color:var(--muted)}
 

@@ -2,6 +2,7 @@
 
 import "@/components/auth/auth.css";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/Logo";
@@ -12,10 +13,23 @@ import { DEFAULT_SECTION, sectionHref } from "@/lib/blog";
  * base: tiền tố cho link neo khi dùng ngoài trang chủ (vd "/" trên /tuyen-dung → "/#bang-gia").
  * extra: link thêm vào menu (vd mục "Tuyển dụng" đang xem).
  */
-type NavLink = { href: string; label: string; active?: boolean; posts?: boolean };
+type SubLink = { href: string; label: string; desc?: string };
+type NavLink = { href: string; label: string; active?: boolean; posts?: boolean; sub?: SubLink[] };
 
-/** Trang riêng luôn có trên menu (không phải link neo trong trang chủ). posts = xổ xuống các danh mục bài viết. */
-const PAGES: NavLink[] = [{ href: "/gioi-thieu", label: "Giới thiệu" }, { href: "/co-hoi", label: "Cơ hội" }, { href: "/su-kien", label: "Sự kiện" }, { href: "/dao-tao-ai-doanh-nghiep", label: "Đào tạo" }, { href: "/bai-viet", label: "Bài viết", posts: true }];
+/** Trang riêng luôn có trên menu (không phải link neo trong trang chủ).
+ *  posts = xổ xuống các danh mục bài viết; sub = xổ xuống các trang con (rê chuột / bấm mũi tên). */
+const PAGES: NavLink[] = [
+  {
+    href: "/gioi-thieu", label: "Giới thiệu", sub: [
+      { href: "/gioi-thieu", label: "Về LeadScan", desc: "Hồ sơ công ty, 3 mảng hoạt động" },
+      { href: "/gioi-thieu/mo-hinh", label: "Mô hình", desc: "Phễu nội dung & nền kinh tế điểm" },
+    ],
+  },
+  { href: "/co-hoi", label: "Cơ hội" },
+  { href: "/su-kien", label: "Sự kiện" },
+  { href: "/dao-tao-ai-doanh-nghiep", label: "Đào tạo" },
+  { href: "/bai-viet", label: "Bài viết", posts: true },
+];
 
 type PostSection = { slug: string; name: string; count: number };
 // Hiện ngay khi chưa tải xong danh mục; Cẩm nang luôn có trang riêng
@@ -95,9 +109,9 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [sections, setSections] = useState<PostSection[]>(FALLBACK_SECTIONS);
-  const [drop, setDrop] = useState(false); // menu "Bài viết" đang mở (rê chuột / bấm / bàn phím)
-  const dropRef = useRef<HTMLDivElement>(null);
-  const hovering = useRef(false); // chuột đang ở trên menu → bấm mũi tên không đóng menu vừa mở do rê chuột
+  const [drop, setDrop] = useState<string | null>(null); // menu xổ đang mở (href của mục cha; rê chuột / bấm / bàn phím)
+  const hovering = useRef<string | null>(null); // chuột đang ở trên menu nào → bấm mũi tên không đóng menu vừa mở do rê chuột
+  const path = usePathname();
 
   // Danh mục bài viết đang bật: chỉ hiện danh mục đã có bài (Cẩm nang luôn hiện)
   useEffect(() => {
@@ -113,7 +127,7 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
   useEffect(() => {
     if (!drop) return;
     const onDown = (e: PointerEvent) => {
-      if (!dropRef.current?.contains(e.target as Node)) setDrop(false);
+      if ((e.target as Element | null)?.closest?.(".nav-drop")?.getAttribute("data-drop") !== drop) setDrop(null);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
@@ -124,7 +138,7 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
-        setDrop(false);
+        setDrop(null);
       }
     };
     onScroll();
@@ -165,41 +179,55 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
             <Logo height={26} />
           </a>
           <nav className="nav-links" aria-label="Điều hướng chính">
-            {links.map((l) =>
-              l.posts ? (
+            {links.map((l) => {
+              if (!l.posts && !l.sub) {
+                return <a key={l.href} href={l.href} className={l.active ? "on" : undefined} aria-current={l.active ? "page" : undefined}>{l.label}</a>;
+              }
+              const isOpen = drop === l.href;
+              const menuId = l.posts ? "navPosts" : `navSub-${l.href.replace(/\W+/g, "")}`;
+              return (
                 <div
                   key={l.href}
-                  ref={dropRef}
-                  className={drop ? "nav-drop open" : "nav-drop"}
+                  data-drop={l.href}
+                  className={isOpen ? "nav-drop open" : "nav-drop"}
                   onPointerEnter={(e) => {
                     if (e.pointerType !== "mouse") return; // cảm ứng: chỉ mở khi bấm mũi tên
-                    hovering.current = true;
-                    setDrop(true);
+                    hovering.current = l.href;
+                    setDrop(l.href);
                   }}
                   onPointerLeave={(e) => {
                     if (e.pointerType !== "mouse") return;
-                    hovering.current = false;
-                    setDrop(false);
+                    hovering.current = null;
+                    setDrop((d) => (d === l.href ? null : d));
                   }}
                 >
                   <a href={l.href} className={l.active ? "on" : undefined} aria-current={l.active ? "page" : undefined}>{l.label}</a>
-                  <button type="button" className="nav-drop-btn" aria-expanded={drop} aria-controls="navPosts" aria-label="Danh mục bài viết" onClick={() => setDrop((d) => hovering.current || !d)}>
+                  <button type="button" className="nav-drop-btn" aria-expanded={isOpen} aria-controls={menuId} aria-label={l.posts ? "Danh mục bài viết" : `Trang trong mục ${l.label}`} onClick={() => setDrop((d) => (hovering.current === l.href || d !== l.href ? l.href : null))}>
                     <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   </button>
-                  <div className="nav-drop-menu" id="navPosts" role="menu" aria-label="Danh mục bài viết">
-                    {sections.map((x) => (
-                      <a key={x.slug} role="menuitem" href={sectionHref(x.slug)} onClick={() => setDrop(false)}>
-                        {x.name}
-                        {x.count ? <span>{x.count}</span> : null}
-                      </a>
-                    ))}
-                    <a role="menuitem" href={l.href} className="all" onClick={() => setDrop(false)}>Tất cả bài viết →</a>
-                  </div>
+                  {l.posts ? (
+                    <div className="nav-drop-menu" id={menuId} role="menu" aria-label="Danh mục bài viết">
+                      {sections.map((x) => (
+                        <a key={x.slug} role="menuitem" href={sectionHref(x.slug)} onClick={() => setDrop(null)}>
+                          {x.name}
+                          {x.count ? <span>{x.count}</span> : null}
+                        </a>
+                      ))}
+                      <a role="menuitem" href={l.href} className="all" onClick={() => setDrop(null)}>Tất cả bài viết →</a>
+                    </div>
+                  ) : (
+                    <div className="nav-drop-menu nav-drop-pages" id={menuId} role="menu" aria-label={l.label}>
+                      {l.sub!.map((x) => (
+                        <a key={x.href} role="menuitem" href={x.href} className={path === x.href ? "cur" : undefined} aria-current={path === x.href ? "page" : undefined} onClick={() => setDrop(null)}>
+                          <b>{x.label}</b>
+                          {x.desc ? <small>{x.desc}</small> : null}
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <a key={l.href} href={l.href} className={l.active ? "on" : undefined} aria-current={l.active ? "page" : undefined}>{l.label}</a>
-              ),
-            )}
+              );
+            })}
           </nav>
           <div className="nav-actions">
             {acct ? (
@@ -233,6 +261,10 @@ export default function Header({ base = "", extra = [] }: { base?: string; extra
               {l.posts ? (
                 <div className="mobile-sub">
                   {sections.map((x) => <a key={x.slug} href={sectionHref(x.slug)} onClick={close}>{x.name}</a>)}
+                </div>
+              ) : l.sub ? (
+                <div className="mobile-sub">
+                  {l.sub.map((x) => <a key={x.href} href={x.href} onClick={close}>{x.label}</a>)}
                 </div>
               ) : null}
             </div>

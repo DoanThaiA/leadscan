@@ -15,6 +15,7 @@ from app.routes import admin_club, admin_event_photos, admin_events, event_photo
 from app.routes import admin_mcp
 from app.routes import assistant
 from app.routes import training
+from app.routes import site_pages
 from app.routes import auth as auth_routes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -50,6 +51,8 @@ app.include_router(articles.sections_admin)
 app.include_router(training.public)
 app.include_router(training.admin)
 app.include_router(training.survey_admin)
+app.include_router(site_pages.public)  # trang nội dung sửa trên quản trị: /api/pages/mo-hinh
+app.include_router(site_pages.admin)
 app.include_router(member.router)
 app.include_router(auth_routes.router)  # tài khoản dùng chung: /api/auth/* (đăng ký, đăng nhập, Google, OTP, mật khẩu), /api/onboarding/*
 app.include_router(member_crm.router)

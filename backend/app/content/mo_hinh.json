@@ -1,0 +1,1420 @@
+{
+  "seo": {
+    "title": "Mô hình phễu nội dung LeadScan.net cho thị trường Việt Nam",
+    "description": "Cộng đồng trước, bán dữ liệu sau: mạng xã hội B2B có nền kinh tế điểm, 10 tuyến nội dung, phễu 6 tầng, học viện cộng đồng và lộ trình 18 tháng của LeadScan.net."
+  },
+  "hero": {
+    "eyebrow": "Mô hình phát triển",
+    "title": "Mô hình phễu nội dung LeadScan.net cho thị trường Việt Nam",
+    "lead": "**Cộng đồng trước, bán dữ liệu sau**: một mạng xã hội B2B nơi thành viên kiếm điểm khi trao giá trị và tiêu điểm cho phiếu cơ hội, khoá học, sự kiện, phần mềm.",
+    "date": "08/12/2026",
+    "stats": [
+      {
+        "value": "200.000",
+        "label": "lượt tiếp cận/tháng"
+      },
+      {
+        "value": "1.000",
+        "label": "thành viên đăng ký"
+      },
+      {
+        "value": "500",
+        "label": "thành viên kích hoạt (kiếm điểm lần đầu)"
+      },
+      {
+        "value": "100",
+        "label": "thành viên chi tiền"
+      }
+    ],
+    "stats_note": "Mục tiêu minh hoạ tháng thứ 6 (giả định, xem phần KPI)"
+  },
+  "sections": [
+    {
+      "id": "tom-tat",
+      "nav": "Tóm tắt",
+      "title": "Tóm tắt",
+      "lead": "",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "LeadScan nên xây **cộng đồng trước, bán dữ liệu sau**: một mạng xã hội B2B nơi thành viên kiếm điểm khi trao giá trị (chia sẻ cơ hội, tham gia sự kiện, dạy học và làm mentor, chia sẻ công cụ AI) và tiêu điểm cho phiếu cơ hội, khoá học, sự kiện, phần mềm. Đây đúng là con đường Founderpath đã đi: Nathan Latka làm podcast và gom audience nhiều năm trước khi có sản phẩm vốn; cơ sở dữ liệu GetLatka chỉ là sản phẩm phụ của nội dung."
+        },
+        {
+          "type": "points",
+          "style": "numbered",
+          "items": [
+            {
+              "title": "Nội dung tự tạo ra dữ liệu còn thiếu.",
+              "text": "Chương trình chủ lực “Ai đang cần mua gì?” phỏng vấn người mua thật (trưởng phòng mua hàng, chủ nhà máy, doanh nghiệp FDI). Mỗi tập sinh ra 1–3 nhu cầu mua được đăng lên LeadScan — giống cách mỗi tập podcast của Latka sinh ra một dòng dữ liệu doanh thu."
+            },
+            {
+              "title": "Điểm là ngôn ngữ chung của phễu.",
+              "text": "Mọi nội dung kết thúc bằng một hành động kiếm điểm. Điểm biến người xem thành người đóng góp, và người đóng góp thành người chi tiêu."
+            },
+            {
+              "title": "10 tuyến nội dung, 4 lớp:",
+              "text": "chương trình chủ lực (3), kênh sở hữu (3), tìm kiếm & uy tín (2), cộng đồng (2). Zalo là kênh sở hữu trung tâm, thay vai trò newsletter của Founderpath."
+            },
+            {
+              "title": "Chỉ số Bắc Đẩu:",
+              "text": "số lượt trao giá trị mỗi tuần (cơ hội được xác minh, check-in sự kiện, bài học hoàn thành, lượt dùng công cụ AI, phiếu được mua)."
+            },
+            {
+              "title": "Tiền đến sau, từ nhiều cửa:",
+              "text": "nạp điểm và phí thành viên, hoa hồng phần mềm Innocom và gói chữ ký số – hoá đơn – hợp đồng điện tử, hồ sơ vốn chuyển The World Capital, tài trợ bản tin và sự kiện (giống trang Partners của Founderpath)."
+            },
+            {
+              "title": "Ràng buộc pháp lý quyết định thiết kế điểm:",
+              "text": "điểm không đổi ra tiền mặt, giới thiệu chỉ thưởng một cấp, mạng xã hội cần giấy phép, công cụ AI dùng chung phải đúng điều khoản bản quyền."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hoc-tu-founderpath",
+      "nav": "Học từ Founderpath",
+      "title": "Học gì từ Founderpath",
+      "lead": "Mười cơ chế dưới đây được rút từ báo cáo nghiên cứu Founderpath; số liệu cột giữa là Founderpath tự công bố. Cột phải là phiên bản LeadScan, đã chuyển sang mô hình mạng xã hội có điểm.",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "",
+          "display": "table",
+          "columns": [
+            "#",
+            "Cơ chế",
+            "Founderpath làm gì",
+            "LeadScan làm gì"
+          ],
+          "rows": [
+            [
+              "1",
+              "Audience trước, sản phẩm sau",
+              "Podcast lên sóng từ 2015, sản phẩm vốn ra đời sau",
+              "6 tháng đầu đo bằng audience và lượt trao giá trị, chưa đặt chỉ tiêu doanh thu phiếu"
+            ],
+            [
+              "2",
+              "Mỗi nội dung sinh dữ liệu",
+              "Mỗi tập podcast thêm một dòng vào GetLatka (72.446 công ty)",
+              "Mỗi tập “Ai đang cần mua gì?” sinh 1–3 cơ hội; bộ câu hỏi cố định = các trường dữ liệu"
+            ],
+            [
+              "3",
+              "Tiêu đề có con số",
+              "“Golf Genius: $53M ARR, $10M Self-Funded, Zero VC”",
+              "“[Nhà máy/ngành] cần [hàng hoá] [số lượng]/tháng – [điểm đặc biệt]”"
+            ],
+            [
+              "4",
+              "Nội dung là demo sản phẩm",
+              "The Deal: 52 tập, 18/24 case study chốt, giữ cả tập thất bại",
+              "“Săn khách 7 ngày”: cộng đồng săn khách cho một SME thật, người đóng góp được thưởng điểm trên sóng, công khai cả kết quả xấu"
+            ],
+            [
+              "5",
+              "Bản tin tuần làm kênh sở hữu",
+              "65.104 người đăng ký, gửi thứ Hai",
+              "“Chợ cơ hội thứ Hai” trên Zalo OA + email, kèm bảng xếp hạng điểm"
+            ],
+            [
+              "6",
+              "Công cụ miễn phí không cần đăng ký",
+              "43 công cụ tài chính SaaS",
+              "“Phòng thí nghiệm AI” + tra cứu mã số thuế: dùng thử không cần đăng ký; lưu kết quả và nhận điểm thì cần tài khoản"
+            ],
+            [
+              "7",
+              "SEO đáy phễu “A vs B”",
+              "165 bài blog, 27 trang so sánh",
+              "Bài “A vs B” theo phương thức (tự làm sales / mua data / hội chợ / cộng đồng LeadScan), không nêu tên đối thủ"
+            ],
+            [
+              "8",
+              "Báo cáo từ nguồn gốc công khai",
+              "Báo cáo tín dụng tư nhân từ hồ sơ SEC của 15 BDC",
+              "“Chỉ số nhu cầu mua B2B” theo quý, lúc đầu dùng dữ liệu công khai (dự án FDI, gói thầu)"
+            ],
+            [
+              "9",
+              "Sự kiện nhiều tầng",
+              "Webinar tháng, meetup, retreat, mua lại SaaStock",
+              "Webinar tháng, “Cafe Cơ hội” theo ngành, hội nghị năm; check-in = điểm"
+            ],
+            [
+              "10",
+              "Kiếm tiền từ audience hai lần",
+              "Trang Partners bán chỗ trên newsletter, podcast, webinar, hội nghị",
+              "Khi đủ quy mô: bán tài trợ cho Innocom, nhà cung cấp chữ ký số/hoá đơn, ngân hàng, đơn vị logistics"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "type": "callout",
+          "tone": "info",
+          "title": "Thêm một cơ chế nhỏ",
+          "text": "Nút “Ask AI” trên mọi trang của Founderpath mở sẵn câu hỏi trên ChatGPT, Claude, Gemini, Grok, Perplexity — LeadScan có thể làm tương tự."
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "title": "Không học theo",
+          "text": "Đổi tên chương trình nhiều lần, con số lệch giữa các trang, báo cáo ra trễ 3 quý, bài không ghi tên tác giả."
+        }
+      ]
+    },
+    {
+      "id": "mo-hinh-moi",
+      "nav": "Mô hình mới",
+      "title": "Mô hình mới: mạng xã hội có nền kinh tế điểm",
+      "lead": "",
+      "blocks": [
+        {
+          "type": "cycle",
+          "title": "Nội dung kéo người vào, điểm giữ họ quay lại",
+          "subtitle": "Mạng xã hội B2B có nền kinh tế điểm; mũi tên chạy một chiều",
+          "center": "Chỉ số Bắc Đẩu: lượt trao giá trị mỗi tuần",
+          "nodes": [
+            {
+              "title": "Nội dung",
+              "text": "3 show, bản tin, cẩm nang, sự kiện, công cụ miễn phí",
+              "highlight": false
+            },
+            {
+              "title": "Thành viên mới",
+              "text": "Theo dõi Zalo OA, tạo tài khoản, nhận điểm",
+              "highlight": false
+            },
+            {
+              "title": "Trao giá trị",
+              "text": "Chia sẻ cơ hội, dạy, học, dự sự kiện, chia sẻ AI",
+              "highlight": true
+            },
+            {
+              "title": "Kiếm điểm",
+              "text": "Mỗi đóng góp được ghi nhận theo bảng điểm minh bạch",
+              "highlight": false
+            },
+            {
+              "title": "Tiêu điểm",
+              "text": "Phiếu, khoá học, công cụ AI; tiền vào khi nạp điểm",
+              "highlight": false
+            },
+            {
+              "title": "Dữ liệu, câu chuyện mới",
+              "text": "Cơ hội, case study, khách mời cho show sau",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Nội dung là cửa vào; trao giá trị là trái tim. Mỗi vòng quay để lại cơ hội, case study và khách mời mới cho nội dung vòng sau — dữ liệu cơ hội mạnh dần lên nhờ cộng đồng, không cần mạnh ngay từ đầu."
+        }
+      ]
+    },
+    {
+      "id": "kinh-te-diem",
+      "nav": "Kinh tế điểm",
+      "title": "Nền kinh tế điểm",
+      "lead": "Điểm là cách trả công cho hành vi làm nền tảng giàu lên, và là cách thu tiền cho những thứ thành viên cần. Giữ quy ước hiện tại của LeadScan: **1 điểm tiêu như 1đ** (phí 89.000đ → 89.000 điểm). Mức điểm dưới đây là đề xuất ban đầu, cần hiệu chỉnh sau 1–2 tháng chạy thử.",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Kiếm điểm bằng cách trao giá trị"
+        },
+        {
+          "type": "table",
+          "title": "",
+          "display": "table",
+          "columns": [
+            "Hành động",
+            "Điểm đề xuất",
+            "Điều kiện",
+            "Giá trị cho nền tảng"
+          ],
+          "rows": [
+            [
+              "Hoàn thiện hồ sơ doanh nghiệp (mã số thuế, ngành, nhu cầu mua/bán)",
+              "20.000",
+              "Một lần; tài khoản đã xác thực",
+              "Dữ liệu hồ sơ để gợi ý"
+            ],
+            [
+              "Chia sẻ cơ hội đạt xác minh",
+              "30.000 (khoảng một ly cà phê) + 20% doanh thu phiếu khi bán (vào ví hoa hồng)",
+              "Qua bước xác minh của LeadScan",
+              "Nguồn cung cơ hội — thứ đang thiếu nhất"
+            ],
+            [
+              "Bổ sung, xác minh thông tin cho cơ hội của người khác",
+              "5.000 – 10.000",
+              "Được duyệt",
+              "Enrich bằng cộng đồng"
+            ],
+            [
+              "Check-in sự kiện",
+              "20.000",
+              "Mã QR tại chỗ hoặc điểm danh online đủ thời lượng",
+              "Quan hệ, nội dung"
+            ],
+            [
+              "Hoàn thành bài học nhập môn miễn phí",
+              "10.000",
+              "Qua bài kiểm tra",
+              "Thói quen quay lại"
+            ],
+            [
+              "Chia sẻ tại sự kiện, lên show",
+              "100.000 – 300.000",
+              "Được mời",
+              "Nội dung chất lượng"
+            ],
+            [
+              "Bài viết, case study được duyệt",
+              "10.000; top tuần thêm 50.000",
+              "Kiểm duyệt nội dung",
+              "Nội dung do thành viên tạo"
+            ],
+            [
+              "Đánh giá công cụ AI đã dùng",
+              "5.000",
+              "Có lịch sử sử dụng",
+              "Dữ liệu để chọn công cụ"
+            ],
+            [
+              "Đăng công cụ AI, template của mình lên chợ",
+              "Theo lượt người khác dùng",
+              "Có quyền chia sẻ hợp lệ",
+              "Kho công cụ dùng chung"
+            ],
+            [
+              "Giới thiệu thành viên mới có giao dịch đầu tiên",
+              "20.000",
+              "Chỉ một cấp",
+              "Tăng trưởng"
+            ],
+            [
+              "Dạy khoá tự học hoặc lớp live (giảng viên cộng đồng)",
+              "70% số điểm học viên tiêu",
+              "Hồ sơ được duyệt; đánh giá từ 4/5",
+              "Nguồn khoá học; người dạy mang học viên về"
+            ],
+            [
+              "Làm mentor 1-1",
+              "80% số điểm học viên tiêu",
+              "Hồ sơ được duyệt",
+              "Kết nối chuyên gia với doanh nghiệp"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "type": "heading",
+          "text": "Tiêu điểm cho thứ thành viên cần"
+        },
+        {
+          "type": "table",
+          "title": "",
+          "display": "table",
+          "columns": [
+            "Tiêu điểm cho",
+            "Mức điểm",
+            "Ghi chú"
+          ],
+          "rows": [
+            [
+              "Phiếu cơ hội",
+              "29.000 – 100.000.000",
+              "Theo bảng giá hiện hành"
+            ],
+            [
+              "Vé sự kiện, chỗ trong nhóm mastermind",
+              "Theo sự kiện",
+              "Giới hạn chỗ tạo khan hiếm"
+            ],
+            [
+              "Khoá tự học, lớp live, mentor 1-1 của cộng đồng",
+              "50.000 – 1.000.000 (xem phần Học viện)",
+              "Bắt buộc trả bằng điểm"
+            ],
+            [
+              "Lượt dùng công cụ AI dùng chung (WorkGPT, agent của cộng đồng)",
+              "Theo lượt hoặc theo giờ",
+              "Chỉ công cụ có giấy phép cho dùng chung"
+            ],
+            [
+              "Phần mềm Innocom; gói chữ ký số, hoá đơn, hợp đồng điện tử",
+              "Trừ một phần giá",
+              "LeadScan là bên bán và xuất hoá đơn"
+            ],
+            [
+              "Đẩy nổi bật cơ hội, bài đăng",
+              "Theo ngày",
+              "Quảng cáo nội bộ"
+            ],
+            [
+              "Đặt lịch tư vấn chuyên gia (thuế, vốn, xuất khẩu)",
+              "Theo giờ",
+              "Chuyên gia cũng kiếm điểm"
+            ],
+            [
+              "Khoá đối tác (Innocom Academy, AI B2B sales)",
+              "Trả bằng tiền",
+              "Trừ tối đa 30% bằng điểm"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "type": "heading",
+          "text": "Nguyên tắc thiết kế (đề xuất)"
+        },
+        {
+          "type": "points",
+          "style": "numbered",
+          "items": [
+            {
+              "title": "Tách hai loại giá trị:",
+              "text": "điểm (không rút, không chuyển nhượng, chỉ tiêu trong LeadScan) và ví hoa hồng của đối tác (tiền thật, rút được, có hợp đồng và khấu trừ thuế thu nhập cá nhân)."
+            },
+            {
+              "title": "Tách điểm thưởng và điểm nạp:",
+              "text": "điểm thưởng có hạn 12 tháng; điểm nạp theo điều khoản thành viên."
+            },
+            {
+              "title": "LeadScan luôn là bên bán",
+              "text": "của mọi thứ tiêu bằng điểm, kể cả sản phẩm của đối tác, để điểm không thành phương tiện thanh toán cho bên thứ ba."
+            },
+            {
+              "title": "Giới thiệu chỉ thưởng một cấp,",
+              "text": "không thưởng theo tuyến dưới."
+            },
+            {
+              "title": "Chống gian lận:",
+              "text": "chỉ tài khoản xác thực mới kiếm điểm; trần điểm thưởng mỗi ngày; thu hồi điểm nếu cơ hội bị phát hiện sai."
+            },
+            {
+              "title": "Chống “lạm phát điểm”:",
+              "text": "đặt ngân sách điểm thưởng mỗi tháng, ví dụ không quá 15% doanh thu thực thu của tháng trước."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hoc-vien",
+      "nav": "Học viện cộng đồng",
+      "title": "Học viện cộng đồng: giảng viên, mentor, học viên",
+      "lead": "Học viện là nơi điểm được tiêu nhiều nhất và là nơi người có kinh nghiệm được trả công: **ai giỏi thì dạy để kiếm điểm, ai muốn học thì tiêu điểm để đăng ký**. Bài nhập môn do LeadScan làm vẫn miễn phí để kéo người mới; mọi khoá của giảng viên cộng đồng bắt buộc trả bằng điểm. Mức điểm và tỷ lệ chia dưới đây là đề xuất.",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Bốn vai trò"
+        },
+        {
+          "type": "table",
+          "title": "",
+          "display": "cards",
+          "columns": [
+            "Vai trò",
+            "Ai",
+            "Kiếm / tiêu điểm thế nào"
+          ],
+          "rows": [
+            [
+              "Học viên",
+              "Mọi thành viên",
+              "Tiêu điểm để đăng ký; hoàn thành và qua bài kiểm tra được hoàn 20% số điểm đã tiêu"
+            ],
+            [
+              "Giảng viên cộng đồng",
+              "Chủ xưởng, giám đốc mua hàng, chuyên gia thuế – hoá đơn, xuất khẩu, AI; khách mời của các show",
+              "Nhận 70% số điểm học viên tiêu cho khoá"
+            ],
+            [
+              "Mentor",
+              "Người có kinh nghiệm thực chiến, tư vấn 1-1",
+              "Tự đặt mức điểm theo giờ; nhận 80%"
+            ],
+            [
+              "Giảng viên đối tác",
+              "Innocom Academy, khoá AI B2B sales, giảng viên cộng đồng nổi bật được mời ký hợp đồng",
+              "Nhận tiền theo hợp đồng (ví hoa hồng), không qua điểm"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "type": "callout",
+          "tone": "info",
+          "title": "",
+          "text": "Giảng viên cộng đồng và mentor nhận **điểm**, không nhận tiền, để giữ nguyên tắc điểm không rút được. Con đường để có thu nhập bằng tiền là lên hạng giảng viên đối tác."
+        },
+        {
+          "type": "heading",
+          "text": "Loại khoá và mức điểm (đề xuất)"
+        },
+        {
+          "type": "table",
+          "title": "",
+          "display": "table",
+          "columns": [
+            "Loại",
+            "Hình thức",
+            "Mức điểm học viên tiêu",
+            "Người dạy nhận",
+            "LeadScan giữ"
+          ],
+          "rows": [
+            [
+              "Bài nhập môn (LeadScan làm)",
+              "Video 10 phút",
+              "Miễn phí; hoàn thành được thưởng 10.000",
+              "—",
+              "—"
+            ],
+            [
+              "Khoá tự học",
+              "Video + bài tập",
+              "50.000 – 300.000",
+              "70%",
+              "30%"
+            ],
+            [
+              "Lớp live nhóm nhỏ (tối đa 30 người)",
+              "60–90 phút/buổi",
+              "100.000 – 500.000/buổi",
+              "70%",
+              "30%"
+            ],
+            [
+              "Mentor 1-1",
+              "30–60 phút",
+              "200.000 – 1.000.000/giờ (mentor tự đặt)",
+              "80%",
+              "20%"
+            ],
+            [
+              "Khoá đối tác",
+              "Lớp chuyên sâu",
+              "Trả bằng tiền; trừ tối đa 30% bằng điểm",
+              "Theo hợp đồng",
+              "Theo hợp đồng"
+            ]
+          ],
+          "note": "Ví dụ: một khoá tự học 200.000 điểm có 30 học viên → học viên tiêu 6.000.000 điểm; giảng viên nhận 4.200.000 điểm, LeadScan giữ 1.800.000 điểm. Nếu 20 học viên hoàn thành, LeadScan hoàn lại 20 × 40.000 = 800.000 điểm từ phần của mình, còn giữ 1.000.000 điểm."
+        },
+        {
+          "type": "heading",
+          "text": "Trở thành giảng viên hoặc mentor: 4 bước"
+        },
+        {
+          "type": "steps",
+          "text_label": "",
+          "meta_label": "",
+          "items": [
+            {
+              "label": "Bước 1",
+              "title": "Ứng tuyển",
+              "text": "Chủ đề, kinh nghiệm, video giới thiệu 3 phút.",
+              "meta": ""
+            },
+            {
+              "label": "Bước 2",
+              "title": "Dạy thử",
+              "text": "LeadScan duyệt hồ sơ, giảng viên dạy miễn phí một buổi cho 10 học viên.",
+              "meta": ""
+            },
+            {
+              "label": "Bước 3",
+              "title": "Mở bán",
+              "text": "Đánh giá trung bình từ 4/5 trở lên thì khoá được bán bằng điểm.",
+              "meta": ""
+            },
+            {
+              "label": "Bước 4",
+              "title": "Duy trì và lên hạng",
+              "text": "Giữ đánh giá từ 4/5 và tỷ lệ hoàn thành tốt; giảng viên nổi bật được mời lên show, dẫn webinar, hoặc ký hợp đồng giảng viên đối tác.",
+              "meta": ""
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Vòng giảng viên — động cơ tăng trưởng thứ hai"
+        },
+        {
+          "type": "points",
+          "style": "bullets",
+          "items": [
+            {
+              "title": "Giảng viên mang học viên về:",
+              "text": "mỗi khoá có 1 bài học thử miễn phí và 1 video ngắn; giảng viên đăng trên kênh riêng kèm link LeadScan. Người theo dõi của họ thành thành viên mới — giống cách diễn giả kéo khán giả về hội nghị của Founderpath."
+            },
+            {
+              "title": "Show sinh ra người dạy:",
+              "text": "khách mời “Ai đang cần mua gì?” và “Chủ xưởng kể chuyện” được mời mở khoá hoặc làm mentor sau khi lên sóng."
+            },
+            {
+              "title": "Điểm của giảng viên quay lại hệ thống:",
+              "text": "tiêu cho phiếu cơ hội, đẩy nổi bật khoá của chính mình, thuê mentor khác, mua phần mềm."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Kiểm soát chất lượng và gian lận"
+        },
+        {
+          "type": "points",
+          "style": "check",
+          "items": [
+            {
+              "title": "",
+              "text": "Hoàn 100% điểm nếu học viên yêu cầu trong 48 giờ và mới học dưới 20% nội dung."
+            },
+            {
+              "title": "",
+              "text": "Khoá có đánh giá dưới 4/5 sau 20 lượt đánh giá bị tạm dừng bán."
+            },
+            {
+              "title": "",
+              "text": "Giảng viên cam kết sở hữu bản quyền nội dung; LeadScan duyệt đề cương trước khi mở bán."
+            },
+            {
+              "title": "",
+              "text": "Đặt trần số điểm giảng viên nhận từ điểm thưởng (không phải điểm nạp) mỗi tháng; phát hiện giao dịch vòng tròn giữa các tài khoản mua khoá của nhau."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tuyen-noi-dung",
+      "nav": "10 tuyến nội dung",
+      "title": "Hệ thống 10 tuyến nội dung",
+      "lead": "Mười tuyến chia 4 lớp. Mỗi tuyến phải trả lời ba câu: học từ cơ chế nào của Founderpath, sinh ra gì cho nền tảng, và kết thúc bằng hành động kiếm điểm nào.",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "",
+          "display": "cards",
+          "columns": [
+            "#",
+            "Tuyến",
+            "Học từ",
+            "Định dạng & tần suất",
+            "Kênh",
+            "Sinh ra cho nền tảng",
+            "Hành động kiếm điểm cuối nội dung"
+          ],
+          "rows": [
+            [
+              "A. Chương trình chủ lực"
+            ],
+            [
+              "1",
+              "“Ai đang cần mua gì?”",
+              "Podcast phỏng vấn CEO",
+              "Phỏng vấn 20 phút với người mua; 2 tập/tuần",
+              "YouTube, Facebook, podcast; cắt cho TikTok",
+              "1–3 cơ hội/tập + dữ liệu chuẩn hoá về nhu cầu mua",
+              "Có hàng phù hợp? Gửi hồ sơ năng lực, nhận điểm"
+            ],
+            [
+              "2",
+              "“Chủ xưởng kể chuyện”",
+              "Podcast (phía người bán)",
+              "Phỏng vấn 20 phút chủ SME; 1 tập/tuần",
+              "Như tuyến 1",
+              "Hồ sơ nhà cung cấp, số liệu kênh tìm khách",
+              "Kể chuyện xưởng bạn, nhận điểm khi được duyệt"
+            ],
+            [
+              "3",
+              "“Săn khách 7 ngày”",
+              "The Deal",
+              "Phim thực tế 4 tập ngắn/tháng",
+              "YouTube, TikTok, Facebook",
+              "Bằng chứng sản phẩm; cơ hội từ cộng đồng",
+              "Biết ai cần sản phẩm này? Chia sẻ cơ hội, nhận 30.000 điểm"
+            ],
+            [
+              "B. Kênh sở hữu"
+            ],
+            [
+              "4",
+              "“Chợ cơ hội thứ Hai”",
+              "Newsletter tuần",
+              "Bản tin: 5 cơ hội, 1 bài học, sự kiện tuần, bảng xếp hạng điểm, công cụ AI của tuần",
+              "Zalo OA, email",
+              "Nhịp quay lại hằng tuần",
+              "Mở phiếu bằng điểm; đăng ký sự kiện"
+            ],
+            [
+              "5",
+              "Học viện LeadScan (hướng tới Innocom Academy)",
+              "Thư viện 431 tài liệu + webinar",
+              "Bài nhập môn miễn phí; khoá tự học, lớp live, mentor 1-1 trả bằng điểm; webinar tháng",
+              "Website/app, YouTube, Zoom",
+              "Thói quen; điểm được tiêu; giảng viên mang học viên mới về",
+              "Học thử miễn phí; đăng ký khoá bằng điểm; ứng tuyển giảng viên"
+            ],
+            [
+              "6",
+              "“Phòng thí nghiệm AI”",
+              "43 công cụ miễn phí",
+              "Video demo 5 phút/tuần; chợ template, agent; công cụ miễn phí (tra cứu mã số thuế…)",
+              "Website, TikTok, nhóm Zalo",
+              "Kho công cụ dùng chung, dữ liệu chọn công cụ",
+              "Dùng thử; đánh giá nhận 5.000 điểm"
+            ],
+            [
+              "C. Tìm kiếm & uy tín"
+            ],
+            [
+              "7",
+              "“Cẩm nang B2B”",
+              "Blog + trang so sánh",
+              "2 bài/tuần: “A vs B”, pháp lý (hoá đơn, chữ ký số, mua data), cách bán cho FDI",
+              "Website, Google",
+              "Lưu lượng tìm kiếm có ý định",
+              "Tạo tài khoản, hoàn thiện hồ sơ nhận 20.000 điểm"
+            ],
+            [
+              "8",
+              "“Chỉ số nhu cầu mua B2B”",
+              "Báo cáo tín dụng tư nhân",
+              "Báo cáo quý + 1 infographic/tháng",
+              "Website, báo chí, LinkedIn",
+              "Uy tín, trích dẫn, backlink",
+              "Đóng góp dữ liệu, nhận bản đầy đủ"
+            ],
+            [
+              "D. Cộng đồng"
+            ],
+            [
+              "9",
+              "Sự kiện: webinar tháng, “Cafe Cơ hội” theo ngành, hội nghị năm",
+              "Webinar, meetup, hội nghị",
+              "Webinar 1 lần/tháng; Cafe Cơ hội 1 lần/tháng/ngành",
+              "Zoom, offline (HanoiBA)",
+              "Quan hệ, nội dung, khách mời cho show",
+              "Check-in nhận 20.000 điểm"
+            ],
+            [
+              "10",
+              "Bảng tin thành viên",
+              "(Bổ sung, Founderpath không có)",
+              "Bài đăng, hỏi đáp, bình chọn tuần",
+              "App/web LeadScan, nhóm Zalo",
+              "Nội dung tự sinh; người đóng góp nổi bật được mời lên show",
+              "Đăng bài, nhận điểm khi được duyệt"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "type": "heading",
+          "text": "Chi tiết 3 chương trình chủ lực"
+        },
+        {
+          "type": "cards",
+          "columns": 3,
+          "items": [
+            {
+              "tag": "Chương trình 1",
+              "title": "“Ai đang cần mua gì?”",
+              "meta": "Cỗ máy tạo cơ hội",
+              "text": "",
+              "bullets": [
+                "**Khách mời:** trưởng phòng mua hàng, giám đốc nhà máy, chủ chuỗi phân phối, quản lý doanh nghiệp FDI. Nguồn mời: mạng lưới HanoiBA, các câu lạc bộ doanh nhân, khách hàng doanh nghiệp lớn hiện có của LeadScan.",
+                "**6 câu hỏi cố định** (mỗi câu là một trường dữ liệu, như bộ câu hỏi ARR/churn của Latka): (1) doanh nghiệp làm gì, quy mô; (2) đang cần mua gì, bao nhiêu/tháng; (3) tiêu chuẩn chọn nhà cung cấp (chứng nhận, giá, thời hạn thanh toán); (4) quy trình và ai duyệt mua; (5) khó khăn với nhà cung cấp hiện tại; (6) nhà cung cấp mới nên tiếp cận thế nào.",
+                "**Tiêu đề mẫu:** “Nhà máy điện tử Bắc Ninh cần 200.000 hộp carton/tháng – ưu tiên giao hằng tuần”.",
+                "**Đồng ý:** khách mời ký đồng ý đăng nhu cầu lên LeadScan; thông tin liên hệ chỉ mở qua phiếu.",
+                "**Sau mỗi tập:** 1–3 phiếu cơ hội, 3–5 video ngắn, 1 mục trong bản tin, tư liệu cho bài cẩm nang trong tuần.",
+                "**KPI:** số cơ hội/tập; số hồ sơ năng lực nhà cung cấp gửi về; tỷ lệ xem hết tập."
+              ]
+            },
+            {
+              "tag": "Chương trình 2",
+              "title": "“Chủ xưởng kể chuyện”",
+              "meta": "Xây phía nhà cung cấp",
+              "text": "",
+              "bullets": [
+                "**Khách mời:** chủ SME sản xuất, ưu tiên 3 ngành giai đoạn 1 (bao bì, chiếu sáng, tái chế). Doanh thu công bố theo khoảng nếu chủ xưởng ngại số thật.",
+                "**5 câu hỏi cố định:** hành trình; khách đầu tiên đến từ đâu; kênh nào hiệu quả và kênh nào không; chi phí để có một khách; phần mềm và công cụ AI đang dùng.",
+                "**Giá trị phụ:** câu 3–4 cho số liệu báo cáo quý; câu 5 là tín hiệu bán chéo phần mềm Innocom."
+              ]
+            },
+            {
+              "tag": "Chương trình 3",
+              "title": "“Săn khách 7 ngày”",
+              "meta": "Demo mạng xã hội điểm trên sóng",
+              "text": "",
+              "bullets": [
+                "Mỗi tháng chọn một SME từ cộng đồng. Ngày 1: quay nhu cầu, LeadScan phát “lệnh săn” lên cộng đồng. Ngày 3: thành viên gửi cơ hội, AI chấm điểm. Ngày 5: SME gọi thử, gặp mặt. Ngày 7: công bố kết quả, kể cả khi không chốt.",
+                "Thành viên đóng góp cơ hội tốt nhất được thưởng điểm và nêu tên trên sóng (có đồng ý) — người xem thấy tận mắt cách kiếm điểm.",
+                "Không công bố thông tin liên hệ người mua; không cam kết kết quả cho SME tham gia."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pheu-6-tang",
+      "nav": "Phễu 6 tầng",
+      "title": "Phễu nội dung 6 tầng",
+      "lead": "Phễu mạng xã hội khác phễu bán hàng ở hai tầng: **kích hoạt** (thành viên trao giá trị lần đầu) và **thói quen** (quay lại hằng tuần). Không qua được hai tầng này thì càng nhiều người đăng ký càng nhiều tài khoản chết.",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "",
+          "display": "cards",
+          "columns": [
+            "Tầng",
+            "Người dùng đang nghĩ",
+            "Tuyến nội dung chính",
+            "CTA",
+            "Điểm thưởng",
+            "KPI"
+          ],
+          "rows": [
+            [
+              "1. Thu hút",
+              "“Ai đang mua hàng của mình?”",
+              "1, 2, 3 (bản cắt ngắn); 7 (cẩm nang); 8 (báo cáo lên báo)",
+              "Theo dõi Zalo OA; vào nhóm Zalo ngành",
+              "Chưa có",
+              "Lượt tiếp cận; tỷ lệ xem hết video"
+            ],
+            [
+              "2. Theo dõi",
+              "“Kênh này có ích, mình theo dõi đã”",
+              "4 (bản tin); 6 (công cụ miễn phí); hỏi đáp trong nhóm",
+              "Tạo tài khoản để lưu kết quả công cụ, nhận điểm chào mừng",
+              "Hiển thị trước số điểm sẽ nhận",
+              "Người theo dõi OA mới; thành viên nhóm mới"
+            ],
+            [
+              "3. Đăng ký",
+              "“Thử xem có gì”",
+              "Trang đích riêng cho từng tuyến; màn hình chào",
+              "Hoàn thiện hồ sơ doanh nghiệp",
+              "20.000",
+              "Số đăng ký; % hồ sơ hoàn thiện"
+            ],
+            [
+              "4. Kích hoạt",
+              "“Mình đóng góp được gì, được gì?”",
+              "Nhiệm vụ 7 ngày (phần 7 ngày đầu); 5 (bài học đầu tiên); 9 (sự kiện gần nhất)",
+              "Chia sẻ 1 cơ hội, hoàn thành 1 bài học hoặc check-in 1 sự kiện",
+              "10.000 – 30.000 mỗi nhiệm vụ",
+              "% thành viên kiếm điểm lần đầu trong 7 ngày"
+            ],
+            [
+              "5. Thói quen & chi tiêu",
+              "“Tuần này có gì mới?”",
+              "4 (thứ Hai); 3 (Săn khách); 5 (khoá học trả bằng điểm); 6 (công cụ tuần); 9 (Cafe Cơ hội)",
+              "Tiêu điểm cho phiếu, khoá học, công cụ; nạp thêm điểm",
+              "Thưởng chuỗi tuần hoạt động",
+              "Lượt trao giá trị/tuần (chỉ số Bắc Đẩu); % thành viên chi tiền"
+            ],
+            [
+              "6. Lan toả & đối tác",
+              "“Mình muốn được biết đến, kiếm thêm”",
+              "10 (bảng tin); mời lên show 1–2; mời làm diễn giả, giảng viên, mentor",
+              "Giới thiệu (một cấp); đăng ký làm Đối tác; ứng tuyển giảng viên/mentor; chia sẻ công cụ AI",
+              "20.000/người được giới thiệu; hoa hồng Đối tác",
+              "Số đối tác hoạt động; tỷ lệ thành viên mới đến từ giới thiệu"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "type": "callout",
+          "tone": "gold",
+          "title": "Quy tắc vàng của phễu",
+          "text": "Mỗi nội dung chỉ có **một** CTA, dẫn đúng sang tầng kế tiếp. Video ngắn ở tầng 1 không kêu mua phiếu, chỉ kêu theo dõi Zalo OA."
+        }
+      ]
+    },
+    {
+      "id": "co-may-noi-dung",
+      "nav": "Cỗ máy nội dung",
+      "title": "Cỗ máy sản xuất nội dung",
+      "lead": "",
+      "blocks": [
+        {
+          "type": "fanout",
+          "title": "Một buổi ghi hình 90 phút nuôi cả tuần nội dung",
+          "subtitle": "Học cách Founderpath tái dùng mỗi tập podcast cho nhiều kênh",
+          "source_title": "1 buổi ghi hình ~90 phút",
+          "source_text": "2 tập Ai đang cần mua gì? · 1 tập Chủ xưởng kể chuyện",
+          "outputs": [
+            {
+              "title": "3 tập dài",
+              "channel": "YouTube, podcast, Facebook",
+              "highlight": false
+            },
+            {
+              "title": "9–15 video ngắn",
+              "channel": "TikTok, Reels, Shorts",
+              "highlight": false
+            },
+            {
+              "title": "2 bài cẩm nang",
+              "channel": "Website, Google",
+              "highlight": false
+            },
+            {
+              "title": "2–6 phiếu cơ hội",
+              "channel": "Đăng lên LeadScan (có đồng ý)",
+              "highlight": true
+            },
+            {
+              "title": "3 mục bản tin",
+              "channel": "Chợ cơ hội thứ Hai",
+              "highlight": false
+            },
+            {
+              "title": "3 câu hỏi thảo luận",
+              "channel": "Nhóm Zalo ngành",
+              "highlight": false
+            },
+            {
+              "title": "1 bộ dữ liệu",
+              "channel": "Chỉ số nhu cầu mua B2B (quý)",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Mỗi tuần chỉ cần một buổi ghi hình cho hai chương trình phỏng vấn; mọi đầu ra khác được cắt, viết lại từ đó. Đầu ra quan trọng nhất là phiếu cơ hội: nội dung tự nuôi dữ liệu cho sàn."
+        },
+        {
+          "type": "heading",
+          "text": "Lịch tuần"
+        },
+        {
+          "type": "table",
+          "title": "",
+          "display": "table",
+          "columns": [
+            "Ngày",
+            "Sản phẩm",
+            "Tuyến"
+          ],
+          "rows": [
+            [
+              "Thứ Hai",
+              "Bản tin “Chợ cơ hội thứ Hai”; tập “Ai đang cần mua gì?” số 1",
+              "4, 1"
+            ],
+            [
+              "Thứ Ba",
+              "2–3 video ngắn; bài cẩm nang số 1",
+              "1–2, 7"
+            ],
+            [
+              "Thứ Tư",
+              "Tập “Chủ xưởng kể chuyện”; video demo công cụ AI",
+              "2, 6"
+            ],
+            [
+              "Thứ Năm",
+              "Tập “Ai đang cần mua gì?” số 2; hỏi đáp 30 phút trong nhóm Zalo",
+              "1, 10"
+            ],
+            [
+              "Thứ Sáu",
+              "Bài cẩm nang số 2; bảng xếp hạng điểm tuần",
+              "7, 4"
+            ],
+            [
+              "Thứ Bảy",
+              "Cafe Cơ hội (tuần 2) hoặc webinar (tuần 4)",
+              "9"
+            ],
+            [
+              "Tuần 3 mỗi tháng",
+              "4 tập ngắn “Săn khách 7 ngày” (ngày 1, 3, 5, 7)",
+              "3"
+            ],
+            [
+              "Hằng ngày",
+              "Duyệt bài, xác minh cơ hội, chấm điểm",
+              "10"
+            ],
+            [
+              "Hằng quý",
+              "“Chỉ số nhu cầu mua B2B”",
+              "8"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "type": "heading",
+          "text": "Đội ngũ tối thiểu (đề xuất)"
+        },
+        {
+          "type": "points",
+          "style": "bullets",
+          "items": [
+            {
+              "title": "Người dẫn chương trình cố định:",
+              "text": "Founderpath thành công phần lớn nhờ một gương mặt (Latka). Với LeadScan, thương hiệu cá nhân “Cơ trưởng AI” của nhà sáng lập là lựa chọn sẵn có."
+            },
+            {
+              "title": "1 trưởng nội dung:",
+              "text": "lịch, kịch bản, mời khách, chịu KPI phễu."
+            },
+            {
+              "title": "1 người quay dựng",
+              "text": "(có thể thuê theo buổi): tập dài, video ngắn."
+            },
+            {
+              "title": "1 quản lý cộng đồng:",
+              "text": "nhóm Zalo, duyệt bài, xác minh cơ hội, vận hành bảng điểm."
+            },
+            {
+              "title": "Phân tích dữ liệu bán thời gian:",
+              "text": "bộ dữ liệu từ các tập, báo cáo quý."
+            },
+            {
+              "title": "AI hỗ trợ:",
+              "text": "tóm tắt tập, gợi ý điểm cắt video, viết nháp bài; người duyệt trước khi đăng."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "7-ngay-dau",
+      "nav": "7 ngày đầu",
+      "title": "7 ngày đầu của thành viên",
+      "lead": "Mục tiêu của tuần đầu: thành viên **tự kiếm đủ điểm để mở phiếu cơ hội đầu tiên**, tức tự thấy vòng trao – nhận giá trị chạy. Làm đủ 6 nhiệm vụ dưới đây kiếm được 95.000 điểm, đủ mở 3 phiếu cơ bản (87.000 điểm) và còn dư 8.000 điểm.",
+      "blocks": [
+        {
+          "type": "steps",
+          "text_label": "Nội dung hỗ trợ",
+          "meta_label": "Điểm",
+          "items": [
+            {
+              "label": "Ngày 0",
+              "title": "Hoàn thiện hồ sơ doanh nghiệp (mã số thuế, ngành, nhu cầu)",
+              "text": "Màn hình chào + video 60 giây “LeadScan hoạt động thế nào”",
+              "meta": "20.000"
+            },
+            {
+              "label": "Ngày 1",
+              "title": "Vào nhóm Zalo ngành, đăng bài giới thiệu (được duyệt)",
+              "text": "Mẫu bài giới thiệu 5 dòng",
+              "meta": "10.000"
+            },
+            {
+              "label": "Ngày 2",
+              "title": "Hoàn thành bài học “Tìm khách B2B trong 15 phút”",
+              "text": "Học viện LeadScan",
+              "meta": "10.000"
+            },
+            {
+              "label": "Ngày 3",
+              "title": "Dùng thử một công cụ AI và đánh giá",
+              "text": "Phòng thí nghiệm AI",
+              "meta": "5.000"
+            },
+            {
+              "label": "Ngày 4",
+              "title": "Chia sẻ một cơ hội (đạt xác minh)",
+              "text": "Hướng dẫn “Thế nào là một cơ hội tốt”",
+              "meta": "30.000"
+            },
+            {
+              "label": "Ngày 5",
+              "title": "Tham dự webinar hoặc Cafe Cơ hội gần nhất (check-in)",
+              "text": "Lịch sự kiện trong bản tin",
+              "meta": "20.000"
+            },
+            {
+              "label": "Ngày 7",
+              "title": "Dùng điểm mở phiếu cơ hội đầu tiên",
+              "text": "Gợi ý cơ hội theo hồ sơ",
+              "meta": "− 29.000 / phiếu"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Ngày 4 và ngày 5 phụ thuộc xác minh và lịch sự kiện, nên nhiều thành viên sẽ hoàn thành trong 7–14 ngày; KPI kích hoạt chỉ cần một nhiệm vụ bất kỳ trong 7 ngày."
+        },
+        {
+          "type": "heading",
+          "text": "Thang CTA"
+        },
+        {
+          "type": "table",
+          "title": "",
+          "display": "table",
+          "columns": [
+            "Mức cam kết",
+            "CTA",
+            "Đặt ở đâu"
+          ],
+          "rows": [
+            [
+              "Thấp",
+              "Theo dõi Zalo OA; dùng thử công cụ; xem tập mới",
+              "Video ngắn, bài cẩm nang"
+            ],
+            [
+              "Trung bình",
+              "Tạo tài khoản nhận điểm; đăng ký webinar",
+              "Cuối công cụ, bản tin"
+            ],
+            [
+              "Cao",
+              "Chia sẻ cơ hội; nạp điểm; đăng ký khoá học bằng điểm",
+              "Cuối tập show, trong ứng dụng"
+            ],
+            [
+              "Rất cao",
+              "Gói Gold; đăng ký làm Đối tác; ứng tuyển giảng viên/mentor; đặt lịch mentor 1-1",
+              "Sau sự kiện, sau chuỗi 4 tuần hoạt động"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "type": "callout",
+          "tone": "info",
+          "title": "Nút “Hỏi AI về LeadScan”",
+          "text": "Học từ Founderpath, đặt nút mở sẵn câu hỏi trên ChatGPT, Claude, Gemini, Perplexity ở trang cẩm nang, báo cáo và từng tập show; kèm trang hỏi đáp có dữ liệu cấu trúc để công cụ AI đọc đúng mô hình điểm."
+        }
+      ]
+    },
+    {
+      "id": "kpi",
+      "nav": "KPI",
+      "title": "KPI và mô hình số phễu (giả định)",
+      "lead": "**Chỉ số Bắc Đẩu: số lượt trao giá trị mỗi tuần.** Một lượt = một hành động được ghi điểm thật: cơ hội đạt xác minh, check-in sự kiện, bài học hoàn thành, lượt dùng công cụ AI, phiếu được mua. Chỉ số này đo đúng điều mô hình cần: cộng đồng có đang trao đổi giá trị hay chỉ đang xem.",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Bảng dưới là mục tiêu minh hoạ cho tháng thứ 6. **Mọi tỷ lệ là giả định**, chưa có dữ liệu thực của LeadScan; cần đo tháng 1–2 rồi đặt lại."
+        },
+        {
+          "type": "funnel",
+          "title": "Mục tiêu tháng 6",
+          "stages": [
+            {
+              "label": "1. Thu hút",
+              "metric": "Lượt tiếp cận/tháng (tất cả kênh)",
+              "rate": "—",
+              "target": "200.000"
+            },
+            {
+              "label": "2. Theo dõi",
+              "metric": "Người theo dõi Zalo OA + nhóm mới/tháng",
+              "rate": "2% lượt tiếp cận",
+              "target": "4.000"
+            },
+            {
+              "label": "3. Đăng ký",
+              "metric": "Tài khoản mới có hồ sơ doanh nghiệp/tháng",
+              "rate": "25% người theo dõi",
+              "target": "1.000"
+            },
+            {
+              "label": "4. Kích hoạt",
+              "metric": "Thành viên kiếm điểm lần đầu trong 7 ngày",
+              "rate": "50% số đăng ký",
+              "target": "500"
+            },
+            {
+              "label": "5a. Thói quen",
+              "metric": "Thành viên có ≥ 1 lượt trao giá trị mỗi tuần",
+              "rate": "30% số kích hoạt",
+              "target": "150"
+            },
+            {
+              "label": "5b. Chi tiền",
+              "metric": "Thành viên nạp điểm, trả phí hoặc mua khoá học",
+              "rate": "20% số kích hoạt",
+              "target": "100"
+            },
+            {
+              "label": "6. Lan toả",
+              "metric": "Thành viên giới thiệu thành công ít nhất 1 người",
+              "rate": "10% số thói quen",
+              "target": "15"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "gold",
+          "title": "Đọc nhanh",
+          "text": "Từ lượt tiếp cận đến người chi tiền chỉ là 0,05%, từ đăng ký đến chi tiền là 10%. Với 150 thành viên thói quen, chỉ số Bắc Đẩu tối thiểu là 150 lượt/tuần."
+        },
+        {
+          "type": "heading",
+          "text": "Chỉ số dẫn dắt cho từng tuyến nội dung (theo dõi hằng tuần)"
+        },
+        {
+          "type": "points",
+          "style": "bullets",
+          "items": [
+            {
+              "title": "Show 1:",
+              "text": "số cơ hội sinh ra/tập; hồ sơ năng lực gửi về/tập."
+            },
+            {
+              "title": "Show 2–3:",
+              "text": "tỷ lệ xem hết; số cơ hội cộng đồng gửi cho mỗi “lệnh săn”."
+            },
+            {
+              "title": "Bản tin thứ Hai:",
+              "text": "tỷ lệ mở, tỷ lệ bấm."
+            },
+            {
+              "title": "Học viện:",
+              "text": "số giảng viên và mentor hoạt động; điểm tiêu cho khoá học mỗi tháng; tỷ lệ hoàn thành; đánh giá trung bình; % thành viên mới đến từ link giảng viên."
+            },
+            {
+              "title": "Cẩm nang:",
+              "text": "số trang được index, click tự nhiên (Google Search Console)."
+            },
+            {
+              "title": "Sự kiện:",
+              "text": "tỷ lệ đăng ký → check-in."
+            },
+            {
+              "title": "Kinh tế điểm:",
+              "text": "điểm thưởng phát ra so với điểm được tiêu (nếu điểm tồn tăng liên tục, có nghĩa là thứ để tiêu chưa đủ hấp dẫn)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dong-tien",
+      "nav": "Dòng tiền",
+      "title": "Dòng tiền đi vào nền kinh tế điểm",
+      "lead": "Điểm thưởng là chi phí; tiền thật chỉ vào qua 7 cửa dưới đây. Cửa 1–2 mở ngay, các cửa còn lại mở dần theo lộ trình khi cộng đồng đủ lớn.",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "",
+          "display": "table",
+          "columns": [
+            "Cửa tiền",
+            "Ai trả",
+            "Mở từ giai đoạn",
+            "Ghi chú"
+          ],
+          "rows": [
+            [
+              "1. Nạp điểm và phí thành viên",
+              "Thành viên",
+              "1",
+              "Giữ cơ chế hiện có: 89.000đ → 89.000 điểm; Gold 10.000.000đ → 15.000.000 điểm"
+            ],
+            [
+              "2. Biên phiếu cơ hội",
+              "Người mua phiếu",
+              "1",
+              "LeadScan giữ 80%, trả đối tác 20% doanh thu phiếu từ cơ hội của họ"
+            ],
+            [
+              "3. Phí nền tảng Học viện; khoá đối tác và sự kiện trả phí",
+              "Thành viên, doanh nghiệp",
+              "2",
+              "Giữ 30% điểm tiêu cho khoá và lớp live, 20% cho mentor; chỉ phần điểm nạp mới tạo doanh thu thực. Khoá đối tác, sự kiện thu bằng tiền"
+            ],
+            [
+              "4. Hoa hồng phần mềm Innocom; gói chữ ký số, hoá đơn, hợp đồng điện tử",
+              "Thành viên mua qua LeadScan",
+              "2",
+              "Tỷ lệ chia chưa đàm phán; nhà cung cấp chữ ký số/hoá đơn chưa chọn"
+            ],
+            [
+              "5. Phí dùng công cụ AI dùng chung",
+              "Người dùng công cụ",
+              "2–3",
+              "LeadScan giữ một phần mỗi lượt, phần còn lại cho người đăng công cụ"
+            ],
+            [
+              "6. Phí giới thiệu hồ sơ vốn sang The World Capital",
+              "The World Capital",
+              "3",
+              "Chỉ bật sau khi có ý kiến pháp lý"
+            ],
+            [
+              "7. Tài trợ (học trang Partners của Founderpath)",
+              "Innocom, nhà cung cấp chữ ký số/hoá đơn, ngân hàng, logistics",
+              "3",
+              "Chỗ trên bản tin, đoạn giới thiệu trong show và webinar, gian hàng hội nghị"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "title": "Lưu ý kế toán",
+          "text": "Điểm thưởng và điểm nạp chưa tiêu là nghĩa vụ của LeadScan với thành viên. Cần theo dõi số dư điểm tồn hằng tháng và hỏi kế toán trưởng về cách ghi nhận doanh thu khi điểm được tiêu. Mô hình doanh thu chi tiết nên dựng sau khi chốt bảng điểm ở mục 4."
+        }
+      ]
+    },
+    {
+      "id": "phap-ly",
+      "nav": "Pháp lý & rủi ro",
+      "title": "Pháp lý và rủi ro",
+      "lead": "Chuyển sang mô hình mạng xã hội có điểm làm phát sinh thêm 4 vùng pháp lý so với mô hình bán phiếu: giấy phép mạng xã hội, thương mại điện tử, tính chất pháp lý của điểm, và ranh giới đa cấp. Nội dung dưới đây không phải ý kiến pháp lý; cần luật sư rà soát trước khi mở tính năng điểm cho công chúng.",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "",
+          "display": "table",
+          "columns": [
+            "Rủi ro",
+            "Căn cứ",
+            "Biện pháp đề xuất"
+          ],
+          "rows": [
+            [
+              "Vận hành mạng xã hội khi chưa có giấy phép",
+              "Nghị định 147/2024/NĐ-CP (ban hành 09/11/2024): doanh nghiệp chỉ được thiết lập mạng xã hội khi có giấy phép; tài khoản phải xác thực bằng số điện thoại Việt Nam hoặc số định danh",
+              "Giai đoạn 1 vận hành cộng đồng trên Zalo/Facebook; song song chuẩn bị hồ sơ giấy phép trước khi mở bảng tin thành viên trên LeadScan; xác thực số điện thoại ngay khi đăng ký"
+            ],
+            [
+              "Chợ công cụ AI, mua bán giữa thành viên",
+              "Luật Thương mại điện tử 122/2025/QH15 (hiệu lực 01/07/2026) mở rộng sang nền tảng trung gian có yếu tố kết nối giao dịch",
+              "Xác định LeadScan thuộc loại nền tảng nào để làm thủ tục tương ứng; định danh người bán trên chợ"
+            ],
+            [
+              "Điểm bị coi là ví điện tử hoặc tiền điện tử",
+              "Nghị định 52/2024/NĐ-CP: dịch vụ ví điện tử chỉ do ngân hàng hoặc tổ chức trung gian thanh toán được cấp phép cung ứng",
+              "Điểm không rút, không chuyển nhượng, chỉ mua thứ LeadScan bán; hoa hồng đối tác trả bằng chuyển khoản theo hợp đồng, không qua điểm"
+            ],
+            [
+              "Thưởng giới thiệu bị coi là đa cấp",
+              "Nghị định 40/2018/NĐ-CP (sửa đổi bởi 18/2023/NĐ-CP): đa cấp là mạng lưới nhiều cấp, nhiều nhánh, hưởng lợi ích từ kết quả của mình và của người khác",
+              "Thưởng giới thiệu một cấp; không thưởng theo doanh số tuyến dưới; không dùng từ ngữ “hệ thống”, “tuyến dưới” trong nội dung"
+            ],
+            [
+              "“Phần mềm AI dùng chung” vi phạm điều khoản nhà cung cấp",
+              "Điều khoản của OpenAI không cho chia sẻ thông tin đăng nhập hay để người khác dùng tài khoản; nhiều nhà cung cấp khác có điều khoản tương tự",
+              "Chỉ đưa lên chợ công cụ có giấy phép cho phép phục vụ người dùng cuối: WorkGPT của Innocom, agent do LeadScan vận hành bằng API, template của thành viên; không bán lại tài khoản cá nhân"
+            ],
+            [
+              "Nhu cầu mua của khách mời lên sóng",
+              "Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15",
+              "Văn bản đồng ý đăng nhu cầu; liên hệ chỉ mở qua phiếu; báo cáo chỉ dùng số liệu tổng hợp"
+            ],
+            [
+              "Bài so sánh, diễn giả và người có ảnh hưởng quảng bá",
+              "Luật Quảng cáo sửa đổi 75/2025/QH15",
+              "So sánh theo phương thức, không nêu tên đối thủ; ghi rõ nội dung có hợp tác thương mại"
+            ],
+            [
+              "Cộng đồng “chết” sau khi hết điểm chào mừng",
+              "Rủi ro vận hành",
+              "Đo tỷ lệ kích hoạt và thói quen trước khi tăng quảng cáo; thưởng cho hành vi lặp lại, không chỉ lần đầu"
+            ],
+            [
+              "Học viện: chứng chỉ, bản quyền nội dung, thu nhập của giảng viên",
+              "Chưa tra cứu cụ thể; cần luật sư và kế toán xác nhận",
+              "Khoá không cấp văn bằng, chứng chỉ thuộc hệ thống giáo dục; giảng viên cam kết bản quyền nội dung; hỏi kế toán về nghĩa vụ thuế với giá trị điểm và tiền giảng viên nhận"
+            ]
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "lo-trinh",
+      "nav": "Lộ trình",
+      "title": "Lộ trình triển khai",
+      "lead": "",
+      "blocks": [
+        {
+          "type": "roadmap",
+          "title": "Nội dung lên sóng trước, kinh tế điểm mở sau",
+          "subtitle": "Đề xuất 18 tháng; chỉ sang giai đoạn sau khi qua cổng",
+          "phases": [
+            {
+              "title": "Nội dung trước",
+              "period": "Tháng 1–3",
+              "active": true,
+              "items": [
+                "Lên sóng 2 show phỏng vấn",
+                "Bản tin thứ Hai, nhóm Zalo",
+                "Beta điểm kín 100 người",
+                "Sửa P0 SEO, 8 bài cẩm nang",
+                "Hồ sơ giấy phép mạng xã hội"
+              ]
+            },
+            {
+              "title": "Mở kinh tế điểm",
+              "period": "Tháng 4–9",
+              "active": false,
+              "items": [
+                "Bảng điểm tự động",
+                "Săn khách 7 ngày, Cafe Cơ hội",
+                "Cổng giảng viên và mentor",
+                "Bán chéo Innocom, chữ ký số",
+                "Chương trình Đối tác"
+              ]
+            },
+            {
+              "title": "Hệ sinh thái",
+              "period": "Tháng 10–18",
+              "active": false,
+              "items": [
+                "Bảng tin thành viên",
+                "Chợ công cụ AI dùng chung",
+                "Báo cáo quý, hội nghị năm",
+                "Tài trợ bản tin, sự kiện",
+                "Hồ sơ vốn The World Capital"
+              ]
+            }
+          ],
+          "gates": [
+            {
+              "title": "Cổng 1",
+              "text": "Kích hoạt 7 ngày ≥ 30%; có ý kiến luật sư về bảng điểm"
+            },
+            {
+              "title": "Cổng 2",
+              "text": "Có giấy phép mạng xã hội; 150 thành viên thói quen"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Giai đoạn 1 chỉ cần Zalo, YouTube và website hiện có — không chờ xây tính năng mạng xã hội. Cổng 1 đặt ý kiến luật sư trước khi mở điểm cho công chúng; cổng 2 đặt giấy phép mạng xã hội trước khi mở bảng tin thành viên ngay trên LeadScan. Mức 150 thành viên thói quen lấy từ mục tiêu tháng 6 ở phần KPI."
+        }
+      ]
+    },
+    {
+      "id": "nguon",
+      "nav": "Nguồn",
+      "title": "Nguồn",
+      "lead": "",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "**Founderpath (đã mở, 23/11 – 08/12/2026):** Báo cáo nghiên cứu tuyến nội dung Founderpath · Trang chủ · The Deal · Partners · Free tools · Resources · GetLatka\n\n**Đối tác (đã mở):** The World Capital · Innocom\n\n**Pháp lý (đoạn trích tìm kiếm):** LSVN – Nghị định 147/2024/NĐ-CP · Hệ thống pháp luật – xác thực tài khoản mạng xã hội · Luật Việt An – Luật Thương mại điện tử 2025 · Thư viện Pháp luật – Nghị định 52/2024/NĐ-CP · Thư viện Pháp luật – định nghĩa bán hàng đa cấp · Thư viện Pháp luật – Luật Quảng cáo sửa đổi 75/2025/QH15 · OpenAI – Terms of Use\n\n**Nội bộ:** bảng giá phiếu và thành viên theo website LeadScan; quy ước 1 điểm tiêu như 1đ, gói Gold, tỷ lệ trả đối tác 20%, ngành giai đoạn 1 và mạng lưới HanoiBA là thông tin nội bộ LeadScan (11–12/2026). Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 theo tài liệu nghiên cứu SEO của dự án (17/11/2026)."
+        }
+      ]
+    }
+  ]
+}

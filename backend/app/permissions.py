@@ -108,6 +108,10 @@ GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
         ("articles.edit", "Viết, sửa, đăng bài & danh mục", ""),
         ("articles.delete", "Xoá bài viết, danh mục", ""),
     ]),
+    ("pages", "Trang giới thiệu", [
+        ("pages.view", "Xem nội dung trang giới thiệu", "Trang Mô hình (/gioi-thieu/mo-hinh) và lịch sử sửa"),
+        ("pages.edit", "Sửa nội dung trang giới thiệu", "Lưu, khôi phục bản cũ / bản mặc định"),
+    ]),
     ("jobs", "Tin tuyển dụng", [
         ("jobs.view", "Xem tin", ""),
         ("jobs.edit", "Thêm, sửa, đăng tin", ""),

@@ -1373,3 +1373,4 @@ from app import models_photos  # noqa: E402, F401  — ảnh sự kiện, tìm �
 from app import models_club  # noqa: E402, F401  — hội viên CLB của cổng sự kiện (c89)
 from app import models_training  # noqa: E402, F401  — đào tạo AI doanh nghiệp: đăng ký nhu cầu
 from app import models_auth  # noqa: E402, F401  — tài khoản đăng nhập dùng chung: User, phiên, Google, mã OTP
+from app import models_pages  # noqa: E402, F401  — trang nội dung sửa trên quản trị (/gioi-thieu/mo-hinh)
