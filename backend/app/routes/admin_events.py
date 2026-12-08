@@ -27,7 +27,7 @@ from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, OCR_STATUSES, 
 from app.schemas_events import EventIn, EventOut, RegistrationAdminIn, RegistrationOut
 from app.schemas_jobs import CoverInitIn
 from app.schemas_jobs import slugify
-from app.services import event_dashboard, event_files, event_membership, event_photo_sources, event_photos, events as ev, job_covers, ocr
+from app.services import event_dashboard, event_files, event_membership, event_photo_groups, events as ev, job_covers, ocr
 from app.services.notify import event_inbox, mail_provider
 from app.services.storage import StorageError
 from app.worker import deliver_event_registration, enqueue_event_paid
@@ -214,6 +214,7 @@ def create_event(body: EventIn, request: Request, user: AdminUser = Depends(requ
     _apply(db, e, body, _scope(request, user))
     db.add(e)
     db.commit()
+    event_photo_groups.link(db, e)  # cùng tên + cùng ngày với sự kiện ở trang khác → dùng chung ảnh
     db.refresh(e)
     return _event_out(db, e)
 
@@ -229,6 +230,7 @@ def update_event(eid: int, body: EventIn, request: Request, user: AdminUser = De
     e = _get_event(db, eid, scope)
     _apply(db, e, body, scope)
     db.commit()
+    event_photo_groups.link(db, e)
     db.refresh(e)
     return _event_out(db, e)
 
@@ -245,8 +247,8 @@ def delete_event(eid: int, request: Request, user: AdminUser = Depends(require_p
     e = _get_event(db, eid, _scope(request, user))
     # tự gỡ liên kết (SQLite khi dev không bật khoá ngoại nên ON DELETE SET NULL không chạy)
     db.execute(update(EventRegistration).where(EventRegistration.event_id == e.id).values(event_id=None))
-    event_photos.delete_event_photos(db, e.id)  # ảnh trên R2 + dữ liệu khuôn mặt
-    event_photo_sources.delete_event_sources(db, e.id)
+    # còn trang khác dùng chung ảnh → chuyển ảnh cho trang đó; không thì xoá ảnh trên R2 + khuôn mặt + nguồn Drive
+    event_photo_groups.on_delete(db, e)
     db.delete(e)
     db.commit()
 

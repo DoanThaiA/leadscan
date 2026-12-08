@@ -15,6 +15,7 @@ from datetime import date, datetime
 
 from sqlalchemy import JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy import false as sa_false
+from sqlalchemy import true as sa_true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, utcnow
@@ -107,6 +108,10 @@ class Event(Base):
     photo_price: Mapped[int] = mapped_column(Integer, default=1000, server_default="1000")  # điểm / ảnh gốc
     face_search_until: Mapped[date | None] = mapped_column(Date)  # hết ngày này tắt tìm bằng selfie (trống = không hạn)
     photo_categories: Mapped[list] = mapped_column(JSON, default=list)  # tên các tab, vd ["Phiên sáng", "Gala"]
+    # Cùng sự kiện đăng ở nhiều trang (cùng tên + cùng ngày) dùng chung 1 bộ ảnh (services/event_photo_groups.py):
+    # photo_owner_id = sự kiện giữ ảnh của nhóm (NULL = tự giữ ảnh). photo_shared=False: admin đã "Tách riêng" → không tự gộp.
+    photo_owner_id: Mapped[int | None] = mapped_column(ForeignKey("events.id", ondelete="SET NULL"), index=True)
+    photo_shared: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
 
     published_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))

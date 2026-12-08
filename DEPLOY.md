@@ -673,6 +673,16 @@ Trước khi bật cho khách, mua license thương mại của InsightFace (ho�
 Ngưỡng khớp (`LEADSCAN_FACE_MATCH` 0.45 = chắc chắn, `LEADSCAN_FACE_MAYBE` 0.30 = có thể) nên hiệu chỉnh lại trên ảnh
 thật của một sự kiện đầu tiên.
 
+**Sự kiện đăng ở nhiều trang dùng chung ảnh:** sự kiện ở leadscan.net, c89 và epc có **cùng tên** (không phân biệt
+hoa thường, khoảng trắng thừa) và **cùng ngày bắt đầu** được gộp thành 1 nhóm, dùng chung 1 bộ ảnh trong 1 thư mục R2
+`SUKIEN/anh/<id sự kiện giữ ảnh>/`. Tải ảnh, lấy từ Drive, cài đặt thư viện ở trang nào cũng áp dụng cho cả nhóm.
+Khách xem, tìm, tải ảnh trên trang của mình như thường.
+- Tự gộp khi tạo / sửa sự kiện, khi mở trang Ảnh, và mỗi 30 phút (kể cả sự kiện tạo từ trước). Hai bên đều đã có ảnh:
+  bên nhiều ảnh hơn giữ ảnh, ảnh trùng (cùng tệp) chỉ giữ 1 bản, tệp trên R2 được worker chuyển dần về 1 thư mục.
+- Không tự tách khi đổi tên / ngày sau đó. Muốn thư viện riêng: trang Ảnh → **Tách riêng** (thư viện riêng trống,
+  ảnh ở lại với các trang kia); bấm **Dùng chung lại** để gộp lại.
+- Xoá sự kiện giữ ảnh khi nhóm còn trang khác → ảnh chuyển sang trang còn lại, không bị xoá.
+
 ### 15.1. Tải cả thư mục & lấy ảnh từ Google Drive
 
 **Tải thư mục từ máy:** ở thẻ "Tải ảnh lên", bấm **Chọn thư mục** hoặc kéo thả cả thư mục. Lấy mọi ảnh JPG / PNG / WebP,

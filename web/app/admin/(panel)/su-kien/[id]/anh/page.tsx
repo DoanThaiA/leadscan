@@ -92,7 +92,8 @@ export default function EventPhotosAdminPage() {
 
   async function bulk(action: "delete" | "reindex", ids?: number[], failedOnly = false) {
     const list = ids ?? [...selected];
-    if (action === "delete" && !confirm(`Xoá ${list.length} ảnh? Ảnh gốc trên kho lưu trữ cũng bị xoá, không khôi phục được.`)) return;
+    const shared = data!.group.length ? " Ảnh cũng mất khỏi thư viện của các trang dùng chung." : "";
+    if (action === "delete" && !confirm(`Xoá ${list.length} ảnh? Ảnh gốc trên kho lưu trữ cũng bị xoá, không khôi phục được.${shared}`)) return;
     try {
       await api.post(`/events/${id}/photos/${action}`, { ids: list, failed_only: failedOnly });
       setSelected(new Set());
@@ -127,6 +128,8 @@ export default function EventPhotosAdminPage() {
       ) : st.face_off ? (
         <div className="adm-alert warn" style={{ marginBottom: 16 }}>{st.face_off}</div>
       ) : null}
+
+      <SharedNote eventId={id} data={data} disabled={!editable} onChange={load} />
 
       <div className="adm-grid cols-4" style={{ marginBottom: 16 }}>
         <div className="adm-card adm-stat"><small>Ảnh</small><b>{fmtPoints(st.total)}</b><span>{fmtPoints(st.by_status.done ?? 0)} đã xử lý{busy ? ` · ${busy} đang chờ` : ""}{st.by_status.failed ? ` · ${st.by_status.failed} lỗi` : ""}</span></div>
@@ -218,6 +221,56 @@ export default function EventPhotosAdminPage() {
       </div>
     </>
   );
+}
+
+/** Sự kiện cùng tên + cùng ngày ở leadscan / c89 / epc dùng chung 1 bộ ảnh (1 thư mục trên R2). */
+function SharedNote({ eventId, data, disabled, onChange }: { eventId: string; data: PhotoAdminList; disabled: boolean; onChange: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const others = data.group.filter((m) => !m.current);
+
+  async function act(path: "unlink" | "share") {
+    if (path === "unlink" && !confirm("Tách riêng? Sự kiện này sẽ có thư viện ảnh riêng (trống). Ảnh đã có ở lại với các trang kia.")) return;
+    setBusy(true);
+    try {
+      await api.post(`/events/${eventId}/photos/${path}`);
+      onChange();
+    } catch (e) {
+      alert(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (others.length) {
+    return (
+      <div className="adm-alert info" style={{ marginBottom: 16, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 260 }}>
+          <b>Dùng chung ảnh với </b>
+          {others.map((m, i) => {
+            const site = (m.site in SITES ? m.site : "leadscan") as SiteKey;
+            return (
+              <span key={m.id}>
+                {i ? ", " : ""}
+                <a href={`${SITES[site].url}/su-kien/${m.slug}/anh`} target="_blank" rel="noopener">{m.site_name}</a>
+                {m.status === "draft" ? " (bản nháp)" : ""}
+              </span>
+            );
+          })}
+          . Sự kiện cùng tên, cùng ngày ở các trang dùng chung 1 bộ ảnh: tải ảnh, lấy từ Drive, cài đặt ở trang nào cũng áp dụng cho cả nhóm.
+        </div>
+        <button className="adm-btn" disabled={disabled || busy} onClick={() => act("unlink")}>Tách riêng</button>
+      </div>
+    );
+  }
+  if (!data.event.photo_shared) {
+    return (
+      <div className="adm-alert info" style={{ marginBottom: 16, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 260 }}>Thư viện ảnh riêng: đã tách khỏi sự kiện cùng tên, cùng ngày ở trang khác.</div>
+        <button className="adm-btn" disabled={disabled || busy} onClick={() => act("share")}>Dùng chung lại</button>
+      </div>
+    );
+  }
+  return null;
 }
 
 function SettingsCard({ eventId, initial, disabled, onSaved }: { eventId: string; initial: PhotoSettings; disabled: boolean; onSaved: () => void }) {

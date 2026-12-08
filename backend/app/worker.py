@@ -1126,11 +1126,30 @@ def import_photo_source_task(self, source_id: int) -> None:
         enqueue(import_photo_source_task, source_id)
 
 
+@celery_app.task(name="leadscan.relocate_event_photos", acks_late=True)
+def relocate_event_photos_task(event_id: int) -> None:
+    """Chuyển tệp R2 của ảnh vừa gộp nhóm về thư mục của sự kiện giữ ảnh, mỗi lượt 200 ảnh."""
+    from app.services import event_photo_groups
+
+    try:
+        more = event_photo_groups.relocate(event_id)
+    except Exception:  # noqa: BLE001 — R2 lỗi: lượt dọn 30 phút sau làm tiếp
+        log.exception("Chuyển thư mục ảnh của sự kiện #%s lỗi", event_id)
+        return
+    if more:
+        enqueue(relocate_event_photos_task, event_id)
+
+
 @celery_app.task(name="leadscan.event_photos_cleanup")
 def event_photos_cleanup_task() -> None:
-    from app.services import event_photo_sources, event_photos
+    from app.services import event_photo_groups, event_photo_sources, event_photos
 
     out = event_photos.cleanup()
     out["drive_requeued"] = event_photo_sources.cleanup()
+    out["groups_merged"] = event_photo_groups.link_all()  # sự kiện cùng tên + cùng ngày ở nhiều trang → chung 1 bộ ảnh
+    relocate = event_photo_groups.needs_relocate()
+    for eid in relocate:
+        event_photo_groups.enqueue_relocate(eid)
+    out["relocate"] = len(relocate)
     if any(out.values()):
         log.info("Dọn ảnh sự kiện: %s", out)

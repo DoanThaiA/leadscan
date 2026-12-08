@@ -43,7 +43,9 @@ export interface PhotoStats {
 }
 
 export interface PhotoAdminList {
-  event: { id: number; title: string; slug: string; site: string; status: string };
+  event: { id: number; title: string; slug: string; site: string; status: string; photo_shared: boolean };
+  /** Sự kiện cùng tên + cùng ngày ở các trang dùng chung bộ ảnh này; [] = không dùng chung. */
+  group: PhotoGroupMember[];
   settings: PhotoSettings;
   stats: PhotoStats;
   statuses: Record<string, string>;
@@ -55,6 +57,17 @@ export interface PhotoAdminList {
   total: number;
   page: number;
   pages: number;
+}
+
+export interface PhotoGroupMember {
+  id: number;
+  site: string;
+  site_name: string;
+  title: string;
+  slug: string;
+  status: string;
+  owner: boolean; // sự kiện giữ ảnh (thư mục R2 của nhóm)
+  current: boolean; // sự kiện đang mở
 }
 
 /** Thư mục Google Drive đã dán link (lấy ảnh / đồng bộ lại). */

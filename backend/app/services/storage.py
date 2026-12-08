@@ -89,6 +89,10 @@ class R2Storage:
     def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
         self.client.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType=content_type)
 
+    def copy(self, src: str, dst: str) -> None:
+        """Chép tệp trong bucket (R2 tự chép phía máy chủ, không tải về VPS)."""
+        self.client.copy_object(Bucket=self.bucket, Key=dst, CopySource={"Bucket": self.bucket, "Key": src})
+
     def delete(self, keys: list[str]) -> None:
         keys = [k for k in keys if k]
         for i in range(0, len(keys), 1000):
@@ -116,6 +120,9 @@ class MemoryStorage:
 
     def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
         self.objects[key] = (data, content_type)
+
+    def copy(self, src: str, dst: str) -> None:
+        self.objects[dst] = self.objects[src]
 
     def delete(self, keys: list[str]) -> None:
         for k in keys:
