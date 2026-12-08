@@ -17,6 +17,8 @@ const TITLE = "Đào tạo AI thực chiến cho doanh nghiệp – LeadScan";
 const DESC =
   "Đào tạo AI thực chiến cho đội kinh doanh, marketing và vận hành: lớp lớn toàn công ty, lớp AI agent, kèm cặp 1-1. Workshop may đo theo bài toán thực tế của từng doanh nghiệp.";
 
+const OG_IMAGE = "/brand/leadscan-og-dao-tao.jpg"; // ảnh lớp BIDV cắt 1200x630, JPG cho Zalo/Facebook
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
@@ -28,8 +30,9 @@ export const metadata: Metadata = {
     url: TRAINING_PATH,
     title: TITLE,
     description: DESC,
-    images: [{ url: "/dao-tao/bidv-1.webp", width: 1400, height: 788, alt: "Đào tạo AI cho doanh nghiệp cùng LeadScan" }],
+    images: [{ url: OG_IMAGE, width: 1200, height: 630, type: "image/jpeg", alt: "Đào tạo AI cho doanh nghiệp cùng LeadScan" }],
   },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: [OG_IMAGE] },
 };
 
 // Dùng khi API lỗi — giữ cho phần phương án + form vẫn hoạt động (khớp TRAINING_PLANS ở backend)

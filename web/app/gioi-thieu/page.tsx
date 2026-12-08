@@ -9,6 +9,8 @@ import { Logo } from "@/components/brand/Logo";
 const DESC =
   "LeadScan & MCV Network: sàn kết nối cơ hội kinh doanh B2B LeadScan.net, đào tạo AI thực chiến cho doanh nghiệp và dịch vụ phát triển phần mềm, chuyển đổi số tích hợp AI theo yêu cầu.";
 
+const OG_IMAGE = "/brand/leadscan-og-gioi-thieu.jpg";
+
 export const metadata: Metadata = {
   title: "Giới thiệu – LeadScan B2B",
   description: DESC,
@@ -20,8 +22,9 @@ export const metadata: Metadata = {
     url: "/gioi-thieu",
     title: "Giới thiệu – LeadScan B2B",
     description: DESC,
-    images: [{ url: "/gioi-thieu/dao-tao-khai-giang.webp", width: 900, height: 600, alt: "Lớp đào tạo AI cho doanh nghiệp" }],
+    images: [{ url: OG_IMAGE, width: 1200, height: 630, type: "image/jpeg", alt: "LeadScan – Kết nối cơ hội kinh doanh B2B" }],
   },
+  twitter: { card: "summary_large_image", title: "Giới thiệu – LeadScan B2B", description: DESC, images: [OG_IMAGE] },
 };
 
 const CONTACT = "mailto:contact@leadscan.net";

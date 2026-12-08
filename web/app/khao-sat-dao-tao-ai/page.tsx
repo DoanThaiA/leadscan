@@ -11,6 +11,8 @@ import { SURVEY_PATH } from "@/lib/training-survey";
 const TITLE = "Khảo sát nhu cầu đào tạo AI – LeadScan";
 const DESC = "Khảo sát ngắn 3–5 phút giúp LeadScan thiết kế chương trình đào tạo AI sát với công việc thực tế của doanh nghiệp.";
 
+const OG_IMAGE = "/brand/leadscan-og-dao-tao.jpg"; // ảnh lớp BIDV cắt 1200x630, JPG cho Zalo/Facebook
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
@@ -23,8 +25,9 @@ export const metadata: Metadata = {
     url: SURVEY_PATH,
     title: TITLE,
     description: DESC,
-    images: [{ url: "/dao-tao/bidv-1.webp", width: 1400, height: 788, alt: "Đào tạo AI cho doanh nghiệp cùng LeadScan" }],
+    images: [{ url: OG_IMAGE, width: 1200, height: 630, type: "image/jpeg", alt: "Đào tạo AI cho doanh nghiệp cùng LeadScan" }],
   },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: [OG_IMAGE] },
 };
 
 export default function SurveyPage() {
