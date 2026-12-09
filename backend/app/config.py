@@ -274,6 +274,21 @@ class Settings(BaseSettings):
     attach_file_max_mb: int = 25
     attach_url_ttl: int = 900  # giây — hạn của link xem/tải
 
+    # Thư viện tài nguyên /tai-nguyen (app/resources/): tệp tải về cần đăng nhập, tài liệu trả điểm cần mở khoá
+    resource_file_max_mb: int = 100
+    resource_url_ttl: int = 300  # giây — hạn của link tải tệp
+    resource_downloads_per_day: int = 30  # lượt tải tối đa mỗi tài khoản / 24 giờ
+    resource_default_price: int = 49_000  # giá gợi ý khi chọn "Trả điểm" trong trang soạn
+    resource_ai_max_chars: int = 60_000  # chữ nguồn tối đa gửi AI mỗi lần soạn (≈ 1 giờ phụ đề)
+    # tìm theo nghĩa khi tìm theo từ ra 0 kết quả: số lần nhúng câu tìm qua Cohere / tháng (đếm riêng, không ăn hạn mức so khớp cơ hội)
+    resource_semantic_monthly: int = 300
+    # Hỏi AI trên trang tài liệu: số câu / 24 giờ (khách theo IP, đã đăng nhập theo tài khoản)
+    resource_ask_per_ip_day: int = 3
+    resource_ask_per_user_day: int = 20
+    # công cụ AI viết email / tin Zalo chào hàng (/cong-cu): số lượt / 24 giờ
+    tool_ai_per_ip_day: int = 3
+    tool_ai_per_user_day: int = 10
+
     # Ảnh sự kiện + tìm ảnh bằng khuôn mặt (services/event_photos.py, dịch vụ face_svc/)
     face_svc_url: str = ""  # vd http://face-svc:8100 — trống = chưa bật nhận diện (ảnh vẫn lên thư viện, không tìm được bằng selfie)
     face_svc_token: str = ""  # = FACE_SVC_TOKEN của face-svc

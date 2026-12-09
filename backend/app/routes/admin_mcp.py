@@ -44,7 +44,11 @@ from app.models import (
 from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, GENDERS, Event, EventRegistration
 from app.permissions import permissions_of
 from app.registration_form import INDUSTRIES, REGIONS
-from app.routes import admin_commerce, admin_events, articles
+from app.models_resources import RESOURCE_ACCESS, RESOURCE_KINDS, RESOURCE_STATUSES, Resource
+from app.resources import analytics
+from app.resources.catalog import form_of
+from app.resources.content import ResourceIn
+from app.routes import admin_commerce, admin_events, articles, resource_ai, resources
 from app.routes.partner_mcp import PROTOCOL_VERSIONS, ToolError, _bearer, _rpc_error, _text
 from app.schemas_commerce import OppIn
 from app.schemas_events import EventIn, RegistrationAdminIn
@@ -239,11 +243,29 @@ REG_DESC = {
     "gender": _d("Giới tính.", enum=["", *GENDERS]),
 }
 
+RESOURCE_DESC = {
+    "title": _d("Tiêu đề tài liệu (5–200 ký tự), nên có con số: vd “Nhà máy FDI chọn nhà cung cấp bao bì: 7 tiêu chí”."),
+    "slug": _d("Đường dẫn /tai-nguyen/<slug>. Trống = tự sinh. Cố định sau lần đăng đầu."),
+    "kind": _d("Định dạng: " + "; ".join(f"{k} = {v}" for k, v in RESOURCE_KINDS.items()), enum=list(RESOURCE_KINDS)),
+    "status": _d("Trạng thái: " + "; ".join(f"{k} = {v}" for k, v in RESOURCE_STATUSES.items()) + ". Mặc định Bản nháp; chỉ đăng khi người dùng yêu cầu rõ.",
+                 enum=list(RESOURCE_STATUSES)),
+    "summary": _d("Tóm tắt công khai (đoạn cách nhau 1 dòng trống)."),
+    "content": _d("Playbook: takeaways (ý chính), lessons (bài học: title, body, steps, quote, apply…), numbers, caveats. "
+                  "Mốc video: *_at = giây; slide: *_slide. Không bịa con số / trích dẫn không có trong nguồn."),
+    "youtube": _d("Link hoặc mã video YouTube."),
+    "access": _d("free = miễn phí; points = trả điểm (cần price_points).", enum=list(RESOURCE_ACCESS)),
+    "price_points": _d("Giá mở khoá (điểm) khi access=points; gợi ý 49.000."),
+    "preview_lessons": _d("Số bài học đầu xem miễn phí khi tài liệu trả điểm."),
+    "tag_ids": _d("ID thẻ (lấy từ list_resource_tags)."),
+    "published_at": _d("Ngày giờ đăng ISO 8601. Trống + status=published = đăng ngay; ngày tương lai = hẹn giờ."),
+}
+
 REF_PROPS = {
     OppIn: _d("ID số hoặc mã cơ hội CH-xxxxxx.", type="string"),
     articles.ArticleIn: _d("ID số hoặc slug bài viết.", type="string"),
     EventIn: _d("ID số hoặc slug sự kiện.", type="string"),
     RegistrationAdminIn: _d("ID số hoặc mã đăng ký SKxxxxxx.", type="string"),
+    ResourceIn: _d("ID số hoặc slug tài liệu (/tai-nguyen/<slug>).", type="string"),
 }
 
 
@@ -428,6 +450,36 @@ _TOOLS = [
           "Mặc định HUỶ đăng ký (trạng thái Đã huỷ, giữ dữ liệu). permanent=true xoá vĩnh viễn kèm tệp profile / ảnh chuyển khoản. "
           "Luôn hỏi người dùng xác nhận trước khi gọi.",
           _delete_schema(RegistrationAdminIn, "mã đăng ký SKxxxxxx"), _rw("Huỷ / xoá đăng ký", destructive=True), "event_regs.edit"),
+    # ------------------------------------------------------------ thư viện tài nguyên
+    _tool("list_resources", "Tìm tài liệu",
+          "Liệt kê tài liệu trong Thư viện tài nguyên (/tai-nguyen), sửa gần nhất trước: tiêu đề, định dạng, trạng thái, truy cập, giá điểm, "
+          "lượt mở khoá, lượt tải. Kèm số tài liệu theo trạng thái.",
+          {"type": "object", "properties": {
+              "query": _d("Tìm trong tiêu đề, tóm tắt, slug.", type="string"),
+              "status": _d("Lọc trạng thái (trống = tất cả).", type="string", enum=["", *RESOURCE_STATUSES]),
+              "kind": _d("Lọc định dạng (trống = tất cả).", type="string", enum=["", *RESOURCE_KINDS])}, "additionalProperties": False},
+          _ro("Tìm tài liệu"), "resources.view"),
+    _tool("get_resource", "Chi tiết tài liệu",
+          "Toàn bộ tài liệu: nội dung playbook, thẻ, diễn giả, tệp tải về, số lần mở khoá, chỉ số phễu 30 ngày (xem → tải → mở khoá).",
+          {"type": "object", "properties": {"ref": REF_PROPS[ResourceIn]}, "required": ["ref"], "additionalProperties": False},
+          _ro("Chi tiết tài liệu"), "resources.view"),
+    _tool("list_resource_tags", "Thẻ tài liệu",
+          "Các thẻ (kỹ năng, ngành, chương trình) kèm ID để gắn vào tài liệu qua tag_ids.", _EMPTY, _ro("Thẻ tài liệu"), "resources.view"),
+    _tool("create_resource", "Tạo tài liệu",
+          "Tạo tài liệu mới, mặc định Bản nháp. Tệp (PDF, slide) và ảnh bìa tải lên ở trang quản trị. " + _CONFIRM_RULE,
+          _schema(ResourceIn, describe=RESOURCE_DESC), _rw("Tạo tài liệu"), "resources.edit"),
+    _tool("update_resource", "Sửa tài liệu",
+          "Sửa tài liệu: chỉ gửi các trường cần đổi (content gửi đủ phần muốn giữ — thay cả khối). Mỗi lần sửa lưu 1 bản cũ để khôi phục. " + _CONFIRM_RULE,
+          _schema(ResourceIn, describe=RESOURCE_DESC, update=True), _rw("Sửa tài liệu", idempotent=True), "resources.edit"),
+    _tool("delete_resource", "Ẩn / xoá tài liệu",
+          "Mặc định ẨN tài liệu (trạng thái Đã ẩn, giữ dữ liệu và quyền của người đã mở khoá). permanent=true xoá vĩnh viễn kèm tệp — "
+          "chỉ được khi chưa ai mở khoá. Luôn hỏi người dùng xác nhận trước khi gọi.",
+          _delete_schema(ResourceIn, "slug"), _rw("Ẩn / xoá tài liệu", destructive=True), "resources.publish"),
+    _tool("generate_playbook", "AI soạn playbook",
+          "Cho AI soạn bản nháp playbook từ chữ nguồn đã có (phụ đề / slide / chữ dán ở trang quản trị). Kết quả vào hàng chờ duyệt "
+          "/admin/tai-nguyen/cho-duyet — người duyệt nạp vào tài liệu, không tự đăng.",
+          {"type": "object", "properties": {"ref": REF_PROPS[ResourceIn]}, "required": ["ref"], "additionalProperties": False},
+          _rw("AI soạn playbook"), "resources.edit"),
 ]
 TOOLS = [{k: v for k, v in t.items() if k != "_perm"} for t in _TOOLS]
 _PERM = {t["name"]: t["_perm"] for t in _TOOLS}
@@ -435,7 +487,7 @@ _PERM = {t["name"]: t["_perm"] for t in _TOOLS}
 INSTRUCTIONS = (
     "Máy chủ QUẢN TRỊ của sàn LeadScan (leadscan.net — sàn cơ hội kinh doanh B2B). Người dùng là quản trị viên LeadScan. "
     "Dùng để tra cứu và sửa: phiếu cơ hội (/co-hoi), bài viết (/bai-viet: Cẩm nang, Đào tạo…), sự kiện (/su-kien, cổng c89 / epc) "
-    "đăng ký sự kiện và tin nhắn Zalo thu thập (claim → tạo phiếu nháp → complete). Mọi thay đổi có hiệu lực ngay trên web thật: luôn tóm tắt thay đổi và xin xác nhận trước khi tạo / sửa / xoá; "
+    "tài liệu Thư viện tài nguyên (/tai-nguyen), đăng ký sự kiện và tin nhắn Zalo thu thập (claim → tạo phiếu nháp → complete). Mọi thay đổi có hiệu lực ngay trên web thật: luôn tóm tắt thay đổi và xin xác nhận trước khi tạo / sửa / xoá; "
     "tạo mới mặc định ở trạng thái nháp; xoá mặc định là ẩn. Không bịa dữ liệu (tên bên mua, liên hệ, giá). Trả lời bằng tiếng Việt."
 )
 
@@ -503,10 +555,12 @@ def tool_meta(db: Session, user: AdminUser) -> dict:
         "user": {"email": user.email, "name": user.full_name},
         "opportunity": {"statuses": OPP_STATUSES, "sources": OPP_SOURCES, "regions": REGIONS, "industries": INDUSTRIES},
         "article": {"statuses": ARTICLE_STATUSES},
+        "resource": {"kinds": RESOURCE_KINDS, "statuses": RESOURCE_STATUSES, "access": RESOURCE_ACCESS,
+                     "default_price": get_settings().resource_default_price},
         "event": {"statuses": EVENT_STATUSES, "registration_statuses": EVENT_REG_STATUSES, "genders": GENDERS,
                   "sites": {k: {"name": v, "url": sites.url(k)} for k, v in sites.NAMES.items()}},
-        "delete_policy": "Xoá mặc định là ẩn: cơ hội → closed, bài viết → draft, sự kiện → draft, đăng ký → cancelled. "
-                         "Xoá vĩnh viễn cần permanent=true + confirm.",
+        "delete_policy": "Xoá mặc định là ẩn: cơ hội → closed, bài viết → draft, sự kiện → draft, đăng ký → cancelled, "
+                         "tài liệu → hidden. Xoá vĩnh viễn cần permanent=true + confirm.",
     }
     if "articles.view" in perms:
         out["article"]["sections"] = [articles.section_out(s) for s in articles._sections(db)]
@@ -737,6 +791,72 @@ def tool_delete_reg(db: Session, user: AdminUser, args: dict) -> dict:
     return {"ok": True, "cancelled": d["code"], "status": d["status"], "message": f"Đã huỷ đăng ký {d['code']} (giữ dữ liệu)."}
 
 
+# ------------------------------------------------------------ thư viện tài nguyên
+
+
+class _Inline:
+    """Thay BackgroundTasks của route: máy không có Redis thì chạy việc nền ngay trong lượt gọi MCP."""
+
+    @staticmethod
+    def add_task(fn, *args, **kwargs) -> None:
+        fn(*args, **kwargs)
+
+
+def _resource(db: Session, ref: str) -> Resource:
+    key = ref.strip("/").rsplit("/", 1)[-1]
+    r = db.get(Resource, int(key)) if key.isdigit() else db.scalar(select(Resource).where(Resource.slug == key))
+    if not r:
+        raise ToolError(f"Không tìm thấy tài liệu {ref}.")
+    return r
+
+
+def tool_list_resources(db: Session, user: AdminUser, args: dict) -> dict:
+    status, kind = str(args.get("status") or ""), str(args.get("kind") or "")
+    if (status and status not in RESOURCE_STATUSES) or (kind and kind not in RESOURCE_KINDS):
+        raise ToolError("Trạng thái / định dạng không hợp lệ.")
+    return _call(resources.admin_list, status=status, kind=kind, q=str(args.get("query") or "")[:100], _=user, db=db)
+
+
+def tool_get_resource(db: Session, user: AdminUser, args: dict) -> dict:
+    r = _resource(db, _ref(args))
+    return {**resources.admin_out(db, r), "funnel_30d": analytics.funnel(db, days=30, resource_id=r.id)}
+
+
+def tool_resource_tags(db: Session, user: AdminUser, args: dict) -> dict:
+    return _call(resources.tag_list, _=user, db=db)
+
+
+def tool_create_resource(db: Session, user: AdminUser, args: dict) -> dict:
+    return _call(resources.admin_create, _build(ResourceIn, args), _Inline, user=user, db=db)
+
+
+def tool_update_resource(db: Session, user: AdminUser, args: dict) -> dict:
+    r = _resource(db, _ref(args))
+    body = _build(resources.ResourceSaveIn, {**_patch(ResourceIn, form_of(r), args), "revision_note": "Sửa qua Claude (MCP)"})
+    return _call(resources.admin_update, r.id, body, _Inline, user=user, db=db)
+
+
+def tool_delete_resource(db: Session, user: AdminUser, args: dict) -> dict:
+    r = _resource(db, _ref(args))
+    if args.get("permanent"):
+        _need(user, "resources.delete")
+        _confirm(args, r.slug)
+        slug = r.slug
+        _call(resources.admin_delete, r.id, _=user, db=db)
+        return {"ok": True, "deleted": slug, "message": f"Đã xoá vĩnh viễn tài liệu “{slug}” kèm tệp."}
+    body = _build(resources.ResourceSaveIn, {**form_of(r), "status": "hidden", "revision_note": "Ẩn qua Claude (MCP)"})
+    d = _call(resources.admin_update, r.id, body, _Inline, user=user, db=db)
+    return {"ok": True, "hidden": d["slug"], "status": d["status"],
+            "message": f"Đã ẩn tài liệu “{d['slug']}” (người đã mở khoá vẫn giữ quyền). Đăng lại bằng update_resource status=published."}
+
+
+def tool_generate_playbook(db: Session, user: AdminUser, args: dict) -> dict:
+    r = _resource(db, _ref(args))
+    p = _call(resource_ai.generate, r.id, _Inline, user=user, db=db)
+    return {**p, "review_url": f"{get_settings().site_url.rstrip('/')}/admin/tai-nguyen/cho-duyet",
+            "message": "Đã gửi AI soạn. Bản nháp vào hàng chờ duyệt — mở trang soạn tài liệu để xem và nạp vào form."}
+
+
 def _zalo(fn, *args):
     try:
         return fn(*args)
@@ -787,6 +907,13 @@ HANDLERS = {
     "get_event_registration": tool_get_reg,
     "update_event_registration": tool_update_reg,
     "delete_event_registration": tool_delete_reg,
+    "list_resources": tool_list_resources,
+    "get_resource": tool_get_resource,
+    "list_resource_tags": tool_resource_tags,
+    "create_resource": tool_create_resource,
+    "update_resource": tool_update_resource,
+    "delete_resource": tool_delete_resource,
+    "generate_playbook": tool_generate_playbook,
 }
 assert set(HANDLERS) == set(_PERM), "Mỗi công cụ cần đúng 1 hàm xử lý"
 

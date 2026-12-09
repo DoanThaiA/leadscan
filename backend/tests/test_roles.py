@@ -52,7 +52,7 @@ def test_moi_route_admin_deu_gan_quyen():
             assert any(getattr(c, "__module__", "") == "app.enrich.permissions" for c in calls), r.path
         else:
             assert perms and perms <= permissions.ALL, f"{r.methods} {r.path} chưa gắn quyền"
-    checked_inside = {"submissions.redecide"}
+    checked_inside = {"submissions.redecide", "resources.publish"}  # kiểm trong hàm: đổi trạng thái đăng / gỡ khi lưu tài liệu
     missing = {p for p in permissions.ALL if not p.startswith("enrich.")} - used - checked_inside
     assert not missing, f"Quyền có trong danh mục nhưng không API nào dùng: {missing}"
 

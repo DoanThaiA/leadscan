@@ -108,6 +108,17 @@ GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
         ("articles.edit", "Viết, sửa, đăng bài & danh mục", ""),
         ("articles.delete", "Xoá bài viết, danh mục", ""),
     ]),
+    ("resources", "Thư viện tài nguyên", [
+        ("resources.view", "Xem thư viện tài nguyên", "Tài liệu, thẻ, diễn giả, lượt mở khoá"),
+        ("resources.edit", "Soạn tài liệu", "Thêm, sửa, tải tệp, thẻ, diễn giả; lưu nháp"),
+        ("resources.publish", "Đăng / gỡ tài liệu", "Đổi trạng thái sang Đã đăng hoặc gỡ tài liệu đang đăng"),
+        ("resources.refund", "Hoàn điểm mở khoá", ""),
+        ("resources.delete", "Xoá vĩnh viễn tài liệu", "Chỉ tài liệu chưa ai mở khoá"),
+    ]),
+    ("newsletter", "Bản tin tuần", [
+        ("newsletter.view", "Xem bản tin & số người nhận", ""),
+        ("newsletter.send", "Soạn & gửi bản tin", "Sửa bản nháp, gửi thử, gửi tới mọi người đang nhận"),
+    ]),
     ("pages", "Trang giới thiệu", [
         ("pages.view", "Xem nội dung trang giới thiệu", "Trang Mô hình (/gioi-thieu/mo-hinh) và lịch sử sửa"),
         ("pages.edit", "Sửa nội dung trang giới thiệu", "Lưu, khôi phục bản cũ / bản mặc định"),
@@ -152,6 +163,7 @@ SITE_GROUPS = ("events.", "event_regs.", "club_members.")  # tài khoản cổng
 _EXTRA = {
     "partners.fraud": {"partners.reports"},
     "submissions.redecide": {"submissions.decide"},
+    "resources.publish": {"resources.edit"},
     "submissions.fraud": {"submissions.decide"},
     "enrich.batch.import": {"enrich.batch.read"},
     "enrich.run.manage": {"enrich.run.read"},

@@ -51,6 +51,7 @@ const NAV: NavGroup[] = [
       { href: "/admin/bai-viet", label: "Bài viết", icon: "note", tree: "articles", also: ["/admin/tuyen-dung", "/admin/tuyen-dung/ho-so"] },
       { href: "/admin/su-kien", label: "Sự kiện", icon: "ticket", tree: "events", also: ["/admin/su-kien/dang-ky", "/admin/su-kien/check-in"] },
       { href: "/admin/dao-tao", label: "Đào tạo", icon: "brief" },
+      { href: "/admin/tai-nguyen", label: "Thư viện tài nguyên", icon: "bookmark" },
       { href: "/admin/trang/mo-hinh", label: "Trang Mô hình", icon: "layers" },
     ],
   },

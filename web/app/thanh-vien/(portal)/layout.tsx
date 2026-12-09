@@ -20,6 +20,7 @@ const NAV = [
   { href: "/thanh-vien/phu-hop", label: "Cơ hội phù hợp", icon: "scan" },
   { href: "/thanh-vien/kho", label: "Kho của tôi", icon: "bookmark" },
   { href: "/thanh-vien/phieu", label: "Phiếu đã mua", icon: "ticket" },
+  { href: "/thanh-vien/tai-lieu", label: "Tài liệu đã mở khoá", icon: "note" },
   { href: "/thanh-vien/crm", label: "CRM", icon: "layers", gold: true },
   { href: "/thanh-vien/co-hoi", label: "Tất cả cơ hội", icon: "grid" },
   { href: "/thanh-vien/vi", label: "Số dư tài khoản", icon: "wallet" },

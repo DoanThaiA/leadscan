@@ -258,6 +258,7 @@ export const TX_KIND: Record<string, string> = {
   membership: "Phí thành viên",
   topup: "Nạp điểm",
   purchase: "Mua phiếu",
+  resource: "Mở khoá tài liệu",
   refund: "Hoàn điểm",
   adjust: "Điều chỉnh",
 };

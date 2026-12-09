@@ -57,7 +57,7 @@ export default function BuyButton({ id, code, disabled }: { id: number; code: st
 }
 
 /** Chia sẻ link (Zalo, Messenger… qua menu chia sẻ của điện thoại; máy tính: sao chép link). */
-export function ShareButton({ title }: { title: string }) {
+export function ShareButton({ title, label = "Chia sẻ cơ hội này" }: { title: string; label?: string }) {
   const [done, setDone] = useState(false);
   async function share() {
     const url = location.origin + location.pathname;
@@ -73,5 +73,5 @@ export function ShareButton({ title }: { title: string }) {
       /* người dùng huỷ chia sẻ */
     }
   }
-  return <button className="btn btn-outline" style={{ width: "100%" }} onClick={share}>{done ? "✓ Đã sao chép link" : "Chia sẻ cơ hội này"}</button>;
+  return <button className="btn btn-outline" style={{ width: "100%" }} onClick={share}>{done ? "✓ Đã sao chép link" : label}</button>;
 }

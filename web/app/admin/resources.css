@@ -1,0 +1,63 @@
+/* Quản trị thư viện tài nguyên (/admin/tai-nguyen) */
+
+.rs-content { display: grid; gap: 22px; }
+.rs-content h3 { font-size: 14.5px; font-weight: 600; margin: 0 0 10px; color: var(--ink); }
+.rs-content h3 small { font-weight: 400; font-size: 12.5px; color: var(--muted); margin-left: 6px; }
+.rs-content > section { display: grid; gap: 8px; justify-items: start; }
+.rs-content > section > .rs-row { justify-self: stretch; }
+.rs-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.rs-n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--line-2); font-size: 12px; font-weight: 600; color: var(--ink-2); margin-top: 6px; }
+.rs-row-bd { display: grid; gap: 6px; min-width: 0; }
+.rs-row-tools { display: flex; gap: 2px; }
+.rs-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rs-line > .adm-input:not(.rs-val) { flex: 1 1 260px; min-width: 0; }
+.rs-anchor { display: inline-flex; gap: 6px; }
+.rs-num { width: 84px; }
+.rs-val { width: 140px; flex: none; }
+
+.rs-people { display: grid; gap: 8px; }
+.rs-people > div { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.rs-people > div b { flex: 1; min-width: 0; font-weight: 600; }
+.rs-people > div select { width: 150px; }
+
+.rs-assets { display: grid; gap: 10px; }
+.rs-assets ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rs-assets li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.rs-assets li .adm-input { flex: 1; min-width: 0; }
+.rs-assets li small { color: var(--muted); white-space: nowrap; }
+.rs-assets .ext { flex: none; width: 42px; padding: 4px 0; border-radius: 6px; background: var(--brand-50); color: var(--brand-600); font-size: 11.5px; font-weight: 700; text-align: center; text-transform: uppercase; }
+.rs-drop { padding: 16px; border: 1.5px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); font-size: 13px; }
+.rs-drop.over { border-color: var(--brand); background: var(--brand-50); }
+
+.rs-thumb { width: 72px; height: 40px; object-fit: cover; border-radius: 4px; background: var(--line-2); display: block; }
+
+@media (max-width: 720px) {
+  .rs-row { grid-template-columns: minmax(0, 1fr); }
+  .rs-n { display: none; }
+}
+
+/* AI soạn playbook */
+.rs-ai { display: grid; gap: 10px; padding: 14px; margin-bottom: 18px; border: 1px solid #d9e2f5; border-radius: 10px; background: #f7f9ff; }
+.rs-ai-hd { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.rs-ai-hd b { display: inline-flex; gap: 6px; align-items: center; }
+.rs-ai-hd .muted { font-size: 12px; }
+.rs-ai-sources { display: grid; gap: 6px; }
+.rs-ai-sources > div { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 10px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.rs-ai-sources > div > span { flex: 1 1 200px; min-width: 0; }
+.rs-ai-sources small { font-size: 12px; }
+.rs-ai-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rs-ai-runs li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.rs-ai-runs li .adm-btn { margin-left: auto; }
+.rs-ai-flagcount { color: #8a5a00; font-weight: 600; }
+.rs-ai-source { display: grid; gap: 8px; max-height: 60vh; overflow: auto; font-size: 13.5px; }
+.rs-ai-source p { margin: 0; }
+.rs-ai-source b { color: var(--brand-600); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.rs-row.flagged { border-color: #f3dca8; background: #fffbf2; }
+.rs-flag { font-size: 12.5px; color: #8a5a00; font-weight: 500; }
+
+/* M6: thống kê phễu, bản tin */
+.rs-funnel { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .rs-funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rs-nl-pick { display: grid; gap: 4px; max-height: 260px; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.rs-nl-pick label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.rs-nl-preview { white-space: pre-wrap; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; background: var(--bg-soft, #f7f9fa); border: 1px solid var(--line); border-radius: 8px; padding: 14px; max-height: 640px; overflow: auto; margin: 0; }

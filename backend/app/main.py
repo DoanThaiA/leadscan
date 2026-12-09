@@ -16,6 +16,7 @@ from app.routes import admin_mcp
 from app.routes import assistant
 from app.routes import training
 from app.routes import site_pages
+from app.routes import newsletter, resource_ai, resource_stats, resources, tools
 from app.routes import auth as auth_routes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -53,6 +54,19 @@ app.include_router(training.admin)
 app.include_router(training.survey_admin)
 app.include_router(site_pages.public)  # trang nội dung sửa trên quản trị: /api/pages/mo-hinh
 app.include_router(site_pages.admin)
+app.include_router(resources.public)  # thư viện tài nguyên /tai-nguyen
+app.include_router(resources.member)
+app.include_router(resources.admin)
+app.include_router(resources.tags_admin)
+app.include_router(resources.people_admin)
+app.include_router(resources.unlocks_admin)
+app.include_router(resource_ai.admin)  # AI soạn playbook (M3)
+app.include_router(resource_ai.queue)
+app.include_router(tools.router)  # công cụ miễn phí /cong-cu
+app.include_router(resource_stats.public)  # đo phễu thư viện / công cụ
+app.include_router(resource_stats.admin)
+app.include_router(newsletter.public)  # bản tin tuần
+app.include_router(newsletter.admin)
 app.include_router(member.router)
 app.include_router(auth_routes.router)  # tài khoản dùng chung: /api/auth/* (đăng ký, đăng nhập, Google, OTP, mật khẩu), /api/onboarding/*
 app.include_router(member_crm.router)

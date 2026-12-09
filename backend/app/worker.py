@@ -46,6 +46,9 @@ celery_app.conf.update(
         "gmail-sweep": {"task": "leadscan.gmail_sweep", "schedule": 600.0},
         # ảnh sự kiện: giao lại việc kẹt, xoá upload bỏ dở, xoá vector selfie / khuôn mặt hết hạn
         "event-photos-cleanup": {"task": "leadscan.event_photos_cleanup", "schedule": 1800.0},
+        # thư viện tài nguyên: dựng chỉ mục tìm kiếm cho tài liệu còn cũ (lưu lúc Redis lỗi, Cohere lỗi tạm, sau khi nâng cấp)
+        "resource-index": {"task": "leadscan.resource_index_stale", "schedule": 600.0},
+        "newsletter-draft": {"task": "leadscan.newsletter_draft", "schedule": crontab(hour=7, minute=0, day_of_week="mon")},  # bản nháp bản tin tuần
     },
     # nhận diện khuôn mặt nặng CPU → hàng đợi riêng, container face-worker (docker-compose) chỉ nghe queue này
     # lấy ảnh từ Google Drive cũng vào queue này (tải ảnh lớn, không chiếm worker gửi email)
@@ -111,6 +114,7 @@ def cleanup_task() -> None:
     from app.db import new_session, utcnow
     from app.models import AdminSession, MemberSession, PartnerOtp, PartnerSession, PaymentOrder, RateHit
     from app.models_auth import UserCode, UserSession
+    from app.resources import analytics
 
     with new_session() as db:
         s = db.execute(delete(AdminSession).where(AdminSession.expires_at < utcnow())).rowcount
@@ -123,6 +127,7 @@ def cleanup_task() -> None:
             {"status": "expired"}, synchronize_session=False
         )
         r = db.execute(delete(RateHit).where(RateHit.created_at < utcnow() - timedelta(days=1))).rowcount
+        analytics.purge(db)  # sự kiện đo phễu thư viện > 180 ngày
         orphan_keys = _cleanup_orphan_attachments(db)
         db.commit()
     if orphan_keys:
@@ -1153,3 +1158,64 @@ def event_photos_cleanup_task() -> None:
     out["relocate"] = len(relocate)
     if any(out.values()):
         log.info("Dọn ảnh sự kiện: %s", out)
+
+
+# ------------------------------------------------------------------ thư viện tài nguyên: AI soạn playbook
+
+
+def run_resource_playbook(playbook_id: int) -> None:
+    from app.db import new_session
+    from app.resources import ai_playbook
+
+    with new_session() as db:
+        ai_playbook.run(db, playbook_id)
+
+
+@celery_app.task(name="leadscan.resource_generate")
+def resource_generate_task(playbook_id: int) -> None:
+    run_resource_playbook(playbook_id)
+
+
+def run_resource_index(resource_id: int) -> None:
+    from app.db import new_session
+    from app.resources import chunks
+
+    with new_session() as db:
+        chunks.reindex(db, resource_id)
+
+
+@celery_app.task(name="leadscan.resource_index")
+def resource_index_task(resource_id: int) -> None:
+    run_resource_index(resource_id)
+
+
+@celery_app.task(name="leadscan.resource_index_stale")
+def resource_index_stale_task() -> None:
+    from app.db import new_session
+    from app.resources import chunks
+
+    with new_session() as db:
+        chunks.reindex_stale(db)
+
+
+def run_newsletter_send(issue_id: int) -> None:
+    from app.db import new_session
+    from app.resources import digest
+
+    with new_session() as db:
+        digest.send_issue(db, issue_id)
+
+
+@celery_app.task(name="leadscan.newsletter_send")
+def newsletter_send_task(issue_id: int) -> None:
+    run_newsletter_send(issue_id)
+
+
+@celery_app.task(name="leadscan.newsletter_draft")
+def newsletter_draft_task() -> None:
+    """7h thứ Hai: ghép bản nháp bản tin tuần (người duyệt bấm gửi ở /admin/tai-nguyen/ban-tin)."""
+    from app.db import new_session
+    from app.resources import digest
+
+    with new_session() as db:
+        digest.build_draft(db)

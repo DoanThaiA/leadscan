@@ -24,6 +24,7 @@ TOOL_NAMES = [
     "list_article_sections", "list_articles", "get_article", "create_article", "update_article", "delete_article",
     "list_events", "get_event", "create_event", "update_event", "delete_event",
     "list_event_registrations", "get_event_registration", "update_event_registration", "delete_event_registration",
+    "list_resources", "get_resource", "list_resource_tags", "create_resource", "update_resource", "delete_resource", "generate_playbook",
 ]
 
 

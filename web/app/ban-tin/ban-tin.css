@@ -1,0 +1,12 @@
+/* Bản tin tuần: ô đăng ký (thư viện, công cụ) + trang xác nhận / huỷ — tiền tố nl- */
+.nl-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin: 40px 0 0; padding: 20px 24px; border-radius: var(--radius-lg); background: var(--yellow-50); border: 1px solid var(--yellow-100); }
+.nl-box > div { display: grid; gap: 4px; max-width: 560px; }
+.nl-box b { color: var(--ink); font-size: 17px; }
+.nl-box span { color: var(--muted); font-size: 14px; }
+.nl-box form { display: flex; gap: 8px; flex: 1 1 320px; max-width: 440px; }
+.nl-box input { flex: 1; min-width: 0; padding: 11px 14px; border: 1px solid #D5DADF; border-radius: 8px; font: inherit; background: #fff; }
+.nl-box .nl-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.nl-ok { margin: 0; color: var(--green); font-weight: 500; }
+.nl-err { margin: 8px 0 0; width: 100%; color: #b42318; font-size: 14px; }
+.nl-page { max-width: 640px; padding-top: 56px; padding-bottom: 80px; }
+.nl-page h1 { font-family: var(--head); color: var(--ink); font-size: 28px; margin: 0 0 12px; }

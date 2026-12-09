@@ -86,6 +86,15 @@ class R2Storage:
     def get_bytes(self, key: str) -> bytes:
         return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
 
+    def get_prefix(self, key: str, n: int) -> bytes:
+        """n byte đầu của tệp (kiểm chữ ký định dạng mà không tải cả tệp)."""
+        from botocore.exceptions import BotoCoreError, ClientError
+
+        try:
+            return self.client.get_object(Bucket=self.bucket, Key=key, Range=f"bytes=0-{n - 1}")["Body"].read()
+        except (BotoCoreError, ClientError) as e:
+            raise StorageError(f"R2 lỗi khi đọc tệp: {e}") from e
+
     def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
         self.client.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType=content_type)
 
@@ -117,6 +126,9 @@ class MemoryStorage:
 
     def get_bytes(self, key: str) -> bytes:
         return self.objects[key][0]
+
+    def get_prefix(self, key: str, n: int) -> bytes:
+        return self.objects[key][0][:n]
 
     def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
         self.objects[key] = (data, content_type)

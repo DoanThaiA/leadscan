@@ -28,6 +28,12 @@ const PAGES: NavLink[] = [
   { href: "/co-hoi", label: "Cơ hội" },
   { href: "/su-kien", label: "Sự kiện" },
   { href: "/dao-tao-ai-doanh-nghiep", label: "Đào tạo" },
+  {
+    href: "/tai-nguyen", label: "Tài nguyên", sub: [
+      { href: "/tai-nguyen", label: "Thư viện tài nguyên", desc: "Video, slide, mẫu, báo cáo B2B" },
+      { href: "/cong-cu", label: "Công cụ miễn phí", desc: "Tính CAC, ROI, thuế GTGT, mẫu báo giá" },
+    ],
+  },
   { href: "/bai-viet", label: "Bài viết", posts: true },
 ];
 
