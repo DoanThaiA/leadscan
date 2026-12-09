@@ -1,0 +1,114 @@
+{
+  "_ghi_chu": "Khoá học trả điểm — buổi 1 xem miễn phí. Có video từng buổi thì đăng YouTube và dán link buổi giới thiệu vào ô YouTube.",
+  "title": "Khoá học: Bán hàng B2B cho người mới trong 6 buổi",
+  "slug": "khoa-hoc-ban-hang-b2b-cho-nguoi-moi",
+  "kind": "course",
+  "seo_title": "Khoá học bán hàng B2B cho người mới: từ tìm khách đến chốt đơn và giữ khách (6 buổi)",
+  "subtitle": "Lộ trình 6 buổi cho nhân viên kinh doanh mới hoặc chủ doanh nghiệp nhỏ: chân dung khách, tìm cơ hội, liên hệ lần đầu, khảo sát nhu cầu, báo giá – đàm phán, giữ khách. Mỗi buổi có bài tập làm ngay.",
+  "summary": [
+    "Bán hàng cho doanh nghiệp khác bán lẻ: người mua là một nhóm, quyết định dựa trên rủi ro và chi phí lâu dài, chu kỳ mua dài hơn và đơn hàng lặp lại. Khoá học này đi qua toàn bộ quy trình đó trong 6 buổi ngắn.",
+    "",
+    "Mỗi buổi gồm phần giải thích, các bước làm và một bài tập áp dụng ngay vào khách hàng thật của bạn. Học xong, bạn có chân dung khách hàng, danh sách cơ hội, bộ câu hỏi khảo sát, mẫu báo giá và lịch chăm sóc khách của riêng mình.",
+    "",
+    "Phù hợp với nhân viên kinh doanh mới vào nghề, chủ doanh nghiệp nhỏ tự bán hàng và trưởng nhóm muốn có giáo trình đào tạo nội bộ."
+  ],
+  "company_name": "LeadScan",
+  "access": "points",
+  "price_points": 99000,
+  "preview_lessons": 1,
+  "content": {
+    "takeaways": [
+      {"text": "Người mua B2B là một nhóm: người dùng, người mua hàng, người duyệt ngân sách — cần thuyết phục cả ba."},
+      {"text": "Tìm khách bắt đầu từ chân dung khách hàng rõ ràng, không phải danh sách càng dài càng tốt."},
+      {"text": "Khảo sát nhu cầu kỹ trước khi báo giá giúp báo giá đúng ngay lần đầu."},
+      {"text": "Đàm phán bằng phương án và điều kiện, không chỉ bằng giảm giá."},
+      {"text": "Khách cũ mua lại là nguồn doanh thu rẻ nhất: cần lịch chăm sóc theo chu kỳ mua."}
+    ],
+    "lessons": [
+      {
+        "title": "Buổi 1 — Hiểu người mua doanh nghiệp",
+        "body": "Doanh nghiệp mua để giải quyết một vấn đề kinh doanh: giảm chi phí, giữ chất lượng, giao đúng hạn, giảm rủi ro. Quyết định thường có nhiều người tham gia, mỗi người quan tâm một điều khác nhau.",
+        "steps": [
+          "Phân biệt người dùng, người mua hàng và người duyệt ngân sách",
+          "Liệt kê điều mỗi người lo nhất (chất lượng, giá, rủi ro, thủ tục)",
+          "Hiểu chu kỳ mua: thử – đánh giá – mua lặp lại"
+        ],
+        "apply": "Bài tập: chọn 1 khách hàng hiện tại, ghi tên (hoặc vai trò) của người dùng, người mua và người duyệt, và điều mỗi người quan tâm nhất."
+      },
+      {
+        "title": "Buổi 2 — Chân dung khách hàng và nơi tìm cơ hội",
+        "body": "Chân dung khách hàng mô tả loại doanh nghiệp bạn phục vụ tốt nhất: ngành, quy mô, khu vực, nhu cầu điển hình. Từ đó chọn kênh tìm cơ hội phù hợp thay vì gọi đại trà.",
+        "steps": [
+          "Ghi ngành, quy mô, khu vực của 5 khách tốt nhất hiện có",
+          "Rút ra điểm chung thành chân dung khách hàng",
+          "Chọn kênh: sàn cơ hội đã xác minh, hội chợ – sự kiện, giới thiệu từ khách cũ, hiệp hội ngành",
+          "Đặt mục tiêu số cơ hội mỗi tuần"
+        ],
+        "apply": "Bài tập: viết chân dung khách hàng trong 5 dòng; lọc trang /co-hoi theo ngành và khu vực đó, lưu 5 cơ hội phù hợp. Tham khảo lịch sự kiện kết nối tại /cong-cu/lich-su-kien."
+      },
+      {
+        "title": "Buổi 3 — Liên hệ lần đầu",
+        "body": "Lần liên hệ đầu tiên chỉ có một mục tiêu: xin được thời gian để hiểu nhu cầu. Chuẩn bị trước bằng cách đọc thông tin và tra mã số thuế người mua.",
+        "steps": [
+          "Tra cứu doanh nghiệp trước khi gọi",
+          "Giới thiệu trong 20 giây: bạn là ai, cung cấp gì, vì sao liên hệ",
+          "Xin 5–10 phút để hỏi nhu cầu",
+          "Gửi tin tóm tắt trong 2 giờ sau cuộc gọi"
+        ],
+        "quote": "Anh/chị cho em xin 5 phút để hỏi thêm quy cách, em gửi báo giá trong ngày mai ạ.",
+        "quote_by": "Câu mẫu",
+        "apply": "Bài tập: viết kịch bản gọi 20 giây cho sản phẩm của bạn; dùng /cong-cu/viet-email-chao-hang để soạn tin tóm tắt gửi sau cuộc gọi."
+      },
+      {
+        "title": "Buổi 4 — Khảo sát nhu cầu",
+        "body": "Hỏi đúng trước khi báo giá: quy cách, số lượng và tần suất, nơi và thời gian giao, điều kiện thanh toán, tiêu chí chọn nhà cung cấp, người duyệt và thời điểm chốt.",
+        "steps": [
+          "Chuẩn bị bộ 6 câu hỏi khảo sát",
+          "Hỏi mở, ghi chép đúng lời người mua",
+          "Xác nhận lại bằng tin tóm tắt",
+          "Ghi giả định cho câu chưa có câu trả lời"
+        ],
+        "apply": "Bài tập: dùng bộ 6 câu hỏi cho 1 cơ hội thật, ghi kết quả vào CRM."
+      },
+      {
+        "title": "Buổi 5 — Báo giá và đàm phán",
+        "body": "Báo giá 1 trang với 2 phương án và hạn hiệu lực. Khi người mua xin giảm giá, đàm phán bằng điều kiện: số lượng, thời hạn thanh toán, quy cách, thời gian giao — thay vì chỉ cắt giá.",
+        "steps": [
+          "Lập báo giá 2 phương án, ghi rõ thuế và điều kiện",
+          "Chuẩn bị trước mức giá sàn và các điều kiện có thể đổi",
+          "Mỗi lần nhượng bộ, đổi lấy một điều kiện từ người mua",
+          "Đề xuất đơn thử khi người mua còn lo rủi ro"
+        ],
+        "apply": "Bài tập: lập báo giá cho cơ hội ở buổi 4 bằng /cong-cu/mau-bao-gia; tính giá trị vòng đời khách bằng /cong-cu/gia-tri-vong-doi-khach để biết mức nhượng bộ còn có lời."
+      },
+      {
+        "title": "Buổi 6 — Giữ khách và bán thêm",
+        "body": "Sau đơn đầu tiên, giữ khách bằng giao hàng đúng hẹn, chứng từ đầy đủ và chăm sóc theo chu kỳ mua. Khách hài lòng là nguồn giới thiệu và đơn lặp lại.",
+        "steps": [
+          "Hỏi góp ý sau mỗi lần giao",
+          "Ghi chu kỳ mua của từng khách, hẹn nhắc trước kỳ mua",
+          "Giới thiệu sản phẩm liên quan khi khách đã tin dùng",
+          "Xin giới thiệu sang doanh nghiệp cùng ngành"
+        ],
+        "apply": "Bài tập: lập lịch chăm sóc 3 tháng cho 5 khách hiện tại; tính chi phí tìm một khách mới bằng /cong-cu/chi-phi-tim-khach để so với chi phí giữ khách cũ."
+      }
+    ],
+    "numbers": [
+      {"value": "6 buổi", "label": "Thời lượng khoá học, mỗi buổi kèm bài tập áp dụng"},
+      {"value": "3 vai trò", "label": "Người dùng, người mua hàng, người duyệt ngân sách trong một quyết định mua B2B"},
+      {"value": "6 câu hỏi", "label": "Bộ câu hỏi khảo sát nhu cầu trước khi báo giá"},
+      {"value": "2 phương án", "label": "Số phương án nên có trong báo giá"}
+    ],
+    "caveats": [
+      "Khoá học dành cho bán hàng B2B thông thường; bán hàng qua đấu thầu công có quy trình riêng",
+      "Ngành cần giấy phép đặc thù cần học thêm quy định của ngành"
+    ]
+  },
+  "tags": [
+    {"kind": "skill", "name": "Bán hàng B2B", "is_topic": true},
+    {"kind": "skill", "name": "Chốt đơn B2B", "is_topic": true},
+    {"kind": "skill", "name": "Báo giá"},
+    {"kind": "series", "name": "Học viện LeadScan"}
+  ],
+  "people": [{"name": "Đội ngũ LeadScan", "role": "author"}]
+}

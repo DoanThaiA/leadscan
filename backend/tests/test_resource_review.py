@@ -164,3 +164,33 @@ def test_muc_luc_mot_lan_goi(admin, client):
     make_resource(admin, slug="b", status="draft")
     items = client.get(f"{PUB}/index").json()["items"]
     assert [x["slug"] for x in items] == ["a"] and items[0]["url"] == "/tai-nguyen/a"
+
+
+def test_lenh_nhap_tai_nguyen_mau(admin, capsys):
+    """deploy/nap-tai-nguyen.sh: đủ 6 thể loại, mặc định nháp, chạy lại không tạo trùng và không gỡ bài đã đăng."""
+    from pathlib import Path
+
+    from app import cli
+    from app.models_resources import RESOURCE_KINDS, Resource
+
+    make_opp(admin)
+    data = str(Path(__file__).resolve().parents[1] / "data" / "tai-nguyen")
+    assert cli.main(["import-resources", data, "--demand-report", "--dry-run"]) == 0
+    with new_session() as db:
+        assert db.query(Resource).count() == 0
+    assert cli.main(["import-resources", data, "--demand-report"]) == 0
+    with new_session() as db:
+        rows = db.scalars(select(Resource)).all()
+        assert sorted(r.kind for r in rows) == sorted(RESOURCE_KINDS) and {r.status for r in rows} == {"draft"}
+        assert all(db.scalar(select(ResourceChunk.id).where(ResourceChunk.resource_id == r.id)) for r in rows)  # đã có đoạn tìm kiếm
+        guide = db.scalar(select(Resource).where(Resource.kind == "guide"))
+        guide.status, guide.published_at = "published", utcnow()
+        db.commit()
+    assert cli.main(["import-resources", data, "--demand-report"]) == 0
+    with new_session() as db:
+        assert db.query(Resource).count() == 6
+        assert db.scalar(select(Resource.status).where(Resource.kind == "guide")) == "published"
+    assert cli.main(["import-resources", data, "--status", "published"]) == 0
+    with new_session() as db:  # video chưa có YouTube không được đăng
+        assert db.scalar(select(Resource.status).where(Resource.kind == "video")) == "draft"
+    assert "giữ nháp" in capsys.readouterr().out

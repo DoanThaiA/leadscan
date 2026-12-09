@@ -9,6 +9,7 @@
     python -m app.cli import-job data/jobs/truong-phong-kinh-doanh.json # đăng / cập nhật bài tuyển dụng từ file JSON
     python -m app.cli move-event-registrations --email a@b.vn [--apply]  # chuyển đăng ký sự kiện sang cổng c89 (chạy thử nếu thiếu --apply)
     python -m app.cli event-members [--event SLUG] [--approve-by ADMIN_EMAIL] [--apply] [--no-email]  # chạy bù tặng thành viên cho vé đã thanh toán
+    python -m app.cli import-resources data/tai-nguyen [--demand-report] [--status published]  # nhập tài liệu thư viện (mặc định nháp)
 
 Mật khẩu lấy từ biến môi trường LEADSCAN_ADMIN_PASSWORD nếu có, nếu không sẽ hỏi khi chạy.
 """
@@ -407,6 +408,141 @@ def cmd_import_articles(args) -> int:
     return 0
 
 
+def _lines(v):
+    """Cho phép viết chữ dài thành mảng dòng trong JSON cho dễ đọc."""
+    return "\n".join(v) if isinstance(v, list) else v
+
+
+def _resource_tags(db, wanted: list[dict]) -> list[int]:
+    """[{"kind": "skill", "name": "Chốt đơn B2B", "is_topic": true}] → id thẻ (chưa có thì tạo, khớp theo loại + slug của tên)."""
+    from app.models_resources import TAG_KINDS, ResourceTag
+    from app.schemas_jobs import slugify
+
+    ids = []
+    for t in wanted:
+        kind, name = t.get("kind", "skill"), str(t.get("name", "")).strip()
+        if kind not in TAG_KINDS or not name:
+            raise SystemExit(f"Thẻ không hợp lệ: {t}")
+        slug = slugify(name, max_len=80)
+        tag = db.scalar(select(ResourceTag).where(ResourceTag.kind == kind, ResourceTag.slug == slug))
+        if not tag:
+            tag = ResourceTag(kind=kind, slug=slug, name=name, description=str(t.get("description", ""))[:400],
+                              is_topic=bool(t.get("is_topic")) and kind == "skill")
+            db.add(tag)
+            db.flush()
+        ids.append(tag.id)
+    return ids
+
+
+def _resource_people(db, wanted: list[dict]) -> list[dict]:
+    """[{"name": "Đội ngũ LeadScan", "role": "author", "bio": "..."}] → [{"person_id", "role"}] (chưa có thì tạo, khớp theo tên)."""
+    from app.models_resources import PERSON_ROLES, ResourcePerson
+    from app.routes.resources import _unique_person_slug
+
+    out = []
+    for p in wanted:
+        name, role = str(p.get("name", "")).strip(), p.get("role", "author")
+        if not name or role not in PERSON_ROLES:
+            raise SystemExit(f"Diễn giả / tác giả không hợp lệ: {p}")
+        person = db.scalar(select(ResourcePerson).where(ResourcePerson.name == name))
+        if not person:
+            person = ResourcePerson(name=name, slug=_unique_person_slug(db, "", name), title=str(p.get("title", ""))[:160],
+                                    bio=str(p.get("bio", ""))[:2000])
+            db.add(person)
+            db.flush()
+        out.append({"person_id": person.id, "role": role})
+    return out
+
+
+def cmd_import_resources(args) -> int:
+    """Tạo / cập nhật tài liệu thư viện tài nguyên từ file JSON (1 tài liệu hoặc danh sách; trường như form quản trị) hoặc thư mục *.json.
+
+    Khớp theo slug: chưa có → tạo mới, đã có → ghi đè (lưu bản cũ vào lịch sử). Thêm so với form: "tags" và "people" ghi bằng TÊN
+    (chưa có thì tạo); "summary" / "body" viết được thành mảng dòng; khoá bắt đầu bằng "_" là ghi chú, bỏ qua.
+    Trạng thái: --status > file > tài liệu đã có giữ nguyên > nháp. Video chưa có link YouTube luôn giữ nháp.
+    --demand-report: thêm Báo cáo nhu cầu B2B tính từ cơ hội đã đăng (app/resources/demand_report.py).
+    Vector tìm theo nghĩa do việc nền định kỳ dựng sau (không gọi Cohere ở đây).
+    """
+    from pydantic import ValidationError
+
+    from app.models_resources import Resource
+    from app.resources import catalog, chunks, demand_report
+    from app.resources.content import ResourceIn
+
+    path = Path(args.path) if args.path else None
+    files = (sorted(path.glob("*.json")) if path.is_dir() else [path]) if path else []
+    items: list[dict] = []
+    for f in files:
+        try:
+            raw = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            print(f"Không đọc được {f}: {e}")
+            return 1
+        items += raw if isinstance(raw, list) else [raw]
+
+    with new_session() as db:
+        if args.demand_report:
+            doc, n = demand_report.build(db, args.days)
+            if n == 0:
+                print(f"Bỏ qua báo cáo nhu cầu: chưa có cơ hội nào đăng trong {args.days} ngày.")
+            else:
+                if n < 10:
+                    print(f"Lưu ý: báo cáo nhu cầu chỉ dựa trên {n} cơ hội — xem lại trước khi đăng.")
+                items.append({**doc, "tags": [{"kind": "series", "name": "Báo cáo LeadScan"}], "people": [{"name": "Đội ngũ LeadScan", "role": "author"}]})
+        if not items:
+            print("Không có tài liệu nào để nhập.")
+            return 1
+
+        admin_id = db.scalar(select(AdminUser.id).where(AdminUser.email == args.by)) if args.by else None
+        for i, it in enumerate(items, 1):
+            if not isinstance(it, dict):
+                print(f"#{i}: không phải object")
+                return 1
+            it = {k: v for k, v in it.items() if not k.startswith("_")}
+            it["summary"] = _lines(it.get("summary", ""))
+            for lesson in (it.get("content") or {}).get("lessons") or []:
+                lesson["body"] = _lines(lesson.get("body", ""))
+                lesson["apply"] = _lines(lesson.get("apply", ""))
+            it["tag_ids"] = _resource_tags(db, it.pop("tags", []))
+            it["people"] = _resource_people(db, it.pop("people", []))
+            if args.status:
+                it["status"] = args.status
+            explicit = "status" in it  # không ghi trạng thái → tài liệu đã có giữ nguyên (chạy lại không gỡ bài đã đăng), tài liệu mới là nháp
+            if it.get("kind") == "video" and not it.get("youtube") and it.get("status") == "published":
+                print(f"  ! {it.get('title', '')!r}: video chưa có link YouTube → giữ nháp")
+                it["status"] = "draft"
+            try:
+                body = ResourceIn.model_validate(it)
+            except ValidationError as e:
+                print(f"#{i} {it.get('title', '')!r} không hợp lệ:")
+                for err in e.errors():
+                    print(f"   - {'.'.join(str(x) for x in err['loc'])}: {err['msg']}")
+                db.rollback()
+                return 1
+            r = db.scalar(select(Resource).where(Resource.slug == body.slug)) if body.slug else None
+            action = "cập nhật" if r else "thêm"
+            if r and not explicit:
+                body.status = r.status
+            if r:
+                before = catalog.form_of(r)
+                catalog.apply(db, r, body)
+                catalog.save_revision(db, r, before, admin_id, "Nhập từ file")
+            else:
+                r = Resource(created_by_id=admin_id)
+                catalog.apply(db, r, body)
+                db.add(r)
+            chunks.refresh(db, r)
+            chunks.mark_stale(db, [r.id])  # vector dựng ở việc nền định kỳ
+            print(f"  {action} [{r.kind}/{r.status}/{r.access}] /tai-nguyen/{r.slug} — {r.title}")
+        if args.dry_run:
+            db.rollback()
+            print("Chạy thử: dữ liệu hợp lệ, chưa lưu gì.")
+        else:
+            db.commit()
+            print("Đã lưu. Xem và đăng tại /admin/tai-nguyen.")
+    return 0
+
+
 def cmd_embed(args) -> int:
     """Nhúng (embedding Cohere) mọi phiếu cơ hội — kể cả nháp/đã đóng — và phiếu tìm cơ hội, không so khớp.
 
@@ -743,6 +879,14 @@ def main(argv: list[str] | None = None) -> int:
     ar.add_argument("--dry-run", action="store_true", help="Chỉ kiểm tra, không lưu")
     ar.add_argument("--by", default="", help="Email quản trị ghi là người tạo (không bắt buộc)")
     ar.set_defaults(fn=cmd_import_articles)
+    rs = sub.add_parser("import-resources", help="Tạo / cập nhật tài liệu thư viện tài nguyên từ file JSON hoặc thư mục *.json (khớp theo slug)")
+    rs.add_argument("path", nargs="?", default="", help="File / thư mục JSON (bỏ trống nếu chỉ tạo báo cáo nhu cầu)")
+    rs.add_argument("--demand-report", action="store_true", help="Thêm Báo cáo nhu cầu B2B tính từ cơ hội đã đăng")
+    rs.add_argument("--days", type=int, default=90, help="Số ngày tính báo cáo nhu cầu (mặc định 90)")
+    rs.add_argument("--status", choices=["draft", "published"], default="", help="Ép trạng thái (mặc định theo file, không ghi = nháp)")
+    rs.add_argument("--dry-run", action="store_true", help="Chỉ kiểm tra, không lưu")
+    rs.add_argument("--by", default="", help="Email quản trị ghi là người tạo (không bắt buộc)")
+    rs.set_defaults(fn=cmd_import_resources)
     em = sub.add_parser("embed", help="Nhúng embedding Cohere cho mọi phiếu cơ hội (kể cả nháp) và phiếu tìm, không so khớp")
     em.add_argument("--force", action="store_true", help="Nhúng lại tất cả (mặc định chỉ phiếu chưa có vector / đã sửa)")
     em.add_argument("--status", choices=["draft", "published", "closed"], default="", help="Chỉ nhúng phiếu cơ hội ở trạng thái này")

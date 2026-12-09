@@ -1,0 +1,138 @@
+{
+  "_ghi_chu": "Video: quay theo _kich_ban bên dưới, đăng YouTube rồi dán link vào ô YouTube trên form và gắn mốc phút cho từng ý chính. Chưa có link YouTube thì lệnh nhập luôn giữ nháp.",
+  "_kich_ban": [
+    "Cảnh 1 (0:00–0:40) — Mở đầu. Quay mặt người dẫn. Lời: Bạn bán hàng cho doanh nghiệp và cần tìm người đang có nhu cầu mua thật? Trong 10 phút, mình hướng dẫn cách tìm, đọc, mua một phiếu cơ hội trên LeadScan và liên hệ người mua ngay trong ngày.",
+    "Cảnh 2 (0:40–2:30) — Quay màn hình trang /co-hoi. Lời: Đây là danh sách cơ hội đã xác minh. Lọc theo ngành và khu vực bạn cung cấp được. Mỗi thẻ cho biết nhu cầu, quy mô, khu vực và giá phiếu. Bấm vào để xem chi tiết.",
+    "Cảnh 3 (2:30–4:00) — Quay trang chi tiết một cơ hội. Lời: Trước khi mua, đọc kỹ mô tả nhu cầu, số lượng, hạn cần hàng. Tự hỏi: mình có đáp ứng được không? Phiếu chỉ bán cho số ít nhà cung cấp, nên chỉ mua khi thật sự làm được.",
+    "Cảnh 4 (4:00–5:30) — Quay cổng thành viên: Số dư tài khoản, nạp tiền. Lời: Để mua phiếu, doanh nghiệp cần là thành viên đang hiệu lực và có đủ số dư. Nạp ở mục Số dư tài khoản.",
+    "Cảnh 5 (5:30–6:30) — Quay nút Mua phiếu này và mục Phiếu đã mua. Lời: Bấm Mua phiếu này để mở khoá đầu mối. Phiếu đã mua nằm ở mục Phiếu đã mua trong cổng thành viên, cả công ty dùng chung.",
+    "Cảnh 6 (6:30–8:30) — Quay người dẫn gọi điện mẫu + quay màn hình công cụ /cong-cu/tra-cuu-mst. Lời: Trước khi gọi, tra mã số thuế người mua để biết doanh nghiệp còn hoạt động và đúng ngành. Sau đó gọi trong 24 giờ: giới thiệu 20 giây, xin 5 phút hỏi quy cách.",
+    "Cảnh 7 (8:30–9:30) — Quay màn hình CRM trong cổng thành viên. Lời: Ghi lại kết quả cuộc gọi và hẹn theo dõi lại trong CRM để không bỏ sót cơ hội.",
+    "Cảnh 8 (9:30–10:00) — Kết. Lời: Muốn đi sâu từng bước, đọc cẩm nang Playbook 7 ngày trong Thư viện tài nguyên. Chúc bạn chốt đơn đầu tiên!"
+  ],
+  "title": "Video hướng dẫn: Tìm, mua phiếu cơ hội và liên hệ người mua trong 10 phút",
+  "slug": "video-huong-dan-tim-mua-phieu-co-hoi",
+  "kind": "video",
+  "youtube": "",
+  "duration_sec": 600,
+  "seo_title": "Hướng dẫn mua phiếu cơ hội kinh doanh trên LeadScan (video 10 phút)",
+  "subtitle": "Từng bước trên màn hình: lọc cơ hội đúng ngành, đọc phiếu, mua phiếu, kiểm tra người mua bằng mã số thuế, gọi lần đầu và ghi CRM.",
+  "summary": [
+    "Video ngắn cho người mới dùng LeadScan: đi từ danh sách cơ hội tới cuộc gọi đầu tiên với người mua, quay trực tiếp trên màn hình.",
+    "",
+    "Bạn sẽ thấy cách lọc cơ hội theo ngành và khu vực, đọc một phiếu trước khi mua, nạp số dư và mua phiếu, tìm lại phiếu đã mua trong cổng thành viên, tra mã số thuế người mua, gọi lần đầu và ghi lại kết quả trong CRM."
+  ],
+  "company_name": "LeadScan",
+  "access": "free",
+  "preview_lessons": 6,
+  "content": {
+    "takeaways": [
+      {
+        "text": "Lọc cơ hội theo đúng ngành và khu vực bạn cung cấp được trước khi xem chi tiết."
+      },
+      {
+        "text": "Chỉ mua phiếu khi đáp ứng được nhu cầu: phiếu bán cho số ít nhà cung cấp."
+      },
+      {
+        "text": "Phiếu đã mua dùng chung cho cả công ty, nằm ở mục Phiếu đã mua trong cổng thành viên."
+      },
+      {
+        "text": "Tra mã số thuế người mua rồi gọi trong 24 giờ; ghi kết quả vào CRM để theo dõi lại."
+      }
+    ],
+    "lessons": [
+      {
+        "title": "Tìm cơ hội đúng ngành, đúng khu vực",
+        "body": "Trang Cơ hội liệt kê các nhu cầu mua đã được LeadScan xác minh. Dùng bộ lọc ngành và khu vực để chỉ còn những cơ hội bạn phục vụ được, rồi mở từng thẻ để xem chi tiết.",
+        "steps": [
+          "Mở trang Cơ hội",
+          "Lọc theo ngành bạn cung cấp",
+          "Lọc theo khu vực bạn giao hàng được",
+          "Mở thẻ cơ hội để xem chi tiết"
+        ]
+      },
+      {
+        "title": "Đọc phiếu trước khi mua",
+        "body": "Trang chi tiết cho biết nhu cầu, quy mô, khu vực và giá phiếu. Đọc kỹ và tự đánh giá khả năng đáp ứng: năng lực, nguyên liệu, thời gian giao.",
+        "steps": [
+          "Đọc mô tả nhu cầu và số lượng",
+          "Xem hạn cần hàng",
+          "Tự đánh giá khả năng đáp ứng",
+          "Chỉ mua khi chắc làm được"
+        ]
+      },
+      {
+        "title": "Nạp số dư và mua phiếu",
+        "body": "Doanh nghiệp cần là thành viên đang hiệu lực và có đủ số dư để mua phiếu. Sau khi mua, đầu mối được mở khoá và phiếu nằm ở mục Phiếu đã mua, mọi tài khoản trong công ty cùng xem được.",
+        "steps": [
+          "Kiểm tra trạng thái thành viên trong cổng thành viên",
+          "Nạp ở mục Số dư tài khoản nếu chưa đủ",
+          "Bấm Mua phiếu này",
+          "Mở lại phiếu ở mục Phiếu đã mua"
+        ]
+      },
+      {
+        "title": "Kiểm tra người mua bằng mã số thuế",
+        "body": "Trước khi gọi, tra nhanh mã số thuế để biết doanh nghiệp còn hoạt động, đăng ký ở đâu, ngành nghề gì. Việc này giúp bạn nói chuyện đúng ngữ cảnh.",
+        "steps": [
+          "Mở công cụ Tra cứu MST",
+          "Dán mã số thuế người mua",
+          "Ghi lại tình trạng, địa chỉ, ngành nghề"
+        ],
+        "apply": "Công cụ miễn phí: /cong-cu/tra-cuu-mst"
+      },
+      {
+        "title": "Gọi lần đầu trong 24 giờ",
+        "body": "Giới thiệu trong 20 giây: bạn là ai, cung cấp gì, vì sao liên hệ. Xin 5 phút để hỏi quy cách rồi hẹn thời hạn gửi báo giá.",
+        "steps": [
+          "Gọi trong giờ hành chính",
+          "Giới thiệu ngắn gọn",
+          "Hỏi quy cách, số lượng, nơi giao",
+          "Hẹn hạn gửi báo giá"
+        ],
+        "quote": "Anh/chị cho em xin 5 phút để hỏi thêm quy cách, em gửi báo giá trong ngày mai ạ.",
+        "quote_by": "Câu mẫu trong video"
+      },
+      {
+        "title": "Ghi kết quả vào CRM",
+        "body": "Ghi lại nội dung cuộc gọi và hẹn ngày theo dõi lại trong CRM của cổng thành viên, để cả đội biết cơ hội đang ở bước nào.",
+        "steps": [
+          "Mở CRM trong cổng thành viên",
+          "Ghi tóm tắt cuộc gọi",
+          "Đặt ngày theo dõi lại"
+        ]
+      }
+    ],
+    "numbers": [
+      {
+        "value": "10 phút",
+        "label": "Thời lượng video"
+      },
+      {
+        "value": "24 giờ",
+        "label": "Gọi người mua trong vòng 24 giờ sau khi mua phiếu (khuyến nghị)"
+      }
+    ],
+    "caveats": [
+      "Giao diện có thể thay đổi nhẹ so với lúc quay video",
+      "Video không thay cho điều khoản mua phiếu: xem điều khoản trên trang trước khi mua"
+    ]
+  },
+  "tags": [
+    {
+      "kind": "skill",
+      "name": "Chốt đơn B2B",
+      "is_topic": true
+    },
+    {
+      "kind": "series",
+      "name": "Hướng dẫn dùng LeadScan"
+    }
+  ],
+  "people": [
+    {
+      "name": "Đội ngũ LeadScan",
+      "role": "author"
+    }
+  ]
+}

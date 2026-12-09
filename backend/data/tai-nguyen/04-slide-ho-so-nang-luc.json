@@ -1,0 +1,184 @@
+{
+  "_ghi_chu": "Slide: dựng bộ slide theo 10 bài học bên dưới (mỗi bài = 1 slide), xuất PDF và tải lên mục Tệp tải về trên form trước khi đăng.",
+  "title": "Bộ slide: Hồ sơ năng lực nhà cung cấp B2B trong 10 trang",
+  "slug": "slide-ho-so-nang-luc-nha-cung-cap-10-trang",
+  "kind": "slides",
+  "slide_count": 10,
+  "seo_title": "Mẫu hồ sơ năng lực công ty (capability profile) 10 slide cho nhà cung cấp B2B",
+  "subtitle": "Khung 10 slide để giới thiệu năng lực với phòng mua hàng: trang nào nói gì, đưa bằng chứng gì, tránh lỗi gì — kèm bản PDF để sửa theo công ty bạn.",
+  "summary": [
+    "Phòng mua hàng thường xin hồ sơ năng lực trước khi đưa một nhà cung cấp mới vào danh sách xem xét. Hồ sơ dài, nhiều chữ và thiếu bằng chứng thường bị lướt qua; hồ sơ ngắn, đúng thứ tự người mua cần thì được đọc hết.",
+    "",
+    "Bộ slide này đưa ra khung 10 trang theo thứ tự người mua hay đánh giá: bạn là ai, làm được gì, làm cho ai, chất lượng thế nào, năng lực sản xuất và giao hàng ra sao, giá trị khác biệt, và liên hệ ai. Mỗi trang có gợi ý nội dung, bằng chứng nên đưa và lỗi hay gặp."
+  ],
+  "company_name": "LeadScan",
+  "access": "points",
+  "price_points": 29000,
+  "preview_lessons": 3,
+  "content": {
+    "takeaways": [
+      {
+        "text": "Hồ sơ năng lực tốt trả lời theo đúng thứ tự người mua đánh giá: làm được gì, cho ai, chất lượng, năng lực, giao hàng.",
+        "slide": 1
+      },
+      {
+        "text": "Mỗi tuyên bố cần một bằng chứng: ảnh thật, chứng nhận, số liệu sản xuất, tên khách hàng (khi được phép).",
+        "slide": 5
+      },
+      {
+        "text": "Năng lực ghi bằng con số cụ thể: công suất tháng, thời gian giao, số dây chuyền.",
+        "slide": 6
+      },
+      {
+        "text": "Trang cuối chỉ một người liên hệ, có số điện thoại và Zalo.",
+        "slide": 10
+      }
+    ],
+    "lessons": [
+      {
+        "title": "Slide 1 — Trang bìa: một câu nói rõ bạn làm gì",
+        "body": "Tên công ty, logo và một câu định vị: bạn cung cấp gì, cho loại khách hàng nào. Ví dụ: \"Sản xuất thùng carton 3–7 lớp cho nhà máy điện tử, giao trong 7 ngày tại miền Bắc\".",
+        "steps": [
+          "Tên + logo",
+          "Một câu định vị cụ thể",
+          "Năm thành lập, mã số thuế"
+        ],
+        "quote_slide": 1,
+        "apply": "Tránh khẩu hiệu chung chung như \"uy tín – chất lượng – hàng đầu\"."
+      },
+      {
+        "title": "Slide 2 — Sản phẩm / dịch vụ chính",
+        "body": "Tối đa 4–6 nhóm sản phẩm, mỗi nhóm một ảnh thật và 1 dòng quy cách chính.",
+        "steps": [
+          "Ảnh thật, không dùng ảnh mạng",
+          "Quy cách hoặc tiêu chuẩn chính",
+          "Sản phẩm thế mạnh đặt đầu tiên"
+        ],
+        "quote_slide": 2
+      },
+      {
+        "title": "Slide 3 — Khách hàng và ngành đã phục vụ",
+        "body": "Logo hoặc tên khách hàng tiêu biểu (khi được khách đồng ý), nhóm theo ngành. Người mua tin nhanh hơn khi thấy doanh nghiệp giống họ đã dùng bạn.",
+        "steps": [
+          "Nhóm theo ngành",
+          "Chỉ đưa khách đã đồng ý công khai",
+          "Ghi số năm hợp tác nếu dài"
+        ],
+        "quote_slide": 3
+      },
+      {
+        "title": "Slide 4 — Nhà xưởng và thiết bị",
+        "body": "Ảnh nhà xưởng, kho, dây chuyền thật kèm diện tích và danh sách máy móc chính.",
+        "steps": [
+          "Ảnh nhà xưởng gọn gàng",
+          "Diện tích, địa chỉ xưởng",
+          "Danh sách thiết bị chính"
+        ],
+        "quote_slide": 4
+      },
+      {
+        "title": "Slide 5 — Chất lượng và chứng nhận",
+        "body": "Chứng nhận đang còn hiệu lực (ISO, chứng nhận sản phẩm, kiểm định), quy trình kiểm tra chất lượng tóm tắt thành 3–5 bước.",
+        "steps": [
+          "Ảnh / số hiệu chứng nhận còn hạn",
+          "Quy trình kiểm tra 3–5 bước",
+          "Cách xử lý khi hàng lỗi"
+        ],
+        "quote_slide": 5
+      },
+      {
+        "title": "Slide 6 — Năng lực sản xuất bằng con số",
+        "body": "Công suất mỗi tháng, số ca, số dây chuyền, khả năng tăng sản lượng khi khách cần gấp.",
+        "steps": [
+          "Công suất tháng",
+          "Thời gian sản xuất một đơn tiêu chuẩn",
+          "Khả năng đáp ứng đơn gấp"
+        ],
+        "quote_slide": 6
+      },
+      {
+        "title": "Slide 7 — Giao hàng và khu vực phục vụ",
+        "body": "Khu vực giao, thời gian giao tiêu chuẩn, phương tiện, kho trung chuyển nếu có.",
+        "steps": [
+          "Bản đồ khu vực phục vụ",
+          "Thời gian giao theo vùng",
+          "Điều kiện giao hàng"
+        ],
+        "quote_slide": 7
+      },
+      {
+        "title": "Slide 8 — Điểm khác biệt",
+        "body": "Ba lý do người mua nên chọn bạn thay vì nhà cung cấp khác, mỗi lý do có bằng chứng đi kèm.",
+        "steps": [
+          "Tối đa 3 điểm",
+          "Mỗi điểm một bằng chứng",
+          "Viết theo lợi ích của người mua"
+        ],
+        "quote_slide": 8
+      },
+      {
+        "title": "Slide 9 — Điều kiện hợp tác",
+        "body": "Số lượng đặt tối thiểu, điều kiện thanh toán, bảo hành, đổi trả, hoá đơn.",
+        "steps": [
+          "Số lượng tối thiểu",
+          "Điều kiện thanh toán",
+          "Bảo hành và đổi trả"
+        ],
+        "quote_slide": 9
+      },
+      {
+        "title": "Slide 10 — Liên hệ",
+        "body": "Một người phụ trách, chức danh, số điện thoại, Zalo, email, địa chỉ. Thêm mã QR mở Zalo để người mua liên hệ nhanh.",
+        "steps": [
+          "Một đầu mối duy nhất",
+          "Số điện thoại + Zalo + email",
+          "Mã QR Zalo"
+        ],
+        "quote_slide": 10
+      }
+    ],
+    "numbers": [
+      {
+        "value": "10 trang",
+        "label": "Độ dài gợi ý của hồ sơ năng lực gửi phòng mua hàng",
+        "slide": 1
+      },
+      {
+        "value": "4–6 nhóm",
+        "label": "Số nhóm sản phẩm nên đưa vào slide sản phẩm",
+        "slide": 2
+      },
+      {
+        "value": "3 điểm",
+        "label": "Số điểm khác biệt nên nêu, mỗi điểm có bằng chứng",
+        "slide": 8
+      }
+    ],
+    "caveats": [
+      "Hồ sơ dự thầu cần theo mẫu và yêu cầu của hồ sơ mời thầu",
+      "Không đưa tên, logo khách hàng khi chưa được khách đồng ý",
+      "Không đưa chứng nhận đã hết hạn"
+    ]
+  },
+  "tags": [
+    {
+      "kind": "skill",
+      "name": "Hồ sơ năng lực"
+    },
+    {
+      "kind": "skill",
+      "name": "Chốt đơn B2B",
+      "is_topic": true
+    },
+    {
+      "kind": "series",
+      "name": "Playbook LeadScan"
+    }
+  ],
+  "people": [
+    {
+      "name": "Đội ngũ LeadScan",
+      "role": "author"
+    }
+  ]
+}

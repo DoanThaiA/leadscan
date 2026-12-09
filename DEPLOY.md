@@ -599,6 +599,7 @@ docker image prune -f
 | Chẩn đoán DB, Redis, email | `docker compose exec api python -m app.cli diagnose` |
 | Nhúng embedding mọi phiếu (kể cả nháp), không so khớp | `docker compose exec api python -m app.cli embed` (`--force` nhúng lại tất cả) |
 | So khớp lại toàn bộ cơ hội ↔ phiếu tìm | `docker compose exec api python -m app.cli rematch` (thêm `--reembed` để gọi lại Cohere cho tất cả) |
+| Nạp tài nguyên mẫu (đủ 6 thể loại) + Báo cáo nhu cầu B2B tháng này vào /tai-nguyen | `bash deploy/nap-tai-nguyen.sh` (lưu nháp; `--dang` để đăng luôn; chạy lại mỗi tháng để ra báo cáo mới) |
 | Đăng / cập nhật bài tuyển dụng từ file JSON (khớp theo slug) | `docker compose exec api python -m app.cli import-job data/jobs/truong-phong-kinh-doanh.json` (`--dry-run` để kiểm tra trước) |
 | Vào DB bằng psql | `docker compose exec db psql -U leadscan leadscan` |
 | Log Nginx | `sudo tail -f /var/log/nginx/error.log` |

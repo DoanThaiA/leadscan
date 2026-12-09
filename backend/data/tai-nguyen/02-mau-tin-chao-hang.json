@@ -1,0 +1,166 @@
+{
+  "_ghi_chu": "Mẫu tài liệu miễn phí (kéo người đọc mới). Có thể đính kèm bản Word / Excel ở mục Tệp tải về sau khi tạo.",
+  "title": "Bộ 8 mẫu tin chào hàng B2B: email, Zalo và kịch bản gọi điện",
+  "slug": "bo-8-mau-tin-chao-hang-b2b",
+  "kind": "template",
+  "seo_title": "8 mẫu email, tin Zalo, kịch bản gọi chào hàng B2B (điền tên là dùng được)",
+  "subtitle": "Mẫu viết sẵn cho từng bước: gọi lần đầu, tin tóm tắt sau cuộc gọi, gửi báo giá, theo dõi lại, đề xuất đơn thử, xin hẹn gặp, cảm ơn sau khi chốt và hỏi lại khách cũ.",
+  "summary": [
+    "Phần lớn tin chào hàng bị bỏ qua vì dài, chung chung và không nói rõ người mua được gì. Bộ mẫu này viết sẵn 8 tin cho 8 tình huống hay gặp nhất khi bán hàng B2B, mỗi mẫu ngắn, có chỗ trống để điền và gợi ý khi nào nên gửi.",
+    "",
+    "Chỗ trong ngoặc vuông [như thế này] là phần bạn thay bằng thông tin thật. Giữ câu ngắn, mỗi tin chỉ một đề nghị rõ ràng, và luôn kết thúc bằng bước tiếp theo cụ thể."
+  ],
+  "company_name": "LeadScan",
+  "access": "free",
+  "preview_lessons": 8,
+  "content": {
+    "takeaways": [
+      {"text": "Mỗi tin chỉ có một đề nghị và một bước tiếp theo cụ thể (giờ gọi, ngày gửi mẫu, hạn báo giá)."},
+      {"text": "Câu đầu tiên nói về nhu cầu của người mua, không nói về công ty bạn."},
+      {"text": "Tin Zalo dưới 80 chữ; email dưới 150 chữ; cuộc gọi đầu dưới 3 phút."},
+      {"text": "Theo dõi lại thì mang thông tin mới, đừng chỉ hỏi \"anh/chị xem chưa ạ\"."}
+    ],
+    "lessons": [
+      {
+        "title": "Mẫu 1 — Kịch bản gọi điện lần đầu",
+        "body": [
+          "Chào anh/chị [Tên], em là [Tên bạn] bên [Công ty bạn].",
+          "Em được biết bên mình đang cần [sản phẩm, số lượng]. Bên em đang cung cấp loại này cho [loại khách hàng / khu vực].",
+          "Anh/chị cho em xin 5 phút để hỏi thêm quy cách, em gửi báo giá trong [thời hạn] ạ.",
+          "",
+          "Nếu bận: Dạ, em gọi lại lúc [giờ] [ngày] được không ạ? Em gửi trước tin Zalo giới thiệu ngắn để anh/chị tiện xem."
+        ],
+        "steps": [
+          "Dùng khi: vừa có thông tin nhu cầu (ví dụ vừa mua phiếu cơ hội)",
+          "Điền: tên người mua, sản phẩm, số lượng, một khách hàng tương tự bạn đã phục vụ",
+          "Mục tiêu: xin được 5 phút hỏi quy cách, không chốt giá qua điện thoại"
+        ],
+        "apply": "Gọi trong 24 giờ đầu. Ghi lại câu trả lời ngay sau cuộc gọi vào ghi chú khách hàng."
+      },
+      {
+        "title": "Mẫu 2 — Tin Zalo tóm tắt sau cuộc gọi",
+        "body": [
+          "Dạ em [Tên bạn] bên [Công ty bạn] vừa gọi anh/chị ạ.",
+          "Em tóm tắt: bên mình cần [sản phẩm] — [số lượng] — giao [nơi / thời gian].",
+          "Em gửi báo giá trước [giờ, ngày]. Có gì cần bổ sung anh/chị nhắn em nhé."
+        ],
+        "steps": [
+          "Dùng khi: trong 2 giờ sau cuộc gọi đầu tiên",
+          "Điền: 3 thông tin đã thống nhất và hạn gửi báo giá",
+          "Mục tiêu: để người mua chuyển tiếp cho người duyệt mà không cần giải thích lại"
+        ],
+        "apply": "Tin tóm tắt giúp người mua nhớ bạn giữa nhiều nhà cung cấp gọi tới cùng lúc."
+      },
+      {
+        "title": "Mẫu 3 — Email gửi báo giá",
+        "body": [
+          "Tiêu đề: Báo giá [sản phẩm] cho [Công ty người mua] — 2 phương án, hiệu lực đến [ngày]",
+          "",
+          "Kính gửi anh/chị [Tên],",
+          "Theo trao đổi ngày [ngày], [Công ty bạn] gửi báo giá [sản phẩm] gồm 2 phương án:",
+          "- Phương án A: [quy cách đúng yêu cầu] — [đơn giá]",
+          "- Phương án B: [quy cách thay thế] — [đơn giá], tiết kiệm [x%]",
+          "Giá [đã / chưa] gồm thuế GTGT, giao tại [nơi] trong [số ngày] ngày, thanh toán [điều kiện].",
+          "Báo giá chi tiết đính kèm, hiệu lực đến [ngày].",
+          "",
+          "Em sẽ gọi anh/chị vào [ngày] để giải đáp thêm.",
+          "Trân trọng,",
+          "[Tên bạn] — [Chức danh] — [Số điện thoại]"
+        ],
+        "steps": [
+          "Dùng khi: đã có đủ thông số, số lượng, nơi giao, điều kiện thanh toán",
+          "Điền: 2 phương án, thuế, nơi giao, hạn hiệu lực, ngày gọi lại",
+          "Mục tiêu: người mua đọc tiêu đề là biết nội dung chính"
+        ],
+        "apply": "Lập báo giá 1 trang bằng công cụ /cong-cu/mau-bao-gia và kiểm tổng tiền sau thuế bằng /cong-cu/thue-gtgt trước khi gửi."
+      },
+      {
+        "title": "Mẫu 4 — Tin theo dõi lại sau báo giá",
+        "body": [
+          "Dạ chào anh/chị [Tên], em [Tên bạn] bên [Công ty bạn].",
+          "Em gửi thêm [ảnh lô hàng vừa giao / chứng nhận / lịch giao dự kiến] để anh/chị tham khảo khi xem báo giá.",
+          "Nếu cần điều chỉnh quy cách hoặc số lượng, em làm lại phương án trong ngày ạ."
+        ],
+        "steps": [
+          "Dùng khi: 2–5 ngày sau khi gửi báo giá, người mua chưa phản hồi",
+          "Điền: một thông tin mới có ích (ảnh thực tế, chứng nhận, lịch giao)",
+          "Mục tiêu: nhắc lại mà vẫn cho người mua thêm lý do chọn bạn"
+        ],
+        "apply": "Tối đa 3 lần theo dõi trong 2 tuần. Sau đó tạm dừng và ghi lý do."
+      },
+      {
+        "title": "Mẫu 5 — Đề xuất đơn thử",
+        "body": [
+          "Dạ anh/chị [Tên], để bên mình yên tâm về chất lượng, em đề xuất giao thử [số lượng nhỏ] với đúng đơn giá đã báo.",
+          "Tiêu chí nghiệm thu: [tiêu chí]. Đạt thì mình làm đơn theo [tháng / quý]; chưa đạt bên em chịu chi phí đổi hàng.",
+          "Bên em giao được từ [ngày] ạ."
+        ],
+        "steps": [
+          "Dùng khi: người mua quan tâm nhưng ngại đổi nhà cung cấp",
+          "Điền: số lượng thử (khoảng 10–20% nhu cầu tháng), tiêu chí nghiệm thu, ngày giao",
+          "Mục tiêu: giảm rủi ro cho người mua để họ dễ nói \"có\""
+        ],
+        "apply": "Chỉ cam kết điều chắc chắn làm được. Lần giao đầu tiên quyết định các đơn sau."
+      },
+      {
+        "title": "Mẫu 6 — Xin hẹn gặp hoặc gửi mẫu",
+        "body": [
+          "Dạ anh/chị [Tên], tuần này em có lịch qua [khu vực] vào [ngày].",
+          "Em mang [hàng mẫu / catalogue] qua để anh/chị xem trực tiếp khoảng 15 phút được không ạ?",
+          "Nếu bất tiện, em gửi mẫu qua đường bưu điện tới [địa chỉ nhận] ạ."
+        ],
+        "steps": [
+          "Dùng khi: sản phẩm cần xem / sờ tận tay, hoặc giá trị đơn lớn",
+          "Điền: ngày cụ thể, thời lượng gặp, phương án gửi mẫu",
+          "Mục tiêu: đưa ra 2 lựa chọn, cả hai đều tiến tới bước tiếp theo"
+        ],
+        "apply": "Luôn đề xuất ngày giờ cụ thể thay vì hỏi \"khi nào anh/chị rảnh\"."
+      },
+      {
+        "title": "Mẫu 7 — Cảm ơn sau khi chốt đơn",
+        "body": [
+          "Dạ em cảm ơn anh/chị [Tên] đã tin tưởng [Công ty bạn].",
+          "Lịch giao: [ngày, nơi]. Người phụ trách giao hàng: [tên, số điện thoại].",
+          "Sau khi nhận hàng, anh/chị cho em xin góp ý để lô sau làm tốt hơn ạ."
+        ],
+        "steps": [
+          "Dùng khi: ngay sau khi người mua xác nhận đơn",
+          "Điền: lịch giao, người liên hệ khi giao",
+          "Mục tiêu: người mua yên tâm và biết hỏi ai khi có việc"
+        ],
+        "apply": "Gửi kèm hoá đơn / chứng từ đúng hẹn: khách B2B đánh giá nhà cung cấp qua cả khâu giấy tờ."
+      },
+      {
+        "title": "Mẫu 8 — Hỏi lại khách cũ",
+        "body": [
+          "Dạ chào anh/chị [Tên], em [Tên bạn] bên [Công ty bạn].",
+          "Lô [sản phẩm] giao tháng [tháng] bên mình dùng ổn không ạ?",
+          "Bên em sắp có [sản phẩm mới / giá mới / ưu đãi số lượng], nếu kỳ tới bên mình có kế hoạch mua, em gửi trước báo giá để anh/chị chủ động ạ."
+        ],
+        "steps": [
+          "Dùng khi: 1–3 tháng sau lần giao gần nhất, trước kỳ mua tiếp theo",
+          "Điền: sản phẩm và thời gian lần mua trước, điều mới bạn có",
+          "Mục tiêu: có đơn lặp lại trước khi người mua đi tìm nhà cung cấp khác"
+        ],
+        "apply": "Ghi ngày mua và chu kỳ mua của từng khách để hẹn nhắc lại đúng lúc."
+      }
+    ],
+    "numbers": [
+      {"value": "80 chữ", "label": "Độ dài tối đa nên có của một tin Zalo chào hàng (khuyến nghị)"},
+      {"value": "150 chữ", "label": "Độ dài tối đa nên có của email chào hàng hoặc gửi báo giá (khuyến nghị)"},
+      {"value": "2 giờ", "label": "Gửi tin tóm tắt trong vòng 2 giờ sau cuộc gọi đầu tiên"},
+      {"value": "3 lần", "label": "Số lần theo dõi lại tối đa trong 2 tuần"}
+    ],
+    "caveats": [
+      "Không dùng nguyên văn cho mọi khách: luôn thay phần trong ngoặc vuông bằng thông tin thật",
+      "Không gửi hàng loạt cho người chưa từng có nhu cầu hoặc chưa cho phép liên hệ",
+      "Hồ sơ mời thầu, mua sắm công: trả lời theo mẫu của bên mời thầu, không dùng các mẫu này"
+    ]
+  },
+  "tags": [
+    {"kind": "skill", "name": "Chào hàng", "is_topic": true},
+    {"kind": "skill", "name": "Chốt đơn B2B", "is_topic": true},
+    {"kind": "series", "name": "Playbook LeadScan"}
+  ],
+  "people": [{"name": "Đội ngũ LeadScan", "role": "author"}]
+}
