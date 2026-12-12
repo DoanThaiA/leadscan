@@ -21,6 +21,9 @@ const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
   { href: "/admin/hoi-phi", label: "Hội phí", icon: "wallet", sites: ["epc"] },
   { href: "/admin/phien-hop", label: "Phiên họp EPC", icon: "calendar", sites: ["epc"] },
   { href: "/admin/co-hoi", label: "Cơ hội EPC", icon: "note", sites: ["epc"] },
+  { href: "/admin/ket-qua", label: "Kết quả", icon: "note", sites: ["epc"] },
+  { href: "/admin/bang-diem", label: "Bảng điểm", icon: "chart", sites: ["epc"] },
+  { href: "/admin/tai-lieu", label: "Tài liệu và NDA", icon: "lock", sites: ["epc"] },
   { href: "/admin/nhan-vien", label: "Phân quyền Chi hội", icon: "users", sites: ["epc"] },
   { href: "/admin/noi-dung", label: "Nội dung website", icon: "edit", sites: ["epc"] },
   { href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key" },
@@ -29,7 +32,7 @@ const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
 function active(path: string): string {
   if (path.startsWith("/admin/su-kien/dang-ky")) return "/admin/su-kien/dang-ky";
   if (path.startsWith("/admin/su-kien")) return "/admin/su-kien";
-  for (const p of ["/admin/don-gia-nhap", "/admin/hoi-vien", "/admin/phan-nganh", "/admin/noi-dung", "/admin/hoi-phi", "/admin/nhan-vien", "/admin/phien-hop", "/admin/co-hoi"]) if (path.startsWith(p)) return p;
+  for (const { href } of NAV) if (path === href || path.startsWith(href + "/")) return href;
   if (path.startsWith("/admin/tai-khoan")) return "/admin/tai-khoan";
   return "";
 }

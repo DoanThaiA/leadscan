@@ -11,7 +11,7 @@ type Need = { id: number; account_id: number; chapter_id: number; title: string;
   description: string; closed_at: string | null; company?: string; matched_need?: string };
 export type Referral = { id: number; title: string; status: keyof typeof referralStatus; category: string; recipient_id: number; sender_id: number;
   privacy: "club" | "limited" | "secret"; description: string; contact: string; value: number | null; response: string; dispute: string;
-  resolution: string; deadline_at: string; overdue: boolean };
+  resolution: string; deadline_at: string; overdue: boolean; agreement_id?: number | null; agreement_signed?: boolean };
 type One = { id: number; partner: string; proposer: string; partner_id: number; proposer_id: number; starts_at: string; duration: number;
   status: keyof typeof oneStatus; place: string; notes: string };
 const needKind = { buy: "Mua", sell: "Bán", cooperate: "Hợp tác" };
@@ -68,6 +68,7 @@ function Refs({ detail, profile }: { detail?: string; profile: EpcProfile }) {
       <article className="ep-card"><h2>{item.title}</h2><p>{referralStatus[item.status]} · Hạn {meetingTime(item.deadline_at)}</p>
         {item.overdue ? <p>Đã quá hạn phản hồi.</p> : null}
         {item.privacy === "secret" && !item.contact ? <p>Nội dung cấp Mật đang chờ hoàn tất thỏa thuận bảo mật.</p> : null}
+        {item.agreement_id && !item.agreement_signed ? <p><a href="/thanh-vien/tai-lieu">Xem và xác nhận cam kết bảo mật</a></p> : null}
         {item.contact ? <p>Đầu mối {item.contact}</p> : null}
         {item.value ? <p>Giá trị ước tính {vnd(item.value)}</p> : null}
         {item.description ? <p style={{ whiteSpace: "pre-wrap" }}>{item.description}</p> : null}
@@ -78,8 +79,8 @@ function Refs({ detail, profile }: { detail?: string; profile: EpcProfile }) {
       {item.recipient_id === profile.id && !["successful", "declined"].includes(item.status) ? (
         <form className="form-card ep-form ep-portal-form" onSubmit={(e) => submit(e, "reply")}>
           <h2>Phản hồi</h2>
-          <label className="fld">Trạng thái<select name="status" defaultValue={item.privacy === "secret" ? "declined" : "contacted"}>
-            {Object.entries(referralStatus).filter(([s]) => s !== "new" && (item.privacy !== "secret" || s === "declined"))
+          <label className="fld">Trạng thái<select name="status" defaultValue={item.privacy === "secret" && !item.agreement_signed ? "declined" : "contacted"}>
+            {Object.entries(referralStatus).filter(([s]) => s !== "new" && (item.privacy !== "secret" || item.agreement_signed || s === "declined"))
               .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
           <label className="fld">Nội dung<textarea name="response" required minLength={2} maxLength={5000} /></label>

@@ -191,13 +191,18 @@ def matches(a: EpcAccount = Depends(current_account), db: Session = Depends(get_
     return {"items": [_need(n) | {"company": name, "matched_need": source} for _, _, source, n, name in ranked[:50]]}
 
 
-def _referral(r: EpcReferral, a: EpcAccount | None = None) -> dict:
-    disclose = bool(a and (r.privacy != "secret" or a.id == r.sender_id))
+def _referral(r: EpcReferral, a: EpcAccount | None = None, db: Session | None = None) -> dict:
+    from app.routes.epc_results import referral_agreement
+
+    agreement, signed = referral_agreement(db, r) if a and db and r.privacy == "secret" else (None, False)
+    disclose = bool(a and (r.privacy != "secret" or a.id == r.sender_id or signed))
     return {
         "id": r.id, "chapter_id": r.chapter_id, "sender_id": r.sender_id, "recipient_id": r.recipient_id,
         "title": r.title, "category": r.category, "description": r.description if disclose else "",
         "contact": r.contact if disclose else "", "value": r.value if disclose else None,
-        "temperature": r.temperature, "privacy": r.privacy, "status": r.status, "response": r.response,
+        "temperature": r.temperature, "privacy": r.privacy, "status": r.status,
+        "response": r.response if r.privacy != "secret" or disclose else "",
+        "agreement_id": agreement, "agreement_signed": signed,
         "dispute": r.dispute, "resolution": r.resolution, "first_reply_at": _iso(r.first_reply_at),
         "deadline_at": _iso(r.deadline_at), "overdue": not r.first_reply_at and r.deadline_at < utcnow(),
     }
@@ -215,12 +220,12 @@ def _get_referral(db: Session, referral_id: int, a: EpcAccount, *, lock: bool = 
 def referrals(a: EpcAccount = Depends(current_account), db: Session = Depends(get_db)):
     rows = db.scalars(select(EpcReferral).where(or_(EpcReferral.sender_id == a.id, EpcReferral.recipient_id == a.id))
                       .order_by(EpcReferral.id.desc()).limit(150))
-    return {"items": [_referral(r, a) for r in rows]}
+    return {"items": [_referral(r, a, db) for r in rows]}
 
 
 @member.get("/referrals/{referral_id}")
 def referral_detail(referral_id: int, a: EpcAccount = Depends(current_account), db: Session = Depends(get_db)):
-    return _referral(_get_referral(db, referral_id, a), a)
+    return _referral(_get_referral(db, referral_id, a), a, db)
 
 
 @member.post("/referrals", status_code=201)
@@ -242,14 +247,14 @@ def reply(referral_id: int, body: ReplyIn, a: EpcAccount = Depends(current_accou
         raise HTTPException(403, "Người nhận cơ hội cập nhật trạng thái.")
     if r.status in ("successful", "declined"):
         raise HTTPException(409, "Cơ hội đã có kết quả.")
-    if r.privacy == "secret" and body.status != "declined":
+    if r.privacy == "secret" and body.status != "declined" and not _referral(r, a, db)["agreement_signed"]:
         raise HTTPException(409, "Hãy hoàn tất thỏa thuận bảo mật trước khi xử lý cơ hội cấp Mật.")
     if not body.response.strip():
         raise HTTPException(422, "Nhập nội dung phản hồi.")
     r.status, r.response = body.status, body.response.strip()
     r.first_reply_at = r.first_reply_at or utcnow()
     db.commit()
-    return _referral(r, a)
+    return _referral(r, a, db)
 
 
 @member.post("/referrals/{referral_id}/dispute")

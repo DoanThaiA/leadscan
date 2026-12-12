@@ -107,6 +107,7 @@ export const PORTAL_PAGES: Record<string, string> = {
   "/thanh-vien/tam-hoan": "Tạm hoãn",
   "/thanh-vien/nhu-cau": "Nhu cầu", "/thanh-vien/phu-hop": "Gợi ý ghép cặp", "/thanh-vien/co-hoi": "Cơ hội",
   "/thanh-vien/gap-1-1": "Gặp 1-1", "/thanh-vien/danh-ba": "Danh bạ Chi hội", "/thanh-vien/thong-bao": "Thông báo",
+  "/thanh-vien/ket-qua": "Kết quả", "/thanh-vien/bang-diem": "Bảng điểm", "/thanh-vien/tai-lieu": "Tài liệu và NDA",
 };
 export const AUTH_PAGES: Record<string, string> = {
   "/dang-nhap": "Đăng nhập hội viên", "/quen-mat-khau": "Quên mật khẩu",

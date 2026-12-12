@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { dropDeadLinks, fillPage } from "@/lib/epc";
-import { fetchEpcPage, fetchEpcPages, fetchEpcSite } from "@/lib/epc-server";
+import { fetchEpcPage, fetchEpcPages, fetchEpcSite, fetchEpcStories } from "@/lib/epc-server";
 import { SITES } from "@/lib/sites";
 
 import { EpcPageView } from "./EpcSections";
@@ -36,6 +36,7 @@ export async function EpcRoute({ path }: { path: string }) {
     .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? "")) : [];
   return <>
     <EpcPageView page={d.page} site={d.site} logo={SITES.epc.logo} parent={parent && { label: fillPage(parent.title, d.site.content), href: parent.path }} />
+    {path === "/cau-chuyen-hoi-vien" ? <Stories /> : null}
     {isNews && (news.length || path === "/tin-tuc") ? <section className="ep-sec"><div className="container">
       {up === "/tin-tuc" ? <h2>Bài viết khác</h2> : null}
       {news.length ? <ul className="ep-cards">{news.slice(0, up === "/tin-tuc" ? 3 : news.length).map((p) => (
@@ -43,4 +44,14 @@ export async function EpcRoute({ path }: { path: string }) {
       ))}</ul> : <p className="ep-note">Tin hoạt động sẽ được cập nhật tại đây.</p>}
     </div></section> : null}
   </>;
+}
+
+async function Stories() {
+  const items = await fetchEpcStories();
+  const kinds = { revenue: "Doanh thu mới", savings: "Chi phí tiết kiệm", capital: "Vốn và ưu đãi" };
+  return <section className="ep-sec"><div className="container">
+    {items.length ? <ul className="ep-cards">{items.map((item) => <li key={item.id} className="ep-card">
+      <h2>{kinds[item.kind]}</h2><p style={{ whiteSpace: "pre-wrap" }}>{item.story}</p>
+    </li>)}</ul> : <p className="ep-note">Chưa có câu chuyện được công bố.</p>}
+  </div></section>;
 }

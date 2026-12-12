@@ -359,6 +359,12 @@
     ]
   },
   {
+    "path": "/cau-chuyen-hoi-vien",
+    "title": "Câu chuyện hội viên",
+    "lead": "Kết quả đã kiểm chứng và được hội viên đồng ý chia sẻ.",
+    "sections": []
+  },
+  {
     "path": "/tin-tuc",
     "title": "Tin tức EPC",
     "lead": "Hoạt động của Câu lạc bộ Xúc tiến Thương mại EPC và các Chi hội.",

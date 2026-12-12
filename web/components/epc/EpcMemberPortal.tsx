@@ -8,6 +8,7 @@ import { PORTAL_PAGES, vnd } from "@/lib/epc";
 import { type EpcProfile, dateLabel, memberApi } from "@/lib/epc-member-client";
 import { EpcMeetingContent } from "./EpcMeetings";
 import { EpcConnectionContent } from "./EpcConnections";
+import { EpcResultsContent } from "./EpcResults";
 import "./epc-member.css";
 
 export { dateLabel };
@@ -258,6 +259,7 @@ export function EpcPortalPage({ path, title }: { path: string; title: string }) 
         {profile && path === "/thanh-vien/tai-khoan" ? <AccountSettings profile={profile} /> : null}
         {profile ? <EpcMeetingContent path={path} profile={profile} /> : null}
         {profile ? <EpcConnectionContent path={path} profile={profile} /> : null}
+        {profile ? <EpcResultsContent path={path} profile={profile} /> : null}
       </div></section>
     </>
   );

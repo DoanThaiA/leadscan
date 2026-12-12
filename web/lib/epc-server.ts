@@ -35,3 +35,6 @@ export interface EpcPublicMember {
 
 export const fetchEpcDirectory = cache(async (query: string) =>
   (await get<{ items: EpcPublicMember[] }>(`/directory${query}`))?.items ?? []);
+
+export const fetchEpcStories = cache(async () =>
+  (await get<{ items: { id: number; kind: "revenue" | "savings" | "capital"; story: string }[] }>("/stories"))?.items ?? []);
