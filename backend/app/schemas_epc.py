@@ -1,6 +1,7 @@
 """Dữ liệu vào/ra của website EPC: nội dung & biểu phí, Chi hội, ghế, đơn gia nhập."""
 
 import re
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
@@ -77,6 +78,7 @@ class EpcContent(BaseModel):
     fee_bank_bin: str = Field("", pattern=r"^(|[0-9]{6})$")
     fee_bank_account: str = Field("", pattern=r"^(|[A-Za-z0-9]{2,30})$")
     fee_bank_name: Line = Field("", max_length=120)
+    closed_days: list[date] = Field(default_factory=list, max_length=120)
     menu: list[MenuItem] = Field(default_factory=lambda: [MenuItem(**x) for x in MENU], max_length=10)
     cta: Link = Field(default_factory=lambda: Link(label="Gia nhập EPC", href="/gia-nhap"))  # nút trên đầu trang
     footer: list[MenuItem] = Field(default_factory=lambda: [MenuItem(**x) for x in FOOTER], max_length=6)
@@ -84,7 +86,7 @@ class EpcContent(BaseModel):
     consent_text: Line = Field("Tôi đồng ý để EPC xử lý thông tin trên nhằm xét đơn và liên hệ với tôi.", min_length=5, max_length=500)
 
     def public(self) -> dict:
-        return self.model_dump(mode="json", exclude={"notify_email", "guest_event_ids", "fee_bank_bin", "fee_bank_account", "fee_bank_name"})
+        return self.model_dump(mode="json", exclude={"notify_email", "guest_event_ids", "fee_bank_bin", "fee_bank_account", "fee_bank_name", "closed_days"})
 
 
 # Đường dẫn do phần khác của website phục vụ → không tạo trang nội dung ở đó

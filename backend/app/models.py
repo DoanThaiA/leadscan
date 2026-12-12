@@ -1373,6 +1373,7 @@ from app import models_photos  # noqa: E402, F401  — ảnh sự kiện, tìm �
 from app import models_epc  # noqa: E402, F401  — website CLB EPC: Chi hội, ghế, đơn gia nhập
 from app import models_epc_members  # noqa: E402, F401  — tài khoản và hội phí EPC
 from app import models_epc_meetings  # noqa: E402, F401  — lịch sinh hoạt và điểm danh EPC
+from app import models_epc_connections  # noqa: E402, F401  — nhu cầu, cơ hội và gặp 1-1 EPC
 from app import models_club  # noqa: E402, F401  — hội viên CLB của cổng sự kiện (c89)
 from app import models_training  # noqa: E402, F401  — đào tạo AI doanh nghiệp: đăng ký nhu cầu
 from app import models_auth  # noqa: E402, F401  — tài khoản đăng nhập dùng chung: User, phiên, Google, mã OTP

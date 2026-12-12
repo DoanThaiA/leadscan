@@ -20,6 +20,7 @@ const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
   { href: "/admin/phan-nganh", label: "Chi hội & ghế", icon: "layers", sites: ["epc"] },
   { href: "/admin/hoi-phi", label: "Hội phí", icon: "wallet", sites: ["epc"] },
   { href: "/admin/phien-hop", label: "Phiên họp EPC", icon: "calendar", sites: ["epc"] },
+  { href: "/admin/co-hoi", label: "Cơ hội EPC", icon: "note", sites: ["epc"] },
   { href: "/admin/nhan-vien", label: "Phân quyền Chi hội", icon: "users", sites: ["epc"] },
   { href: "/admin/noi-dung", label: "Nội dung website", icon: "edit", sites: ["epc"] },
   { href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key" },
@@ -28,7 +29,7 @@ const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
 function active(path: string): string {
   if (path.startsWith("/admin/su-kien/dang-ky")) return "/admin/su-kien/dang-ky";
   if (path.startsWith("/admin/su-kien")) return "/admin/su-kien";
-  for (const p of ["/admin/don-gia-nhap", "/admin/hoi-vien", "/admin/phan-nganh", "/admin/noi-dung", "/admin/hoi-phi", "/admin/nhan-vien", "/admin/phien-hop"]) if (path.startsWith(p)) return p;
+  for (const p of ["/admin/don-gia-nhap", "/admin/hoi-vien", "/admin/phan-nganh", "/admin/noi-dung", "/admin/hoi-phi", "/admin/nhan-vien", "/admin/phien-hop", "/admin/co-hoi"]) if (path.startsWith(p)) return p;
   if (path.startsWith("/admin/tai-khoan")) return "/admin/tai-khoan";
   return "";
 }
@@ -44,6 +45,7 @@ function Shell({ children }: { children: ReactNode }) {
     const route = NAV.find((n) => href === n.href || href.startsWith(n.href + "/"));
     if (route?.sites && !route.sites.includes(site.key)) return false;
     if (route?.href === "/admin/nhan-vien") return user.role === "admin";
+    if (route?.href === "/admin/co-hoi") return user.permissions.includes("epc_referrals.view");
     return canOpen(user, href);
   }
 

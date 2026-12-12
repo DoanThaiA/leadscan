@@ -93,6 +93,10 @@ export default function EpcSettingsAdmin() {
                 </Field>
               ))}
               <Text full label="Ghi chú dưới bảng phí" value={v.fee_note} max={300} hint="Xoá trống khi biểu phí đã được phê duyệt." onChange={(fee_note) => set({ fee_note })} />
+              <label className="full fld">Ngày nghỉ khi tính hạn phản hồi
+                <textarea className="adm-input" rows={3} placeholder="2027-01-01" defaultValue={(v.closed_days ?? []).join("\n")}
+                  onBlur={(e) => set({ closed_days: e.target.value.split(/[,\s]+/).filter(Boolean) })} />
+              </label>
               {user.role === "admin" ? <>
                 <Text label="Mã BIN ngân hàng thu hội phí" value={v.fee_bank_bin ?? ""} max={6} onChange={(fee_bank_bin) => set({ fee_bank_bin })} />
                 <Text label="Số tài khoản EPC" value={v.fee_bank_account ?? ""} max={30} onChange={(fee_bank_account) => set({ fee_bank_account })} />

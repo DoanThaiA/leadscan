@@ -20,6 +20,7 @@ export interface EpcSettings {
   fee_bank_bin?: string;
   fee_bank_account?: string;
   fee_bank_name?: string;
+  closed_days?: string[];
   menu: EpcMenuItem[];
   cta: EpcLink;
   footer: EpcMenuItem[];
@@ -104,6 +105,8 @@ export const PORTAL_PAGES: Record<string, string> = {
   "/thanh-vien/nguoi-dai-dien": "Người đại diện", "/thanh-vien/hoi-phi": "Hội phí", "/thanh-vien/tai-khoan": "Tài khoản",
   "/thanh-vien/phien-hop": "Phiên họp", "/thanh-vien/dang-cai": "Đăng cai", "/thanh-vien/khach-moi": "Khách mời",
   "/thanh-vien/tam-hoan": "Tạm hoãn",
+  "/thanh-vien/nhu-cau": "Nhu cầu", "/thanh-vien/phu-hop": "Gợi ý ghép cặp", "/thanh-vien/co-hoi": "Cơ hội",
+  "/thanh-vien/gap-1-1": "Gặp 1-1", "/thanh-vien/danh-ba": "Danh bạ Chi hội", "/thanh-vien/thong-bao": "Thông báo",
 };
 export const AUTH_PAGES: Record<string, string> = {
   "/dang-nhap": "Đăng nhập hội viên", "/quen-mat-khau": "Quên mật khẩu",
