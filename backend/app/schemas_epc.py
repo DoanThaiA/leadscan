@@ -47,6 +47,7 @@ MENU = _menu(
     ("Phiên họp & sự kiện", "/su-kien", [
         ("Phiên họp định kỳ", "/phien-hop"), ("Phiên tại nhà máy", "/phien-hop/tai-nha-may"), ("Ngày hội kết nối 3/2027", "/ngay-hoi-ket-noi"), ("Tất cả sự kiện", "/su-kien")]),
     ("Hỏi đáp", "/hoi-dap", []),
+    ("Tin tức", "/tin-tuc", []),
 )
 FOOTER = _menu(
     ("Gia nhập", "", [("Quy trình gia nhập", "/gia-nhap"), ("Đăng ký dự thử", "/gia-nhap/khach-moi"), ("Nộp đơn hội viên", "/gia-nhap/nop-don"), ("Tra cứu đơn", "/gia-nhap/tra-cuu")]),
@@ -73,6 +74,9 @@ class EpcContent(BaseModel):
     address: Line = Field("", max_length=300)
     notify_email: Email = Field("", max_length=150)  # hộp thư nhận đơn mới — không trả ra trang công khai
     guest_event_ids: list[Annotated[int, Field(gt=0)]] = Field(default_factory=list, max_length=50)
+    fee_bank_bin: str = Field("", pattern=r"^(|[0-9]{6})$")
+    fee_bank_account: str = Field("", pattern=r"^(|[A-Za-z0-9]{2,30})$")
+    fee_bank_name: Line = Field("", max_length=120)
     menu: list[MenuItem] = Field(default_factory=lambda: [MenuItem(**x) for x in MENU], max_length=10)
     cta: Link = Field(default_factory=lambda: Link(label="Gia nhập EPC", href="/gia-nhap"))  # nút trên đầu trang
     footer: list[MenuItem] = Field(default_factory=lambda: [MenuItem(**x) for x in FOOTER], max_length=6)
@@ -80,11 +84,12 @@ class EpcContent(BaseModel):
     consent_text: Line = Field("Tôi đồng ý để EPC xử lý thông tin trên nhằm xét đơn và liên hệ với tôi.", min_length=5, max_length=500)
 
     def public(self) -> dict:
-        return self.model_dump(mode="json", exclude={"notify_email", "guest_event_ids"})
+        return self.model_dump(mode="json", exclude={"notify_email", "guest_event_ids", "fee_bank_bin", "fee_bank_account", "fee_bank_name"})
 
 
 # Đường dẫn do phần khác của website phục vụ → không tạo trang nội dung ở đó
-RESERVED = ("/admin", "/api", "/su-kien/", "/thanh-vien", "/cong-su-kien")  # /su-kien là trang CMS, /su-kien/<slug> là chi tiết sự kiện
+RESERVED = ("/admin", "/api", "/su-kien/", "/thanh-vien", "/cong-su-kien", "/dang-nhap", "/kich-hoat",
+            "/quen-mat-khau", "/dat-lai-mat-khau")  # /su-kien là trang CMS, /su-kien/<slug> là chi tiết sự kiện
 
 SECTION_KINDS = Literal[
     "text", "cards", "stats", "steps", "faq", "cta", "fees",  # nội dung nhập tay

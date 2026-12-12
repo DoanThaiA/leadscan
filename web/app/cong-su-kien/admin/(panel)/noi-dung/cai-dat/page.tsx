@@ -38,7 +38,7 @@ function Menu({ items, max, onChange }: { items: EpcMenuItem[]; max: number; onC
 }
 
 export default function EpcSettingsAdmin() {
-  const { can } = useAdmin();
+  const { can, user } = useAdmin();
   const [saved, setSaved] = useState("");
   const [v, setV] = useState<EpcSettings | null>(null);
   const [pages, setPages] = useState<{ path: string; title: string }[]>([]);
@@ -93,6 +93,11 @@ export default function EpcSettingsAdmin() {
                 </Field>
               ))}
               <Text full label="Ghi chú dưới bảng phí" value={v.fee_note} max={300} hint="Xoá trống khi biểu phí đã được phê duyệt." onChange={(fee_note) => set({ fee_note })} />
+              {user.role === "admin" ? <>
+                <Text label="Mã BIN ngân hàng thu hội phí" value={v.fee_bank_bin ?? ""} max={6} onChange={(fee_bank_bin) => set({ fee_bank_bin })} />
+                <Text label="Số tài khoản EPC" value={v.fee_bank_account ?? ""} max={30} onChange={(fee_bank_account) => set({ fee_bank_account })} />
+                <Text full label="Tên chủ tài khoản EPC" value={v.fee_bank_name ?? ""} max={120} onChange={(fee_bank_name) => set({ fee_bank_name })} />
+              </> : null}
             </div>
           </div>
           <div className="adm-card">

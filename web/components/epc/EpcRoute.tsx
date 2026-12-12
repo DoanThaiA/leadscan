@@ -31,5 +31,16 @@ export async function EpcRoute({ path }: { path: string }) {
   if (!d) notFound();
   const up = path.slice(0, path.lastIndexOf("/"));
   const parent = up ? d.pages.find((p) => p.path === up) : null;
-  return <EpcPageView page={d.page} site={d.site} logo={SITES.epc.logo} parent={parent && { label: fillPage(parent.title, d.site.content), href: parent.path }} />;
+  const isNews = path === "/tin-tuc" || up === "/tin-tuc";
+  const news = isNews ? d.pages.filter((p) => p.path.startsWith("/tin-tuc/") && p.path !== path)
+    .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? "")) : [];
+  return <>
+    <EpcPageView page={d.page} site={d.site} logo={SITES.epc.logo} parent={parent && { label: fillPage(parent.title, d.site.content), href: parent.path }} />
+    {isNews && (news.length || path === "/tin-tuc") ? <section className="ep-sec"><div className="container">
+      {up === "/tin-tuc" ? <h2>Bài viết khác</h2> : null}
+      {news.length ? <ul className="ep-cards">{news.slice(0, up === "/tin-tuc" ? 3 : news.length).map((p) => (
+        <li className="ep-card" key={p.path}><h3><a href={p.path}>{p.title}</a></h3></li>
+      ))}</ul> : <p className="ep-note">Tin hoạt động sẽ được cập nhật tại đây.</p>}
+    </div></section> : null}
+  </>;
 }

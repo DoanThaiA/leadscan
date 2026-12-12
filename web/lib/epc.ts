@@ -17,6 +17,9 @@ export interface EpcSettings {
   address: string;
   notify_email?: string; // chỉ API quản trị trả về
   guest_event_ids?: number[];
+  fee_bank_bin?: string;
+  fee_bank_account?: string;
+  fee_bank_name?: string;
   menu: EpcMenuItem[];
   cta: EpcLink;
   footer: EpcMenuItem[];
@@ -89,6 +92,23 @@ export const guestEventLabel = (e: EpcGuestEvent) => [e.title, new Date(e.starts
 export const TIERS = { factory: "Hội viên Nhà máy", partner: "Hội viên Đối tác giải pháp", international: "Hội viên Quốc tế" } as const;
 export const SEAT_KIND = { factory: "Nhà máy", partner: "Đối tác giải pháp" } as const;
 export const SEAT_STATUS = { open: "Còn trống", held: "Đang giữ chỗ", taken: "Đã có hội viên" } as const;
+
+export function epcSlug(name: string, id: number) {
+  const base = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90).replace(/-$/, "");
+  return `${base || "ho-so"}-${id}`;
+}
+
+export const PORTAL_PAGES: Record<string, string> = {
+  "/thanh-vien": "Cổng hội viên", "/thanh-vien/ho-so": "Hồ sơ doanh nghiệp",
+  "/thanh-vien/nguoi-dai-dien": "Người đại diện", "/thanh-vien/hoi-phi": "Hội phí", "/thanh-vien/tai-khoan": "Tài khoản",
+  "/thanh-vien/phien-hop": "Phiên họp", "/thanh-vien/dang-cai": "Đăng cai", "/thanh-vien/khach-moi": "Khách mời",
+  "/thanh-vien/tam-hoan": "Tạm hoãn",
+};
+export const AUTH_PAGES: Record<string, string> = {
+  "/dang-nhap": "Đăng nhập hội viên", "/quen-mat-khau": "Quên mật khẩu",
+  "/kich-hoat": "Kích hoạt tài khoản", "/dat-lai-mat-khau": "Đặt lại mật khẩu",
+};
 
 export const vnd = (n: number) => `${n.toLocaleString("vi-VN")} VNĐ`;
 

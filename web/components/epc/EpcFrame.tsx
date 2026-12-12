@@ -19,6 +19,7 @@ export function EpcFrame({ site, settings: s, children }: { site: SiteBrand; set
           </a>
           <nav className="ep-nav" aria-label="Menu chính">
             <ul>
+              <li><a href="/hoi-vien">Hội viên</a></li>
               {s.menu.filter((m) => m.href || live(m).length).map((m, i) => (
                 <li key={i}>
                   <a href={m.href || undefined}>{m.label}</a>
@@ -28,10 +29,13 @@ export function EpcFrame({ site, settings: s, children }: { site: SiteBrand; set
             </ul>
           </nav>
           <div className="ep-head-r">
+            <a className="ep-login" href="/dang-nhap">Đăng nhập</a>
             {s.cta.href ? <a href={s.cta.href} className="btn btn-primary pt-cta">{s.cta.label}</a> : null}
             <details className="ep-menu">
               <summary aria-label="Mở menu"><svg className="icon" aria-hidden="true"><use href="#i-menu" /></svg></summary>
               <nav aria-label="Menu trên điện thoại">
+                <a href="/dang-nhap">Đăng nhập hội viên</a>
+                <a href="/hoi-vien">Danh bạ hội viên</a>
                 {s.menu.filter((m) => m.href || live(m).length).map((m, i) => (
                   <div key={i}>
                     {live(m).length ? <b>{m.label}</b> : m.href ? <a href={m.href}>{m.label}</a> : null}

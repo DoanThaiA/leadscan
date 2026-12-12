@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app import sites
 from app.auth import require_perm
 from app.db import get_db, utcnow
+from app.epc_access import staff_chapters
 from app.models import AdminUser
 from app.models_club import CLUB_SITES, ClubMember
 from app.models_epc import EpcApplication
@@ -38,7 +39,24 @@ def _site(request: Request, user: AdminUser) -> str:
     return s
 
 
-def _get(db: Session, mid: int, site: str) -> ClubMember:
+def _visible_scope(db: Session, site: str, user: AdminUser):
+    if site != "epc":
+        return None
+    scope = staff_chapters(db, user)
+    if scope is None:
+        return None
+    return select(EpcApplication.member_id).where(EpcApplication.status == "approved", EpcApplication.kind == "member",
+                                                 EpcApplication.chapter_id.in_(scope))
+
+
+def _check_scope(db: Session, mid: int, site: str, user: AdminUser) -> None:
+    visible = _visible_scope(db, site, user)
+    if visible is not None and not db.scalar(visible.where(EpcApplication.member_id == mid).limit(1)):
+        raise HTTPException(404, "Không tìm thấy hội viên trong Chi hội được phân công.")
+
+
+def _get(db: Session, mid: int, site: str, user: AdminUser) -> ClubMember:
+    _check_scope(db, mid, site, user)
     m = db.get(ClubMember, mid)
     if not m or m.site != site:
         raise HTTPException(404, "Không tìm thấy hội viên.")
@@ -63,6 +81,9 @@ def list_members(
 ):
     site = _site(request, user)
     base = select(ClubMember).where(ClubMember.site == site)
+    visible = _visible_scope(db, site, user)
+    if visible is not None:
+        base = base.where(ClubMember.id.in_(visible))
     stmt = base
     for word in fold(q).split():
         stmt = stmt.where(ClubMember.search_text.contains(word))
@@ -97,7 +118,7 @@ def list_members(
 
 @router.get("/{mid}")
 def get_member(mid: int, request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("club_members.view"))):
-    return _out(_get(db, mid, _site(request, user)))
+    return _out(_get(db, mid, _site(request, user), user))
 
 
 def _apply(m: ClubMember, body: ClubMemberIn) -> None:
@@ -126,6 +147,8 @@ def _check_phone(db: Session, site: str, phone: str, exclude: int | None = None)
 @router.post("", status_code=201)
 def create_member(body: ClubMemberIn, request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("club_members.edit"))):
     site = _site(request, user)
+    if _visible_scope(db, site, user) is not None:
+        raise HTTPException(403, "Nhân viên EPC kết nạp hội viên qua đơn gia nhập của Chi hội.")
     _check_phone(db, site, body.phone)
     m = ClubMember(site=site, created_by_id=user.id)
     _apply(m, body)
@@ -137,7 +160,7 @@ def create_member(body: ClubMemberIn, request: Request, db: Session = Depends(ge
 @router.put("/{mid}")
 def update_member(mid: int, body: ClubMemberIn, request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("club_members.edit"))):
     site = _site(request, user)
-    m = _get(db, mid, site)
+    m = _get(db, mid, site, user)
     _check_phone(db, site, body.phone, exclude=m.id)
     _apply(m, body)
     db.commit()
@@ -147,6 +170,7 @@ def update_member(mid: int, body: ClubMemberIn, request: Request, db: Session = 
 @router.delete("/{mid}", status_code=204)
 def delete_member(mid: int, request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("club_members.delete"))):
     site = _site(request, user)
+    _check_scope(db, mid, site, user)
     m = db.scalar(select(ClubMember).where(ClubMember.id == mid, ClubMember.site == site).with_for_update(of=ClubMember))
     if not m:
         raise HTTPException(404, "Không tìm thấy hội viên.")
@@ -160,6 +184,8 @@ def delete_member(mid: int, request: Request, db: Session = Depends(get_db), use
 def import_members(body: ClubImportIn, request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("club_members.edit"))):
     """Nhập danh sách từ Excel. dry_run=true (mặc định) chỉ xem trước số sẽ thêm / cập nhật."""
     site = _site(request, user)
+    if _visible_scope(db, site, user) is not None:
+        raise HTTPException(403, "Chỉ quản trị viên EPC được nhập danh sách hội viên.")
     try:
         return svc.import_xlsx(db, site, body.data(), dry_run=body.dry_run, user_id=user.id)
     except (svc.ImportError_, ValueError) as e:

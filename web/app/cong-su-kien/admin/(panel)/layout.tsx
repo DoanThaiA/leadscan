@@ -18,6 +18,9 @@ const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
   { href: "/admin/don-gia-nhap", label: "Đơn gia nhập", icon: "note", sites: ["epc"] },
   { href: "/admin/hoi-vien", label: "Hội viên CLB", icon: "user" },
   { href: "/admin/phan-nganh", label: "Chi hội & ghế", icon: "layers", sites: ["epc"] },
+  { href: "/admin/hoi-phi", label: "Hội phí", icon: "wallet", sites: ["epc"] },
+  { href: "/admin/phien-hop", label: "Phiên họp EPC", icon: "calendar", sites: ["epc"] },
+  { href: "/admin/nhan-vien", label: "Phân quyền Chi hội", icon: "users", sites: ["epc"] },
   { href: "/admin/noi-dung", label: "Nội dung website", icon: "edit", sites: ["epc"] },
   { href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key" },
 ];
@@ -25,7 +28,7 @@ const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
 function active(path: string): string {
   if (path.startsWith("/admin/su-kien/dang-ky")) return "/admin/su-kien/dang-ky";
   if (path.startsWith("/admin/su-kien")) return "/admin/su-kien";
-  for (const p of ["/admin/don-gia-nhap", "/admin/hoi-vien", "/admin/phan-nganh", "/admin/noi-dung"]) if (path.startsWith(p)) return p;
+  for (const p of ["/admin/don-gia-nhap", "/admin/hoi-vien", "/admin/phan-nganh", "/admin/noi-dung", "/admin/hoi-phi", "/admin/nhan-vien", "/admin/phien-hop"]) if (path.startsWith(p)) return p;
   if (path.startsWith("/admin/tai-khoan")) return "/admin/tai-khoan";
   return "";
 }
@@ -37,6 +40,12 @@ function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const on = active(path);
+  function mayOpen(href: string) {
+    const route = NAV.find((n) => href === n.href || href.startsWith(n.href + "/"));
+    if (route?.sites && !route.sites.includes(site.key)) return false;
+    if (route?.href === "/admin/nhan-vien") return user.role === "admin";
+    return canOpen(user, href);
+  }
 
   useEffect(() => setOpen(false), [path]);
 
@@ -70,7 +79,7 @@ function Shell({ children }: { children: ReactNode }) {
       <aside className={open ? "adm-side open" : "adm-side"}>
         <Link href="/admin/su-kien" className="adm-logo" style={{ gap: 10 }}>{logo}</Link>
         <nav className="adm-nav" aria-label="Quản trị sự kiện">
-          {NAV.filter((n) => (!n.sites || n.sites.includes(site.key)) && canOpen(user, n.href)).map((n) => (
+          {NAV.filter((n) => mayOpen(n.href)).map((n) => (
             <Link key={n.href} href={n.href} className={on === n.href ? "on" : undefined} aria-current={on === n.href ? "page" : undefined}>
               <Icon name={n.icon} />
               {n.label}
@@ -94,7 +103,7 @@ function Shell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className="adm-main">{canOpen(user, path) ? children : <NoAccess />}</main>
+      <main className="adm-main">{mayOpen(path) ? children : <NoAccess />}</main>
     </div>
   );
 }

@@ -359,6 +359,13 @@
     ]
   },
   {
+    "path": "/tin-tuc",
+    "title": "Tin tức EPC",
+    "lead": "Hoạt động của Câu lạc bộ Xúc tiến Thương mại EPC và các Chi hội.",
+    "seo_description": "Tin hoạt động, thông báo và chương trình kết nối của EPC.",
+    "sections": []
+  },
+  {
     "path": "/lien-he",
     "title": "Liên hệ",
     "lead": "Ban thư ký Câu lạc bộ Xúc tiến Thương mại EPC.",

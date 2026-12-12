@@ -33,6 +33,7 @@ export default function EpcApplications() {
   const [a, setA] = useState<App | null>(null); // đơn gốc đang mở
   const [v, setV] = useState({ status: "", seat_id: "", referrer: "", public_note: "", admin_note: "" });
   const [msg, setMsg] = useState("");
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -54,6 +55,7 @@ export default function EpcApplications() {
   function open(x: App) {
     setA(x);
     setMsg("");
+    setSent(false);
     setV({ status: x.status, seat_id: x.seat_id ? String(x.seat_id) : "", referrer: x.referrer, public_note: x.public_note, admin_note: x.admin_note });
   }
 
@@ -100,6 +102,18 @@ export default function EpcApplications() {
     } catch (e) {
       setMsg(errMsg(e));
     }
+  }
+
+  async function activate() {
+    if (!a) return;
+    setMsg("");
+    setSent(false);
+    setBusy(true);
+    try {
+      await api.post(`/epc/applications/${a.id}/activate`);
+      setSent(true);
+    } catch (e) { setMsg(errMsg(e)); }
+    finally { setBusy(false); }
   }
 
   const all = Object.values(d?.counts ?? {}).reduce((x, y) => x + y, 0);
@@ -149,12 +163,14 @@ export default function EpcApplications() {
       <Dialog open={Boolean(a)} wide title={a ? `${a.company} · ${a.code}` : ""} onClose={() => setA(null)} footer={
         <>
           {a?.status !== "approved" && can("epc_apps.delete") ? <button className="adm-btn danger" disabled={busy} onClick={remove}>Xoá đơn</button> : null}
+          {a?.status === "approved" && a.kind === "member" && edit ? <button className="adm-btn" disabled={busy} onClick={activate}>Gửi lại thư kích hoạt</button> : null}
           {edit ? <button className="adm-btn primary" disabled={busy} onClick={save}>{busy ? "Đang lưu…" : "Lưu"}</button> : null}
         </>
       }>
         {a && d ? (
           <>
             {msg ? <div className="adm-alert" role="alert" style={{ marginBottom: 12 }}>{msg}</div> : null}
+            {sent ? <div className="adm-alert ok" role="status">Đã đưa thư kích hoạt vào hàng đợi.</div> : null}
             <dl className="hv-dl">{rows.map(([k, x]) => <div key={k}><dt>{k}</dt><dd style={{ whiteSpace: "pre-line" }}>{x}</dd></div>)}</dl>
             <fieldset disabled={!edit} className="adm-form" style={{ border: 0, padding: 0, margin: "18px 0 0" }}>
               <Field label="Trạng thái" htmlFor="a-st"><select id="a-st" className="adm-input" disabled={a.status === "approved" && !canCancelTrial} value={v.status} onChange={(e) => setV({ ...v, status: e.target.value })}>{statuses.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Field>

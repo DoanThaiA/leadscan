@@ -838,6 +838,54 @@ def enqueue_epc_application(app_id: int) -> None:
             log.exception("Không gửi được email EPC cho đơn %s", app_id)
 
 
+def deliver_epc_access_link(account_id: int, purpose: str) -> bool:
+    from sqlalchemy import select
+
+    from app import sites
+    from app.db import new_session
+    from app.epc_access import new_token
+    from app.models_epc_members import EpcAccount
+    from app.services.notify import mail_provider, send_mail
+
+    cfg = get_settings()
+    if not mail_provider(cfg):
+        return False
+    activate = purpose == "activate"
+    if purpose not in ("activate", "reset"):
+        return False
+    with new_session() as db:
+        a = db.scalar(select(EpcAccount).where(EpcAccount.id == account_id).with_for_update(of=EpcAccount))
+        if not a or not a.is_active or bool(a.activated_at) == activate:
+            return True
+        lifetime = timedelta(days=3) if activate else timedelta(hours=1)
+        token = new_token(db, a.id, purpose, lifetime)
+        db.commit()
+        route = "kich-hoat" if activate else "dat-lai-mat-khau"
+        action = "Kích hoạt tài khoản" if activate else "Đặt lại mật khẩu"
+        # Fragment giữ token ngoài log của web/proxy và Referer.
+        url = f"{sites.url('epc', cfg)}/{route}#ma={token}"
+        time = "3 ngày" if activate else "60 phút"
+        return send_mail(cfg, f"[EPC] {action}", f"Chào {a.member.full_name},\n\n{action} hội viên EPC tại {url}\n\nLiên kết dùng một lần, có hiệu lực trong {time}.", to=a.email)
+
+
+@celery_app.task(name="leadscan.epc_access_link", bind=True, max_retries=3)
+def epc_access_link_task(self, account_id: int, purpose: str) -> None:
+    from app.services.notify import mail_provider
+
+    cfg = get_settings()
+    if mail_provider(cfg) and not deliver_epc_access_link(account_id, purpose) and not cfg.celery_eager:
+        if self.request.retries < self.max_retries:
+            raise self.retry(countdown=120 * 2**self.request.retries)
+
+
+def enqueue_epc_access_link(account_id: int, purpose: str) -> None:
+    if not enqueue(epc_access_link_task, account_id, purpose):
+        try:
+            deliver_epc_access_link(account_id, purpose)
+        except Exception:
+            log.exception("Không gửi được liên kết EPC cho tài khoản %s", account_id)
+
+
 def deliver_training_survey(survey_id: int) -> bool:
     """Email khảo sát đào tạo về hộp thư đào tạo; gửi được thì ghi email_sent_at."""
     from app.db import new_session, utcnow

@@ -20,9 +20,11 @@ export default function EpcPagesAdmin() {
   const [adding, setAdding] = useState(false);
   const [n, setN] = useState({ path: "/", title: "" });
   const [msg, setMsg] = useState("");
+  const [news, setNews] = useState(false);
 
   useEffect(() => {
     document.title = "Nội dung website · Quản trị";
+    setNews(new URLSearchParams(window.location.search).get("nhom") === "tin-tuc");
     api.get<{ items: Row[] }>("/epc/pages").then((r) => setRows(r.items), (e) => setError(errMsg(e)));
   }, []);
 
@@ -40,8 +42,8 @@ export default function EpcPagesAdmin() {
   return (
     <>
       <div className="adm-head">
-        <div><h1>Nội dung website</h1><p>Chọn một trang để sửa chữ, ảnh, nút và thứ tự các mục. Lưu xong là website đổi ngay.</p></div>
-        {can("epc_site.edit") ? <button className="adm-btn primary" onClick={() => setAdding(true)}><Icon name="plus" /> Thêm trang</button> : null}
+        <div><h1>{news ? "Tin tức EPC" : "Nội dung website"}</h1><p>Chọn nội dung để sửa hoặc xuất bản.</p><a href={news ? "/admin/trang" : "/admin/bai-viet"}>{news ? "Xem tất cả trang" : "Quản lý tin tức"}</a></div>
+        {can("epc_site.edit") ? <button className="adm-btn primary" onClick={() => { setN({ path: news ? "/tin-tuc/" : "/", title: "" }); setAdding(true); }}><Icon name="plus" /> {news ? "Thêm bài viết" : "Thêm trang"}</button> : null}
       </div>
       <CmsTabs on="trang" />
       {error ? <div className="adm-alert">{error}</div> : null}
@@ -50,7 +52,7 @@ export default function EpcPagesAdmin() {
           <table className="adm-table">
             <thead><tr><th>Trang</th><th>Trạng thái</th><th>Sửa lần cuối</th><th /></tr></thead>
             <tbody>
-              {rows?.map((r) => (
+              {rows?.filter((r) => !news || r.path === "/tin-tuc" || r.path.startsWith("/tin-tuc/")).map((r) => (
                 <tr key={r.path}>
                   <td><a className="name" href={editUrl(r.path)}>{r.path === "/" ? "Trang chủ" : r.title}</a><div className="sub">{r.path}</div></td>
                   <td><span className={`adm-badge ${r.visible ? "s-active" : "s-suspended"}`}>{r.visible ? "Đang hiện" : "Đang ẩn"}</span></td>

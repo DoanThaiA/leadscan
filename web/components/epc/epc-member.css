@@ -1,0 +1,8 @@
+.ep-portal{display:grid;gap:24px}
+.ep-portal-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ep-portal-nav a{padding:8px 12px;border-radius:8px;color:var(--blue)}
+.ep-portal-nav a[aria-current="page"]{font-weight:700;background:var(--blue-50)}
+.ep-portal-form{max-width:620px;display:grid;gap:18px}
+.ep-portal-form .btn{justify-self:start}
+.ep-portal .ep-card h2{font-size:1.2rem;margin:0}
+.ep-portal .ep-card img{max-width:100%;height:auto}

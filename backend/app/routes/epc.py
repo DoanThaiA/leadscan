@@ -16,7 +16,7 @@ import secrets
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sqlalchemy import func, or_, select, text
@@ -27,9 +27,11 @@ from starlette.concurrency import run_in_threadpool
 from app.auth import require_perm
 from app.config import get_settings
 from app.db import get_db, new_session, utcnow
+from app.epc_access import account_from_application, require_chapter, staff_chapters
 from app.models import AdminUser
 from app.models_club import ClubMember
 from app.models_epc import APP_CLOSED, APP_STATUSES, EPC_PAGE_KEY, GUEST_MAX, REVIEW_DAYS, TIERS, EpcApplication, EpcChapter, EpcSeat
+from app.models_epc_meetings import EpcMeeting, EpcMeetingGuest
 from app.models_events import Event
 from app.models_pages import SitePage
 from app.permissions import has
@@ -38,7 +40,7 @@ from app.schemas_epc import AppPatch, ChapterIn, EpcContent, GuestIn, LookupIn, 
 from app.security import add_hit, client_ip, rate_limited, sha256
 from app.services import club_members, events
 from app.services.embedding import fold
-from app.worker import enqueue_epc_application
+from app.worker import enqueue_epc_access_link, enqueue_epc_application
 
 log = logging.getLogger("leadscan.epc")
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -226,7 +228,10 @@ def _check_guest_slots(db: Session, phone: str, email: str, event_id: int | None
         or_(EpcApplication.phone == phone, EpcApplication.email == email),
     )
     reservations = db.scalars(stmt.limit(GUEST_MAX)).all()
-    if len(reservations) >= GUEST_MAX:
+    club_invitations = db.scalar(select(func.count()).select_from(EpcMeetingGuest).join(EpcMeeting).where(
+        EpcMeetingGuest.email == email, EpcMeeting.status == "published",
+    ))
+    if len(reservations) + club_invitations >= GUEST_MAX:
         raise HTTPException(409, f"Mỗi khách được dự thử tối đa {GUEST_MAX} phiên. Bạn có thể nộp đơn hội viên.")
     if event_id is not None and event_id in reservations:
         raise HTTPException(409, "Bạn đã có đăng ký cho phiên dự thử này.")
@@ -253,9 +258,12 @@ def list_apps(
     kind: str = Query("", pattern="^(|member|guest)$"), status: str = Query("", max_length=20), q: str = Query("", max_length=100),
     overdue: bool = False,
     page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
-    _: AdminUser = Depends(require_perm("epc_apps.view")), db: Session = Depends(get_db),
+    user: AdminUser = Depends(require_perm("epc_apps.view")), db: Session = Depends(get_db),
 ):
     conds = []
+    scope = staff_chapters(db, user)
+    if scope is not None:
+        conds.append(EpcApplication.chapter_id.in_(scope))
     if kind:
         conds.append(EpcApplication.kind == kind)
     if overdue:
@@ -312,10 +320,13 @@ def _lock_seats(db: Session, *ids: int | None) -> dict[int, EpcSeat]:
 
 
 @admin.patch("/applications/{app_id}")
-def update_app(app_id: int, body: AppPatch, user: AdminUser = Depends(require_perm("epc_apps.edit")), db: Session = Depends(get_db)):
+def update_app(app_id: int, body: AppPatch, background: BackgroundTasks,
+               user: AdminUser = Depends(require_perm("epc_apps.edit")), db: Session = Depends(get_db)):
     a = db.scalar(select(EpcApplication).where(EpcApplication.id == app_id).with_for_update(of=EpcApplication))
     if not a:
         raise HTTPException(404, "Không tìm thấy đơn.")
+    require_chapter(db, user, a.chapter_id)
+    activation_id = None
     d = body.model_dump(exclude_unset=True)
     for k in ("public_note", "admin_note", "referrer"):
         if d.get(k) is not None:
@@ -343,27 +354,34 @@ def update_app(app_id: int, body: AppPatch, user: AdminUser = Depends(require_pe
             if status in ("reviewing", "need_info", "approved"):
                 if seat.status != "open" and not (seat.status == "held" and seat.application_id == a.id):
                     raise HTTPException(409, "Ghế này đang giữ cho đơn khác hoặc đã có hội viên.")
+        require_chapter(db, user, chapter_id)
         if status == "approved" and a.kind == "member":
             if not a.referrer:
                 raise HTTPException(422, "Cần ghi hội viên giới thiệu hoặc đơn vị đề cử trước khi kết nạp.")
             if a.tier in ("factory", "partner") and not seat:
                 raise HTTPException(422, "Cần gán ghế phù hợp trước khi kết nạp hội viên Nhà máy hoặc Đối tác giải pháp.")
             a.member_id = _member_from(db, a, user).id
+            account, created = account_from_application(db, a)
+            if created:
+                activation_id = account.id
         _release(seats.get(a.seat_id), a)
         if seat and status in ("reviewing", "need_info", "approved"):
             seat.status, seat.application_id = ("taken" if status == "approved" else "held"), a.id
         a.status, a.seat_id, a.chapter_id = status, seat_id, chapter_id
         a.decided_at = utcnow() if status in APP_CLOSED else None
     db.commit()
+    if activation_id is not None:
+        background.add_task(enqueue_epc_access_link, activation_id, "activate")
     db.refresh(a)
     return _app_out(a)
 
 
 @admin.delete("/applications/{app_id}", status_code=204)
-def delete_app(app_id: int, _: AdminUser = Depends(require_perm("epc_apps.delete")), db: Session = Depends(get_db)):
+def delete_app(app_id: int, user: AdminUser = Depends(require_perm("epc_apps.delete")), db: Session = Depends(get_db)):
     a = db.scalar(select(EpcApplication).where(EpcApplication.id == app_id).with_for_update(of=EpcApplication))
     if not a:
         raise HTTPException(404, "Không tìm thấy đơn.")
+    require_chapter(db, user, a.chapter_id)
     if a.status == "approved":
         raise HTTPException(409, "Không thể xoá đơn đã duyệt vì đây là bản ghi kết nạp hoặc dự thử.")
     _release(_lock_seats(db, a.seat_id).get(a.seat_id), a)
@@ -376,8 +394,14 @@ def delete_app(app_id: int, _: AdminUser = Depends(require_perm("epc_apps.delete
 
 @admin.get("/setup")
 def setup(user: AdminUser = Depends(require_perm("epc_site.view", "epc_apps.edit")), db: Session = Depends(get_db)):
-    chapters = db.scalars(select(EpcChapter).order_by(EpcChapter.sort_order, EpcChapter.id)).all()
-    seats = db.scalars(select(EpcSeat).order_by(EpcSeat.chapter_id, EpcSeat.vsic, EpcSeat.name, EpcSeat.id)).all()
+    chapter_query = select(EpcChapter).order_by(EpcChapter.sort_order, EpcChapter.id)
+    seat_query = select(EpcSeat).order_by(EpcSeat.chapter_id, EpcSeat.vsic, EpcSeat.name, EpcSeat.id)
+    scope = staff_chapters(db, user)
+    if scope is not None:
+        chapter_query = chapter_query.where(EpcChapter.id.in_(scope))
+        seat_query = seat_query.where(EpcSeat.chapter_id.in_(scope))
+    chapters = db.scalars(chapter_query).all()
+    seats = db.scalars(seat_query).all()
     return {
         "chapters": [{**_chapter_out(c), "is_public": c.is_public, "sort_order": c.sort_order} for c in chapters],
         "seats": [
@@ -403,17 +427,21 @@ def _save_chapter(db: Session, c: EpcChapter, body: ChapterIn) -> dict:
 
 
 @admin.post("/chapters", status_code=201)
-def create_chapter(body: ChapterIn, _: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+def create_chapter(body: ChapterIn, user: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+    if staff_chapters(db, user) is not None:
+        raise HTTPException(403, "Quản trị viên EPC tạo Chi hội và phân công nhân viên.")
     return _save_chapter(db, EpcChapter(), body)
 
 
 @admin.put("/chapters/{cid}")
-def update_chapter(cid: int, body: ChapterIn, _: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+def update_chapter(cid: int, body: ChapterIn, user: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+    require_chapter(db, user, cid)
     return _save_chapter(db, _get(db, EpcChapter, cid, "Chi hội"), body)
 
 
 @admin.delete("/chapters/{cid}", status_code=204)
-def delete_chapter(cid: int, _: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+def delete_chapter(cid: int, user: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+    require_chapter(db, user, cid)
     c = _get(db, EpcChapter, cid, "Chi hội")
     if any(db.scalar(select(m.id).where(m.chapter_id == cid).limit(1)) for m in (EpcSeat, EpcApplication)):
         raise HTTPException(409, "Chi hội đang có ghế hoặc đơn. Hãy ẩn Chi hội thay vì xoá.")
@@ -444,23 +472,27 @@ def _save_seat(db: Session, s: EpcSeat, body: SeatIn) -> dict:
 
 
 @admin.post("/seats", status_code=201)
-def create_seat(body: SeatIn, _: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+def create_seat(body: SeatIn, user: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+    require_chapter(db, user, body.chapter_id)
     return _save_seat(db, EpcSeat(), body)
 
 
 @admin.put("/seats/{sid}")
-def update_seat(sid: int, body: SeatIn, _: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+def update_seat(sid: int, body: SeatIn, user: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
     seat = _lock_seats(db, sid).get(sid)
     if not seat:
         raise HTTPException(404, "Không tìm thấy ghế.")
+    require_chapter(db, user, seat.chapter_id)
+    require_chapter(db, user, body.chapter_id)
     return _save_seat(db, seat, body)
 
 
 @admin.delete("/seats/{sid}", status_code=204)
-def delete_seat(sid: int, _: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+def delete_seat(sid: int, user: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
     s = _lock_seats(db, sid).get(sid)
     if not s:
         raise HTTPException(404, "Không tìm thấy ghế.")
+    require_chapter(db, user, s.chapter_id)
     if db.scalar(select(EpcApplication.id).where(EpcApplication.seat_id == sid).limit(1)):
         raise HTTPException(409, "Ghế đang gắn với đơn gia nhập, không xoá được.")
     db.delete(s)
@@ -479,6 +511,10 @@ def guest_events_admin(_: AdminUser = Depends(require_perm("epc_site.view")), db
 
 @admin.put("/content")
 def put_content(body: EpcContent, user: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
+    if user.role != "admin":
+        old = load_content(db)
+        if any(getattr(body, f) != getattr(old, f) for f in ("fee_bank_bin", "fee_bank_account", "fee_bank_name")):
+            raise HTTPException(403, "Chỉ quản trị viên EPC được đổi tài khoản nhận hội phí.")
     out = body.model_dump(mode="json")
     row = db.get(SitePage, EPC_PAGE_KEY) or SitePage(key=EPC_PAGE_KEY)
     row.content, row.updated_by_id = json.dumps(out, ensure_ascii=False), user.id

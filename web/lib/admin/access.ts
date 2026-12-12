@@ -39,6 +39,8 @@ const ROUTES: [path: string, perms: string[]][] = [
   ["/admin/don-gia-nhap", ["epc_apps.view"]], // 3 mục dưới chỉ có ở cổng EPC
   ["/admin/phan-nganh", ["epc_site.view"]],
   ["/admin/noi-dung", ["epc_site.view"]],
+  ["/admin/hoi-phi", ["epc_fees.view"]],
+  ["/admin/phien-hop", ["epc_meetings.view"]],
 ];
 
 /** Quyền cần để mở một đường dẫn (khớp mục dài nhất); null = ai đăng nhập cũng vào được */

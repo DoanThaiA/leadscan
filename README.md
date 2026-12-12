@@ -274,6 +274,10 @@ CEO 1989 dùng trang chủ để liệt kê sự kiện. Trang chủ EPC giới 
 
 Quản trị EPC dùng `/admin/trang` để cập nhật website, `/admin/chi-hoi` để quản lý Chi hội và ghế, `/admin/don-gia-nhap` để xét đơn và xem các hồ sơ quá hạn 30 ngày. Trong **Nội dung website → Cài đặt chung → Phiên cho khách dự thử**, ban thư ký chọn các sự kiện EPC đã công bố cho phép khách đăng ký dự thử. Khi chưa có phiên, biểu mẫu tiếp nhận yêu cầu để ban thư ký xếp lịch.
 
+Khi duyệt đơn hội viên, EPC tạo tài khoản và gửi liên kết dùng một lần qua email. Hội viên vào `/dang-nhap` để quản lý hồ sơ, tối đa hai người đại diện, lịch sinh hoạt và hội phí. Chỉ hồ sơ hội viên đã bật đồng ý mới xuất hiện trong danh bạ công khai.
+
+Quản trị viên khai báo ngân hàng thu hội phí trong Cài đặt chung và phân công Chi hội cho nhân viên EPC tại `/admin/nhan-vien`. Ban thư ký lập khoản thu theo biểu phí được duyệt ở `/admin/hoi-phi` và đối soát bằng mã giao dịch ngân hàng. Trong `/admin/phien-hop`, ban thư ký công bố lịch, mở mã QR tại phiên và xử lý tạm hoãn hoặc đăng cai.
+
 - **Một bản code, 3 container web** (`docker-compose.yml`: `web`, `web-c89`, `web-epc` — cùng mã nguồn, khác biến `SITE`), dùng chung API và CSDL. `web/proxy.ts` chuyển mọi đường dẫn của cổng vào `web/app/cong-su-kien/`; đường dẫn khác của LeadScan trên cổng trả 404. Trang quản trị cổng dùng lại đúng các trang sự kiện của admin LeadScan.
 - **Trang của request**: header `X-LeadScan-Site` (`backend/app/sites.py`). Production: Nginx đặt ở từng khối server của cổng (`deploy/nginx-cong-su-kien.conf`) và **xoá** header khách tự gửi ở leadscan.net. Chạy dev: mở `http://c89.localhost:3000` / `http://epc.localhost:3000` (proxy nhận theo tên miền).
 - **Dữ liệu**: cột `site` (`leadscan` / `c89` / `epc`) trên `events`, `event_registrations`, `admin_users` (migration `a5c2e8f4b9d1`). Dữ liệu cũ thuộc `leadscan`. Slug sự kiện duy nhất trên mọi trang. Mỗi trang công khai chỉ hiện sự kiện của mình.

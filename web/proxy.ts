@@ -21,7 +21,11 @@ const PORTALS = ["c89", "epc"];
 const HEADER = "x-leadscan-site";
 const PORTAL_DIR = "/cong-su-kien";
 const SEO_FILES = ["/sitemap.xml", "/robots.txt"];
-const EPC_ADMIN_ALIASES = new Map([["/admin/trang", "/admin/noi-dung"], ["/admin/chi-hoi", "/admin/phan-nganh"]]);
+const EPC_ADMIN_ALIASES = new Map([
+  ["/admin/trang", "/admin/noi-dung"], ["/admin/chi-hoi", "/admin/phan-nganh"], ["/admin/vai-tro", "/admin/nhan-vien"],
+  ["/admin/bai-viet", "/admin/noi-dung"],
+  ["/admin/tam-hoan", "/admin/phien-hop"],
+]);
 
 function siteOf(req: NextRequest): string {
   const env = (process.env.SITE ?? "").trim().toLowerCase();
@@ -51,6 +55,8 @@ export function proxy(req: NextRequest) {
   const alias = site === "epc" ? EPC_ADMIN_ALIASES.get(pathname) : undefined;
   if (alias) {
     url.pathname = alias;
+    if (pathname === "/admin/bai-viet") url.searchParams.set("nhom", "tin-tuc");
+    if (pathname === "/admin/tam-hoan") url.hash = "yeu-cau";
     return NextResponse.redirect(url);
   }
   url.pathname = pathname === "/" || (pathname === "/su-kien" && site !== "epc") ? PORTAL_DIR : PORTAL_DIR + pathname;

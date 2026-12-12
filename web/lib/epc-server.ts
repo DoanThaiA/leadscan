@@ -24,3 +24,14 @@ export const fetchEpcPage = cache((path: string) => get<EpcPage>(`/page?path=${e
 
 /** Các trang đang hiện (menu, sitemap) */
 export const fetchEpcPages = cache(async () => (await get<{ items: { path: string; title: string; updated_at: string | null }[] }>("/pages"))?.items ?? []);
+
+export interface EpcPublicMember {
+  id: number;
+  company: string;
+  industry: string;
+  introduction: string;
+  chapters: { id: number; name: string; tier: keyof typeof import("./epc").TIERS }[];
+}
+
+export const fetchEpcDirectory = cache(async (query: string) =>
+  (await get<{ items: EpcPublicMember[] }>(`/directory${query}`))?.items ?? []);

@@ -45,7 +45,7 @@ export function SeatSearch({ chapters, seats }: { chapters: EpcChapter[]; seats:
           {list.map((s) => (
             <li key={s.id}>
               <div>
-                <b>{s.name}</b>
+                <b>{s.vsic ? <a href={`/phan-nganh/${s.vsic}`}>{s.name}</a> : s.name}</b>
                 <span>{[s.vsic && `VSIC ${s.vsic}`, s.segment, SEAT_KIND[s.kind], nameOf(s.chapter_id)].filter(Boolean).join(" · ")}</span>
               </div>
               <span className={`ep-st ${s.status}`}>{SEAT_STATUS[s.status]}</span>
