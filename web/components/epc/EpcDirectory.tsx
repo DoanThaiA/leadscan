@@ -18,12 +18,16 @@ export async function epcDirectoryMetadata(path: string): Promise<Metadata> {
 
 function memberList(items: EpcPublicMember[]) {
   if (!items.length) return <p className="ep-note">Chưa có hồ sơ công khai phù hợp.</p>;
-  return <ul className="ep-cards">{items.map((m) => <li key={m.id} className="ep-card">
-    <h3><a href={`/hoi-vien/${epcSlug(m.company, m.id)}`}>{m.company}</a></h3>
-    {m.industry ? <p>{m.industry}</p> : null}
-    {m.demo ? <p className="ep-sub">Dữ liệu demo</p> : null}
-    <p>{[...new Set(m.chapters.map((c) => c.name))].join(", ")}</p>
-  </li>)}</ul>;
+  return <ul className="ep-cards ep-fill">{items.map((m) => {
+    const href = `/hoi-vien/${epcSlug(m.company, m.id)}`;
+    return <li key={m.id} className="ep-card ep-link-card">
+      <span className="ep-mono" aria-hidden="true">{m.company.replace(/^(công ty|cty|ctcp|tnhh|cổ phần|\s)+/gi, "").charAt(0).toUpperCase() || "E"}</span>
+      <h3><a href={href}>{m.company}</a></h3>
+      {m.industry ? <p>{m.industry}</p> : null}
+      <p className="ep-meta">{[...new Set(m.chapters.map((c) => c.name))].map((n) => <span key={n}>{n}</span>)}
+        {m.demo ? <span className="demo">Dữ liệu demo</span> : null}</p>
+    </li>;
+  })}</ul>;
 }
 
 async function details(path: string, search: Record<string, string | string[] | undefined>) {
@@ -38,12 +42,13 @@ async function details(path: string, search: Record<string, string | string[] | 
     const demo = site.chapters.some((c) => c.demo);
     return { title: "Danh bạ hội viên", demo, body: <>
       {demo ? <p className="ep-note">Danh bạ đang hiển thị hồ sơ minh họa.</p> : null}
-      <form className="ep-filter">
-        <label className="fld">Doanh nghiệp hoặc ngành<input name="q" defaultValue={q} maxLength={120} /></label>
-        <label className="fld">Chi hội<select name="chi-hoi" defaultValue={cid}>
+      <form className="ep-filter" role="search">
+        <div className="fld"><label htmlFor="dir-q">Doanh nghiệp hoặc ngành</label>
+          <input id="dir-q" type="search" name="q" defaultValue={q} maxLength={120} placeholder="Ví dụ: bao bì, cơ khí" /></div>
+        <div className="fld"><label htmlFor="dir-ch">Chi hội</label><select id="dir-ch" name="chi-hoi" defaultValue={cid}>
           <option value="">Tất cả</option>{site.chapters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select></label>
-        <button className="btn btn-outline">Tìm</button>
+        </select></div>
+        <button className="btn btn-primary ep-filter-go"><svg className="icon" aria-hidden="true"><use href="#i-search" /></svg>Tìm</button>
       </form>
       {memberList(items)}
     </> };
@@ -53,11 +58,13 @@ async function details(path: string, search: Record<string, string | string[] | 
     if (!m || epcSlug(m.company, m.id) !== member[1]) return null;
     return { title: m.company, demo: m.demo, body: <>
       {m.demo ? <p className="ep-note">Hồ sơ doanh nghiệp minh họa.</p> : null}
-      {m.industry ? <p>{m.industry}</p> : null}
-      {m.introduction ? <RichText text={m.introduction} /> : null}
-      <ul>{m.chapters.map((c) => <li key={`${c.id}-${c.tier}`}><a href={`/chi-hoi/${epcSlug(c.name, c.id)}`}>{c.name}</a>
-        {TIERS[c.tier] ? ` · ${TIERS[c.tier]}` : ""}</li>)}</ul>
-      {m.demo ? null : <a className="btn btn-outline" href="/lien-he">Đề nghị kết nối qua ban thư ký</a>}
+      <dl className="ep-contact ep-facts">
+        {m.industry ? <div><dt>Ngành</dt><dd>{m.industry}</dd></div> : null}
+        {m.chapters.map((c) => <div key={`${c.id}-${c.tier}`}><dt>{TIERS[c.tier] ?? "Hội viên"}</dt>
+          <dd><a href={`/chi-hoi/${epcSlug(c.name, c.id)}`}>{c.name}</a></dd></div>)}
+      </dl>
+      {m.introduction ? <div className="ep-prose"><RichText text={m.introduction} /></div> : null}
+      {m.demo ? null : <div className="ep-btn"><a className="btn btn-primary" href="/lien-he">Đề nghị kết nối qua ban thư ký</a></div>}
     </> };
   }
   if (chapter) {
@@ -67,11 +74,14 @@ async function details(path: string, search: Record<string, string | string[] | 
     const [items, seats] = await Promise.all([fetchEpcDirectory(`?chapter_id=${c.id}`), site.seats.filter((s) => s.chapter_id === c.id)]);
     return { title: c.name, demo: c.demo, body: <>
       {c.demo ? <p className="ep-note">Chi hội minh họa.</p> : null}
-      {c.area ? <p>Địa bàn {c.area}</p> : null}
-      {c.schedule ? <p>Lịch sinh hoạt {c.schedule}</p> : null}
-      {c.description ? <RichText text={c.description} /> : null}
-      {seats.length ? <p><a href="/phan-nganh">{seats.filter((s) => s.status === "open").length} ghế còn trống</a></p> : null}
-      <h2>Hội viên công khai</h2>
+      {c.area || c.schedule || seats.length ? <dl className="ep-contact ep-facts">
+        {c.area ? <div><dt>Địa bàn</dt><dd>{c.area}</dd></div> : null}
+        {c.schedule ? <div><dt>Lịch sinh hoạt</dt><dd>{c.schedule}</dd></div> : null}
+        {seats.length ? <div><dt>Ghế phân ngành</dt><dd><a href="/phan-nganh">
+          {seats.filter((s) => s.status === "open").length}/{seats.length} ghế còn trống</a></dd></div> : null}
+      </dl> : null}
+      {c.description ? <div className="ep-prose"><RichText text={c.description} /></div> : null}
+      <h2 className="h-display h2 ep-h2">Hội viên công khai</h2>
       {memberList(items)}
     </> };
   }
@@ -81,9 +91,9 @@ async function details(path: string, search: Record<string, string | string[] | 
     if (!seats.length) return null;
     const names = new Map(site.chapters.map((c) => [c.id, c.name]));
     return { title: `Phân ngành VSIC ${industry[1]}`, demo: seats.every((s) => s.demo), body: <ul className="ep-cards">
-      {seats.map((s) => <li key={s.id} className="ep-card"><h3>{s.name}</h3>
-        <p>{[names.get(s.chapter_id), s.segment].filter(Boolean).join(", ")}</p><p>{SEAT_STATUS[s.status]}</p>
-        {s.demo ? <p className="ep-sub">Dữ liệu demo</p> : s.status !== "held" ? <a className="btn btn-outline" href={`/gia-nhap/nop-don?ghe=${s.id}`}>{s.status === "open" ? "Nộp đơn ghế này" : "Đăng ký chờ ghế"}</a> : null}
+      {seats.map((s) => <li key={s.id} className="ep-card"><span className={`ep-st ${s.status}`}>{SEAT_STATUS[s.status]}</span><h3>{s.name}</h3>
+        <p>{[names.get(s.chapter_id), s.segment].filter(Boolean).join(" · ")}</p>
+        {s.demo ? <p className="ep-sub">Dữ liệu demo</p> : s.status !== "held" ? <a className={`btn ${s.status === "open" ? "btn-primary" : "btn-outline"} ep-card-btn`} href={`/gia-nhap/nop-don?ghe=${s.id}`}>{s.status === "open" ? "Nộp đơn ghế này" : "Đăng ký chờ ghế"}</a> : null}
       </li>)}
     </ul> };
   }
@@ -93,8 +103,17 @@ async function details(path: string, search: Record<string, string | string[] | 
 export async function EpcDirectory({ path, search }: { path: string; search: Record<string, string | string[] | undefined> }) {
   const found = await details(path, search);
   if (!found) notFound();
+  const crumb = path === "/hoi-vien" ? null : path.startsWith("/hoi-vien/") ? { href: "/hoi-vien", label: "Danh bạ hội viên" }
+    : path.startsWith("/chi-hoi/") ? { href: "/chi-hoi", label: "Các Chi hội" } : { href: "/phan-nganh", label: "Tra cứu ghế phân ngành" };
   return <>
-    <header className="ep-hero"><div className="container"><h1 className="h-display">{found.title}</h1></div></header>
+    <header className="ep-hero"><div className="container">
+      <nav className="cr-crumb" aria-label="Đường dẫn">
+        <a href="/">Trang chủ</a><span aria-hidden="true">/</span>
+        {crumb ? <><a href={crumb.href}>{crumb.label}</a><span aria-hidden="true">/</span></> : null}
+        <span aria-current="page">{found.title}</span>
+      </nav>
+      <h1 className="h-display">{found.title}</h1>
+    </div></header>
     <section className="ep-sec"><div className="container">{found.body}</div></section>
   </>;
 }

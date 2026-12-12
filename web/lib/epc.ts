@@ -116,6 +116,24 @@ export const PORTAL_PAGES: Record<string, string> = {
   "/thanh-vien/khieu-nai": "Giải trình và khiếu nại", "/thanh-vien/phien-quoc-te": "Phiên quốc tế",
   "/thanh-vien/doan-khao-sat": "Đoàn khảo sát",
 };
+/** Menu cổng hội viên chia nhóm (mọi đường dẫn trong PORTAL_PAGES phải nằm trong đúng 1 nhóm) */
+export const PORTAL_GROUPS: { label: string; items: string[] }[] = [
+  { label: "Tổng quan", items: ["/thanh-vien", "/thanh-vien/thong-bao"] },
+  { label: "Hồ sơ và hội phí", items: ["/thanh-vien/ho-so", "/thanh-vien/nguoi-dai-dien", "/thanh-vien/hoi-phi", "/thanh-vien/tai-khoan"] },
+  { label: "Sinh hoạt Chi hội", items: ["/thanh-vien/phien-hop", "/thanh-vien/dang-cai", "/thanh-vien/khach-moi", "/thanh-vien/tam-hoan", "/thanh-vien/danh-ba"] },
+  { label: "Kết nối kinh doanh", items: ["/thanh-vien/nhu-cau", "/thanh-vien/phu-hop", "/thanh-vien/co-hoi", "/thanh-vien/gap-1-1", "/thanh-vien/ket-qua", "/thanh-vien/bang-diem"] },
+  { label: "Chương trình", items: ["/thanh-vien/mua-chung", "/thanh-vien/giai-phap", "/thanh-vien/dao-tao", "/thanh-vien/bao-cao",
+    "/thanh-vien/nhom-chuoi-gia-tri", "/thanh-vien/phien-quoc-te", "/thanh-vien/doan-khao-sat"] },
+  { label: "Quản trị và minh bạch", items: ["/thanh-vien/tai-lieu", "/thanh-vien/bieu-quyet", "/thanh-vien/khieu-nai"] },
+];
+
+/** Mục menu đang mở: trang chi tiết (/thanh-vien/co-hoi/12, /nhu-cau/moi…) sáng mục cha */
+export function portalSection(path: string) {
+  if (PORTAL_PAGES[path]) return path;
+  const parent = path.split("/").slice(0, 3).join("/");
+  return PORTAL_PAGES[parent] ? parent : "";
+}
+
 export const AUTH_PAGES: Record<string, string> = {
   "/dang-nhap": "Đăng nhập hội viên", "/quen-mat-khau": "Quên mật khẩu",
   "/kich-hoat": "Kích hoạt tài khoản", "/dat-lai-mat-khau": "Đặt lại mật khẩu",

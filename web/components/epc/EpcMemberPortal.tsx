@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
 import { errMsg } from "@/lib/api";
-import { PORTAL_PAGES, vnd } from "@/lib/epc";
+import { PORTAL_GROUPS, PORTAL_PAGES, portalSection, vnd } from "@/lib/epc";
 import { type EpcProfile, dateLabel, memberApi } from "@/lib/epc-member-client";
 import { EpcMeetingContent } from "./EpcMeetings";
 import { EpcConnectionContent } from "./EpcConnections";
@@ -22,16 +22,92 @@ export type EpcFee = {
 
 export const feeStatus = { pending: "Chờ thanh toán", overdue: "Quá hạn", paid: "Đã nhận", cancelled: "Đã hủy" };
 
-function PageHeading({ title, text }: { title: string; text?: string }) {
+function PageHeading({ title, text, eyebrow }: { title: string; text?: string; eyebrow?: string }) {
   return (
-    <section className="ep-hero"><div className="container">
+    <section className="ep-hero ep-hero-sm"><div className="container">
+      {eyebrow ? <p className="ep-eyebrow">{eyebrow}</p> : null}
       <h1 className="h-display">{title}</h1>{text ? <p className="cr-lead">{text}</p> : null}
     </div></section>
   );
 }
 
+const Svg = ({ id }: { id: string }) => <svg className="icon" aria-hidden="true"><use href={`#i-${id}`} /></svg>;
+
+const QUICK = [
+  { href: "/thanh-vien/phien-hop", icon: "users", title: "Phiên họp", text: "Lịch sinh hoạt, điểm danh và tài liệu phiên" },
+  { href: "/thanh-vien/nhu-cau/moi", icon: "chat", title: "Đăng nhu cầu", text: "Mua, bán, hợp tác để Chi hội gợi ý ghép cặp" },
+  { href: "/thanh-vien/co-hoi/moi", icon: "spark", title: "Trao cơ hội", text: "Giới thiệu khách hàng cho hội viên khác" },
+  { href: "/thanh-vien/bang-diem", icon: "gauge", title: "Bảng điểm", text: "Chuyên cần, cơ hội trao và gặp 1-1 trong kỳ" },
+  { href: "/thanh-vien/hoi-phi", icon: "wallet", title: "Hội phí", text: "Khoản thu, hạn nộp và mã QR chuyển khoản" },
+  { href: "/thanh-vien/ho-so", icon: "brief", title: "Hồ sơ doanh nghiệp", text: "Giới thiệu và hiển thị trong danh bạ" },
+];
+
+const initials = (name: string) => {
+  const parts = name.trim().split(/\s+/);
+  return ((parts.at(-2)?.[0] ?? "") + (parts.at(-1)?.[0] ?? "")).toUpperCase() || "?";
+};
+
+function Welcome({ profile }: { profile: EpcProfile }) {
+  return (
+    <>
+      <div className="ep-welcome">
+        <span className="ep-avatar" aria-hidden="true">{initials(profile.full_name)}</span>
+        <div>
+          <p className="ep-eyebrow">Xin chào</p>
+          <h2>{profile.full_name}</h2>
+          <p>{profile.company}</p>
+          {profile.chapters.length || profile.founding_at ? (
+            <div className="ep-chips">
+              {profile.chapters.map((c) => <span className="ep-chip" key={c.id}>{c.name}</span>)}
+              {profile.founding_at ? <span className="ep-chip gold">Hội viên sáng lập</span> : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <ul className="ep-quick" aria-label="Thao tác nhanh">
+        {QUICK.map((q) => (
+          <li key={q.href}><a href={q.href}>
+            <span className="ep-quick-i"><Svg id={q.icon} /></span>
+            <b>{q.title}</b><small>{q.text}</small>
+          </a></li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Menu cổng hội viên: cột trái trên máy tính, gập thành nút trên điện thoại */
+function PortalNav({ path, onLogout }: { path: string; onLogout?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const current = portalSection(path);
+  return (
+    <aside className="ep-pside">
+      <button type="button" className="ep-pside-btn" aria-expanded={open} aria-controls="ep-pnav" onClick={() => setOpen(!open)}>
+        <Svg id="menu" /><span>Menu cổng hội viên</span><b>{PORTAL_PAGES[current] ?? ""}</b>
+      </button>
+      <nav id="ep-pnav" className={open ? "ep-pnav open" : "ep-pnav"} aria-label="Cổng hội viên">
+        {PORTAL_GROUPS.map((g) => (
+          <div key={g.label}>
+            <p>{g.label}</p>
+            {g.items.map((url) => (
+              <a key={url} href={url} aria-current={current === url ? "page" : undefined}>{PORTAL_PAGES[url]}</a>
+            ))}
+          </div>
+        ))}
+        {onLogout ? <button type="button" className="ep-pnav-out" onClick={onLogout}>Đăng xuất</button> : null}
+      </nav>
+    </aside>
+  );
+}
+
 function Message({ children, ok = false }: { children: ReactNode; ok?: boolean }) {
   return children ? <p className={ok ? "ep-note" : "form-alert show"} role={ok ? "status" : "alert"}>{children}</p> : null;
+}
+
+/** ?next= chỉ nhận trang trong cổng hội viên (chống chuyển hướng ra ngoài) */
+function safeNext() {
+  const next = new URLSearchParams(location.search).get("next") ?? "";
+  return /^\/thanh-vien(?:[/?]|$)/.test(next) && !next.includes("\\") ? next : "/thanh-vien";
 }
 
 export function EpcAuthPage({ path, title }: { path: string; title: string }) {
@@ -43,8 +119,18 @@ export function EpcAuthPage({ path, title }: { path: string; title: string }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!login && !forgot) {
-      setToken(new URLSearchParams(location.hash.slice(1)).get("ma") ?? "");
+    // Đã đăng nhập mà mở /dang-nhap (vd. bấm "Đăng nhập" trên đầu trang) → vào thẳng cổng hội viên.
+    // Dùng fetch thường: memberApi gặp 401 sẽ chuyển về chính trang này.
+    if (login) {
+      void fetch("/api/epc/member/profile", { credentials: "same-origin", cache: "no-store" }).then((r) => {
+        if (r.ok) location.replace(safeNext());
+      }, () => {});
+      return;
+    }
+    if (!forgot) {
+      // Giữ mã đã đọc: effect có thể chạy lại (React Strict Mode) sau khi mã đã được xoá khỏi địa chỉ
+      const ma = new URLSearchParams(location.hash.slice(1)).get("ma") ?? "";
+      setToken((old) => old || ma);
       if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
     }
   }, [login, forgot]);
@@ -69,8 +155,7 @@ export function EpcAuthPage({ path, title }: { path: string; title: string }) {
         }
         await memberApi.post(path === "/kich-hoat" ? "/auth/activate" : "/auth/reset", { token, password: form.get("password") });
       }
-      const next = new URLSearchParams(location.search).get("next") ?? "";
-      location.assign(/^\/thanh-vien(?:[/?]|$)/.test(next) && !next.includes("\\") ? next : "/thanh-vien");
+      location.assign(safeNext());
     } catch (e) {
       setError(errMsg(e));
     } finally {
@@ -185,9 +270,13 @@ function Fees() {
   return (
     <ul className="ep-cards">
       {data.map((f) => (
-        <li className="ep-card" key={f.id}>
-          <h2>{f.title}</h2><p><b>{vnd(f.amount)}</b></p>
-          <p>{feeStatus[f.status]} · Hạn {dateLabel(f.due_on)}</p>
+        <li className="ep-card ep-fee" key={f.id}>
+          <div className="ep-fee-top">
+            <h2>{f.title}</h2>
+            <span className={`ep-st ${f.status === "paid" ? "open" : f.status === "overdue" ? "bad" : f.status === "pending" ? "held" : ""}`}>{feeStatus[f.status]}</span>
+          </div>
+          <p className="ep-price">{vnd(f.amount)}</p>
+          <p className="ep-sub">Hạn nộp {dateLabel(f.due_on)}</p>
           {f.bank_reference ? <p>Mã giao dịch {f.bank_reference}</p> : null}
           {f.qr ? <details><summary>Thông tin và mã QR chuyển khoản</summary>
             <FeeQr value={f.qr} /><p>{f.bank_name} · {f.bank_account}</p>
@@ -222,7 +311,7 @@ function AccountSettings({ profile }: { profile: EpcProfile }) {
     <p>Email đăng nhập <strong>{profile.email}</strong></p>
     <Message>{error}</Message><Message ok>{message}</Message>
     <label className="fld">Mật khẩu hiện tại<input name="current_password" autoComplete="current-password" required type="password" maxLength={200} /></label>
-    <label className="fld">Mật khẩu mới<input name="new_password" autoComplete="new-password" required type="password" minLength={10} maxLength={200} /></label>
+    <label className="fld">Mật khẩu mới<input name="new_password" autoComplete="new-password" required type="password" minLength={8} maxLength={200} /></label>
     <button className="btn btn-primary" disabled={busy}>Đổi mật khẩu</button>
   </form>;
 }
@@ -239,22 +328,13 @@ export function EpcPortalPage({ path, title }: { path: string; title: string }) 
   }
   return (
     <>
-      <PageHeading title={title} text={profile?.company} />
-      <section className="ep-sec"><div className="container ep-portal">
-        <nav className="ep-portal-nav" aria-label="Cổng hội viên">
-          {Object.entries(PORTAL_PAGES).map(([url, name]) => <a key={url} href={url} aria-current={path === url ? "page" : undefined}>{name}</a>)}
-          {profile ? <button className="btn btn-outline" onClick={logout}>Đăng xuất</button> : null}
-        </nav>
+      <PageHeading eyebrow={path === "/thanh-vien" ? undefined : "Cổng hội viên"} title={title} text={profile?.company} />
+      <section className="ep-sec ep-portal-sec"><div className="container ep-portal-grid">
+        <PortalNav path={path} onLogout={profile ? logout : undefined} />
+        <div className="ep-portal">
         <Message>{error}</Message>
-        {!profile && !error ? <p aria-live="polite">Đang tải hồ sơ…</p> : null}
-        {profile && path === "/thanh-vien" ? (
-          <div className="ep-card">
-            <h2>Chào {profile.full_name}</h2>
-            {profile.chapters.length ? <p>Chi hội {profile.chapters.map((c) => c.name).join(", ")}</p> : null}
-            {profile.founding_at ? <p>Hội viên sáng lập</p> : null}
-            <a href="/thanh-vien/hoi-phi">Xem hội phí</a>
-          </div>
-        ) : null}
+        {!profile && !error ? <p className="ep-loading" aria-live="polite">Đang tải hồ sơ…</p> : null}
+        {profile && path === "/thanh-vien" ? <Welcome profile={profile} /> : null}
         {profile && (path === "/thanh-vien/ho-so" || path === "/thanh-vien/nguoi-dai-dien") ? (
           <ProfileEditor profile={profile} save={setProfile} representatives={path.endsWith("/nguoi-dai-dien")} />
         ) : null}
@@ -266,6 +346,7 @@ export function EpcPortalPage({ path, title }: { path: string; title: string }) 
         {profile ? <EpcProgramContent path={path} profile={profile} /> : null}
         {profile ? <EpcActivityContent path={path} /> : null}
         {profile ? <EpcGovernanceContent path={path} profile={profile} /> : null}
+        </div>
       </div></section>
     </>
   );

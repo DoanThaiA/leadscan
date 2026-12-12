@@ -62,6 +62,9 @@ def test_kich_hoat_ho_so_thanh_toan_va_phan_quyen(client, epc_admin, c89_admin, 
         db.commit()
     secretary = _login(email, EPC)
     assert secretary.get(f"{ADM}/fees").json()["items"] == []
+    # hộp thư nhận đơn nhận thông tin mọi Chi hội: nhân viên Chi hội không đổi được
+    content = epc_admin.get(f"{ADM}/content").json()
+    assert secretary.put(f"{ADM}/content", json=content | {"notify_email": "ngoai@example.test"}).status_code in (403, 404)
     assert secretary.get(f"{ADM}/applications").json()["items"] == []
     assert epc_admin.put(f"{ADM}/staff/{staff_id}", json={"chapter_ids": [another_chapter]}).status_code == 200
     url = f"{ADM}/fees/{created['id']}/reconcile"

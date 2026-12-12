@@ -12,7 +12,7 @@ import { themeVars } from "@/lib/sites";
 export async function generateMetadata(): Promise<Metadata> {
   const site = await currentSite();
   return {
-    title: { absolute: `Quản trị sự kiện ${site.name}`, template: `%s · Quản trị ${site.name}` },
+    title: { absolute: site.key === "epc" ? "Quản trị EPC" : `Quản trị sự kiện ${site.name}`, template: `%s · Quản trị ${site.name}` },
     robots: { index: false, follow: false },
   };
 }

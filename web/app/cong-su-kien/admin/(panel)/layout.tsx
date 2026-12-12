@@ -12,28 +12,32 @@ import { canOpen } from "@/lib/admin/access";
 import { api } from "@/lib/admin/api";
 
 // Cổng quản lý sự kiện và hội viên CLB; riêng EPC có thêm website (nội dung, ghế, đơn gia nhập). Không có khách hàng / thanh toán / bài viết của LeadScan
-const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
-  { href: "/admin", label: "Tổng quan", icon: "chart", sites: ["epc"] },
-  { href: "/admin/su-kien", label: "Sự kiện", icon: "ticket" },
-  { href: "/admin/su-kien/dang-ky", label: "Đăng ký sự kiện", icon: "users" },
-  { href: "/admin/don-gia-nhap", label: "Đơn gia nhập", icon: "note", sites: ["epc"] },
-  { href: "/admin/hoi-vien", label: "Hội viên CLB", icon: "user" },
-  { href: "/admin/phan-nganh", label: "Chi hội & ghế", icon: "layers", sites: ["epc"] },
-  { href: "/admin/hoi-phi", label: "Hội phí", icon: "wallet", sites: ["epc"] },
-  { href: "/admin/phien-hop", label: "Phiên họp EPC", icon: "calendar", sites: ["epc"] },
-  { href: "/admin/co-hoi", label: "Cơ hội EPC", icon: "note", sites: ["epc"] },
-  { href: "/admin/ket-qua", label: "Kết quả", icon: "note", sites: ["epc"] },
-  { href: "/admin/bang-diem", label: "Bảng điểm", icon: "chart", sites: ["epc"] },
-  { href: "/admin/tai-lieu", label: "Tài liệu và NDA", icon: "lock", sites: ["epc"] },
-  { href: "/admin/mua-chung", label: "Mua chung và combo", icon: "wallet", sites: ["epc"] },
-  { href: "/admin/dao-tao", label: "Đào tạo và nhóm ngành", icon: "book", sites: ["epc"] },
-  { href: "/admin/doi-tac-quoc-te", label: "Đối tác quốc tế", icon: "users", sites: ["epc"] },
-  { href: "/admin/bieu-quyet", label: "Biểu quyết và bầu cử", icon: "note", sites: ["epc"] },
-  { href: "/admin/khieu-nai", label: "Giải trình và khiếu nại", icon: "note", sites: ["epc"] },
-  { href: "/admin/nhan-vien", label: "Phân quyền Chi hội", icon: "users", sites: ["epc"] },
-  { href: "/admin/noi-dung", label: "Nội dung website", icon: "edit", sites: ["epc"] },
-  { href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key" },
+// group: nhóm trên menu EPC (cổng CEO 1989 ít mục nên không chia nhóm)
+const NAV: { href: string; label: string; icon: string; sites?: string[]; group?: string }[] = [
+  { href: "/admin", label: "Tổng quan", icon: "home", sites: ["epc"] },
+  { href: "/admin/don-gia-nhap", label: "Đơn gia nhập", icon: "mail", sites: ["epc"], group: "Hội viên" },
+  { href: "/admin/hoi-vien", label: "Hội viên CLB", icon: "user", group: "Hội viên" },
+  { href: "/admin/phan-nganh", label: "Chi hội & ghế", icon: "layers", sites: ["epc"], group: "Hội viên" },
+  { href: "/admin/hoi-phi", label: "Hội phí", icon: "wallet", sites: ["epc"], group: "Hội viên" },
+  { href: "/admin/nhan-vien", label: "Phân quyền Chi hội", icon: "users", sites: ["epc"], group: "Hội viên" },
+  { href: "/admin/su-kien", label: "Sự kiện", icon: "ticket", group: "Sinh hoạt" },
+  { href: "/admin/su-kien/dang-ky", label: "Đăng ký sự kiện", icon: "receipt", group: "Sinh hoạt" },
+  { href: "/admin/phien-hop", label: "Phiên họp EPC", icon: "calendar", sites: ["epc"], group: "Sinh hoạt" },
+  { href: "/admin/co-hoi", label: "Cơ hội EPC", icon: "spark", sites: ["epc"], group: "Kết nối kinh doanh" },
+  { href: "/admin/ket-qua", label: "Kết quả", icon: "target", sites: ["epc"], group: "Kết nối kinh doanh" },
+  { href: "/admin/bang-diem", label: "Bảng điểm", icon: "chart", sites: ["epc"], group: "Kết nối kinh doanh" },
+  { href: "/admin/tai-lieu", label: "Tài liệu và NDA", icon: "lock", sites: ["epc"], group: "Kết nối kinh doanh" },
+  { href: "/admin/mua-chung", label: "Mua chung và combo", icon: "tag", sites: ["epc"], group: "Chương trình" },
+  { href: "/admin/dao-tao", label: "Đào tạo và nhóm ngành", icon: "book", sites: ["epc"], group: "Chương trình" },
+  { href: "/admin/doi-tac-quoc-te", label: "Đối tác quốc tế", icon: "building", sites: ["epc"], group: "Chương trình" },
+  { href: "/admin/bieu-quyet", label: "Biểu quyết và bầu cử", icon: "vote", sites: ["epc"], group: "Quản trị Chi hội" },
+  { href: "/admin/khieu-nai", label: "Giải trình và khiếu nại", icon: "note", sites: ["epc"], group: "Quản trị Chi hội" },
+  { href: "/admin/noi-dung", label: "Nội dung website", icon: "edit", sites: ["epc"], group: "Website" },
+  { href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key", group: "Website" },
 ];
+
+// Thứ tự menu cổng CEO 1989 (không chia nhóm)
+const FLAT = ["/admin/su-kien", "/admin/su-kien/dang-ky", "/admin/hoi-vien", "/admin/tai-khoan"];
 
 function active(path: string): string {
   if (path.startsWith("/admin/su-kien/dang-ky")) return "/admin/su-kien/dang-ky";
@@ -61,6 +65,20 @@ function Shell({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => setOpen(false), [path]);
+
+  const visible = NAV.filter((n) => (!n.sites || n.sites.includes(site.key)) && mayOpen(n.href));
+  const groups: [string, typeof NAV][] = [];
+  for (const n of visible) {
+    const g = groups.find(([label]) => label === (n.group ?? ""));
+    if (g) g[1].push(n);
+    else groups.push([n.group ?? "", [n]]);
+  }
+  const link = (n: (typeof NAV)[number]) => (
+    <Link key={n.href} href={n.href} className={on === n.href ? "on" : undefined} aria-current={on === n.href ? "page" : undefined}>
+      <Icon name={n.icon} />
+      {n.label}
+    </Link>
+  );
 
   async function logout() {
     await api.post("/auth/logout").catch(() => {});
@@ -91,14 +109,20 @@ function Shell({ children }: { children: ReactNode }) {
 
       <aside className={open ? "adm-side open" : "adm-side"}>
         <Link href="/admin" className="adm-logo" style={{ gap: 10 }}>{logo}</Link>
-        <nav className="adm-nav" aria-label="Quản trị sự kiện">
-          {NAV.filter((n) => (!n.sites || n.sites.includes(site.key)) && mayOpen(n.href)).map((n) => (
-            <Link key={n.href} href={n.href} className={on === n.href ? "on" : undefined} aria-current={on === n.href ? "page" : undefined}>
-              <Icon name={n.icon} />
-              {n.label}
-            </Link>
-          ))}
-        </nav>
+        {site.key === "epc" ? (
+          <nav className="adm-nav grouped" aria-label="Quản trị EPC">
+            {groups.map(([label, items]) => (
+              <div key={label || "_"} className="adm-nav-group">
+                {label ? <p className="adm-nav-hd adm-nav-lbl">{label}</p> : null}
+                {items.map(link)}
+              </div>
+            ))}
+          </nav>
+        ) : (
+          <nav className="adm-nav" aria-label="Quản trị sự kiện">
+            {FLAT.map((href) => visible.find((n) => n.href === href)).filter((n) => n !== undefined).map(link)}
+          </nav>
+        )}
         <div className="adm-side-foot">
           <div className="adm-me">
             <span className="adm-avatar">{initials(user.full_name)}</span>

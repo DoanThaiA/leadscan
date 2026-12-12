@@ -1,8 +1,80 @@
-.ep-portal{display:grid;gap:24px}
-.ep-portal-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.ep-portal-nav a{padding:8px 12px;border-radius:8px;color:var(--blue)}
-.ep-portal-nav a[aria-current="page"]{font-weight:700;background:var(--blue-50)}
+/* Cổng hội viên EPC: menu nhóm bên trái + nội dung, trang tổng quan */
+.ep-hero-sm{padding:22px 0 34px}
+.ep-hero-sm h1{font-size:clamp(28px,3.4vw,40px)}
+.ep-hero-sm .cr-lead{margin-top:8px;font-size:16.5px}
+.ep-eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--yellow-600);margin-bottom:6px}
+
+.ep-portal-sec{padding-top:36px}
+.ep-portal-grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;align-items:start}
+.ep-pside{position:sticky;top:96px;max-height:calc(100dvh - 112px);overflow:auto;scrollbar-width:thin;padding-bottom:8px}
+.ep-pside-btn{display:none}
+.ep-pnav{display:grid;gap:18px}
+.ep-pnav>div{display:grid;gap:2px}
+.ep-pnav p{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);padding:0 12px 4px}
+.ep-pnav a{display:block;padding:7px 12px;border-radius:8px;border-left:3px solid transparent;font-size:14.5px;line-height:1.4;color:var(--ink-2);transition:background .12s,color .12s}
+.ep-pnav a:hover{background:var(--blue-50);color:var(--blue)}
+.ep-pnav a[aria-current=page]{background:var(--blue-50);border-left-color:var(--yellow);color:var(--blue);font-weight:600}
+.ep-pnav-out{justify-self:start;margin-left:12px;padding:6px 0;background:none;border:0;font:inherit;font-size:14.5px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ep-pnav-out:hover{color:#B42318}
+
+.ep-portal{display:grid;gap:22px;align-content:start;min-width:0}
+.ep-portal>.btn{justify-self:start}
+.ep-portal>h2{font-family:var(--head);font-size:clamp(20px,2vw,24px);color:var(--ink);margin-top:6px}
+.ep-portal .ep-card h2{font-family:var(--head);font-size:18px;line-height:1.35;margin:0;color:var(--blue)}
+.ep-portal .ep-card h3 a:hover{text-decoration:underline}
+.ep-portal .ep-card .btn{align-self:flex-start}
+.ep-portal>.fld{max-width:360px}
+.ep-loading{color:var(--muted)}
 .ep-portal-form{max-width:620px;display:grid;gap:18px}
 .ep-portal-form .btn{justify-self:start}
-.ep-portal .ep-card h2{font-size:1.2rem;margin:0}
 .ep-portal .ep-card img{max-width:100%;height:auto}
+
+/* Tổng quan */
+.ep-welcome{position:relative;overflow:hidden;display:flex;align-items:center;gap:22px;padding:28px 30px;border-radius:18px;background:linear-gradient(125deg,var(--blue) 0%,var(--blue-800) 100%);color:#fff}
+.ep-welcome::after{content:"";position:absolute;right:-70px;top:-90px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 68%);pointer-events:none}
+.ep-welcome h2{font-family:var(--head);font-size:clamp(22px,2.4vw,28px);line-height:1.2;color:#fff}
+.ep-welcome p{opacity:.9}
+.ep-welcome .ep-eyebrow{color:#FFD3B5;opacity:1;margin:0 0 2px}
+.ep-avatar{flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--yellow-600);box-shadow:0 0 0 4px rgba(255,255,255,.18);color:#fff;font-family:var(--head);font-size:23px;font-weight:700}
+.ep-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ep-chip{padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:600}
+.ep-chip.gold{background:var(--yellow-600)}
+.ep-quick{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:14px}
+.ep-quick a{display:grid;align-content:start;gap:4px;height:100%;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;transition:border-color .15s,box-shadow .15s,transform .15s}
+.ep-quick a:hover{border-color:var(--blue-100);box-shadow:0 16px 32px -20px rgba(0,30,60,.4);transform:translateY(-2px)}
+.ep-quick-i{display:grid;place-items:center;width:40px;height:40px;margin-bottom:8px;border-radius:10px;background:var(--yellow-50);color:var(--yellow-600)}
+.ep-quick-i .icon{width:20px;height:20px}
+.ep-quick b{color:var(--ink);font-size:15.5px}
+.ep-quick small{color:var(--muted);font-size:13.5px;line-height:1.45}
+
+/* Hội phí */
+.ep-fee-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ep-fee .ep-price{font-family:var(--head);font-size:26px;font-weight:700;line-height:1.2;color:var(--ink)}
+.ep-fee details{margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
+.ep-fee summary{cursor:pointer;font-weight:600;color:var(--blue)}
+.ep-fee details[open] summary{margin-bottom:10px}
+.ep-fee details img{border:1px solid var(--line);border-radius:12px}
+.ep-st.bad{background:#FEE4E2;color:#B42318}
+
+@media (max-width:900px){
+  .ep-portal-sec{padding-top:20px}
+  .ep-portal-grid{grid-template-columns:1fr;gap:18px}
+  .ep-pside{position:static;max-height:none;overflow:visible;padding:0}
+  .ep-pside-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
+  .ep-pside-btn .icon{color:var(--blue)}
+  .ep-pside-btn b{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--blue);font-size:14px}
+  .ep-pside-btn[aria-expanded=true]{border-color:var(--blue)}
+  .ep-pnav{display:none;margin-top:10px;padding:16px 6px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 20px 40px -28px rgba(0,30,60,.45)}
+  .ep-pnav.open{display:grid}
+  .ep-pnav>div{grid-template-columns:1fr 1fr;column-gap:4px}
+  .ep-pnav p{grid-column:1/-1}
+  .ep-welcome{flex-direction:column;align-items:flex-start;gap:14px;padding:22px}
+  .ep-avatar{width:56px;height:56px;font-size:19px}
+}
+@media (max-width:560px){
+  .ep-quick{grid-template-columns:1fr 1fr;gap:10px}
+  .ep-quick a{padding:14px}
+  .ep-quick-i{width:36px;height:36px;margin-bottom:4px}
+  .ep-quick small{display:none}
+}
+@media (max-width:420px){.ep-pnav>div{grid-template-columns:1fr}}

@@ -24,7 +24,7 @@ from app.models_epc_members import EpcAccessToken, EpcAccount, EpcFee, EpcStaffC
 from app.routes.epc import _iso, _lock_keys, load_content
 from app.services.embedding import fold
 from app.services.epc_catalog import DEMO_CHAPTERS, DEMO_MEMBERS, show_examples
-from app.schemas import Email, Line, LoginIn, PasswordChangeIn
+from app.schemas import Email, Line, LoginIn
 from app.security import DUMMY_HASH, add_hit, client_ip, hash_password, rate_limited, sha256, verify_password
 from app.services import club_members, notify
 from app.services.events import today_vn
@@ -38,9 +38,17 @@ public = APIRouter(prefix="/api/epc")
 Positive = Annotated[int, Field(gt=0)]
 
 
+MIN_PASSWORD = 8  # giống lúc kích hoạt / đặt lại, để đổi mật khẩu không đòi dài hơn mật khẩu đang dùng
+
+
 class PasswordLinkIn(BaseModel):
     token: str = Field(min_length=20, max_length=120)
-    password: str = Field(min_length=8, max_length=200)
+    password: str = Field(min_length=MIN_PASSWORD, max_length=200)
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(max_length=200)
+    new_password: str = Field(min_length=MIN_PASSWORD, max_length=200)
 
 
 class ForgotIn(BaseModel):

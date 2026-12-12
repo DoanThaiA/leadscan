@@ -40,8 +40,8 @@ function LoginForm() {
         <img src={site.logo} alt={site.name} style={{ height: 88, width: "auto" }} />
       </div>
       <div style={{ textAlign: "center" }}>
-        <h1>Quản trị sự kiện</h1>
-        <p className="muted" style={{ marginTop: 4 }}>Dành cho ban tổ chức {site.name}</p>
+        <h1>{site.key === "epc" ? "Quản trị EPC" : "Quản trị sự kiện"}</h1>
+        <p className="muted" style={{ marginTop: 4 }}>{site.key === "epc" ? "Dành cho ban thư ký và nhân viên Chi hội EPC" : `Dành cho ban tổ chức ${site.name}`}</p>
       </div>
       {error ? <div className="adm-alert" role="alert">{error}</div> : null}
       <div className="adm-field">

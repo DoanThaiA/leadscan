@@ -54,9 +54,12 @@ export async function EpcRoute({ path }: { path: string }) {
     {programKind ? <Programs kind={programKind} /> : null}
     {activity ? <Activities {...activity} /> : null}
     {isNews && (news.length || path === "/tin-tuc") ? <section className="ep-sec"><div className="container">
-      {up === "/tin-tuc" ? <h2>Bài viết khác</h2> : null}
+      {up === "/tin-tuc" ? <h2 className="h-display h2 ep-h2">Bài viết khác</h2> : null}
       {news.length ? <ul className="ep-cards">{news.slice(0, up === "/tin-tuc" ? 3 : news.length).map((p) => (
-        <li className="ep-card" key={p.path}><h3><a href={p.path}>{p.title}</a></h3></li>
+        <li className="ep-card ep-link-card" key={p.path}>
+          {p.updated_at ? <span className="ep-sub">{new Date(p.updated_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</span> : null}
+          <h3><a href={p.path}>{p.title}</a></h3>
+        </li>
       ))}</ul> : <p className="ep-note">Tin hoạt động sẽ được cập nhật tại đây.</p>}
     </div></section> : null}
   </>;
@@ -67,9 +70,9 @@ async function Opportunities() {
   const labels = { buy: "Nhu cầu mua", sell: "Nhu cầu bán", cooperate: "Nhu cầu hợp tác" };
   return <section className="ep-sec"><div className="container">
     {items.length ? <ul className="ep-cards">{items.map((item, i) => <li key={i} className="ep-card">
-      <h2>{labels[item.kind]}</h2><p>{item.summary}</p>
+      <span className="ep-tag">{labels[item.kind]}</span><p>{item.summary}</p>
     </li>)}</ul> : <p className="ep-note">Chưa có nhu cầu được phép công bố.</p>}
-    <a className="btn btn-outline" href="/dang-nhap?next=%2Fthanh-vien%2Fphu-hop">Đăng nhập để xem gợi ý ghép cặp</a>
+    <div className="ep-btn"><a className="btn btn-outline" href="/dang-nhap?next=%2Fthanh-vien%2Fphu-hop">Đăng nhập để xem gợi ý ghép cặp</a></div>
   </div></section>;
 }
 
@@ -77,9 +80,10 @@ async function Activities({ kinds, href }: { kinds: string[]; href: string }) {
   const items = (await Promise.all(kinds.map(fetchEpcActivities))).flat();
   return <section className="ep-sec"><div className="container">
     {items.length ? <ul className="ep-cards">{items.map((p) => <li key={p.id} className="ep-card">
-      <h2>{p.title}</h2><p>{p.summary}</p>
-      {p.starts_at ? <p>{new Date(p.starts_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} · {p.venue}</p> : null}
-      <a className="btn btn-outline" href={`/dang-nhap?next=${encodeURIComponent(href)}`}>Xem trên cổng hội viên</a>
+      {p.starts_at ? <span className="ep-tag">{new Date(p.starts_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" })}</span> : null}
+      <h3>{p.title}</h3><p>{p.summary}</p>
+      {p.venue ? <p className="ep-sub">{p.venue}</p> : null}
+      <a className="btn btn-outline ep-card-btn" href={`/dang-nhap?next=${encodeURIComponent(href)}`}>Xem trên cổng hội viên</a>
     </li>)}</ul> : <p className="ep-note">Ban thư ký sẽ công bố nội dung tại đây.</p>}
   </div></section>;
 }
@@ -88,9 +92,9 @@ async function Programs({ kind }: { kind: string }) {
   const programs = await fetchEpcPrograms(kind);
   return <section className="ep-sec"><div className="container">
     {programs.length ? <ul className="ep-cards">{programs.map((p) => <li key={p.id} className="ep-card">
-      <h2>{p.title}</h2><p>{p.summary}</p>{p.industry ? <p>{p.industry}</p> : null}
-      <p>Hạn đăng ký {p.closes_on.split("-").reverse().join("/")}</p>
-      <a className="btn btn-outline" href={`/dang-nhap?next=${encodeURIComponent(`/thanh-vien/mua-chung/${p.id}`)}`}>Đăng nhập để tham gia</a>
+      <span className="ep-tag">Hạn đăng ký {p.closes_on.split("-").reverse().join("/")}</span>
+      <h3>{p.title}</h3><p>{p.summary}</p>{p.industry ? <p className="ep-sub">{p.industry}</p> : null}
+      <a className="btn btn-primary ep-card-btn" href={`/dang-nhap?next=${encodeURIComponent(`/thanh-vien/mua-chung/${p.id}`)}`}>Đăng nhập để tham gia</a>
     </li>)}</ul> : <p className="ep-note">Chưa có chương trình đang nhận đăng ký.</p>}
   </div></section>;
 }
@@ -100,7 +104,7 @@ async function Stories() {
   const kinds = { revenue: "Doanh thu mới", savings: "Chi phí tiết kiệm", capital: "Vốn và ưu đãi" };
   return <section className="ep-sec"><div className="container">
     {items.length ? <ul className="ep-cards">{items.map((item) => <li key={item.id} className="ep-card">
-      <h2>{kinds[item.kind]}</h2><p style={{ whiteSpace: "pre-wrap" }}>{item.story}</p>
+      <span className="ep-tag">{kinds[item.kind]}</span><p style={{ whiteSpace: "pre-wrap" }}>{item.story}</p>
     </li>)}</ul> : <p className="ep-note">Chưa có câu chuyện được công bố.</p>}
   </div></section>;
 }

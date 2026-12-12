@@ -41,6 +41,10 @@ const ICONS: Record<string, ReactNode> = {
   brief: <><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20" /></>,
   download: <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />,
   refresh: <path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M21 4v5h-5M3 20v-5h5" />,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  book: <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />,
+  chart: <path d="M3 3v18h18M7 15l4-4 3 3 5-6" />,
+  vote: <><path d="M9 12l2 2 4-4" /><path d="M5 8V4h14v4M3 8h18v12H3z" /></>,
 };
 
 export function Icon({ name, size }: { name: keyof typeof ICONS | string; size?: number }) {

@@ -102,7 +102,10 @@ def _partner(db: Session, a: EpcAccount, chapter_id: int) -> bool:
 
 def _detail(db: Session, p: EpcProgram, *, a: EpcAccount | None = None) -> dict:
     stmt = select(EpcQuote).where(EpcQuote.program_id == p.id).order_by(EpcQuote.price, EpcQuote.id)
-    if a:
+    if a and p.status == "draft":
+        # đang nhận báo giá: đối tác chỉ thấy báo giá của mình, không xem được giá của nhà cung cấp khác
+        stmt = stmt.where(EpcQuote.account_id == a.id)
+    elif a:
         stmt = stmt.where(EpcQuote.status == "approved")
     result = _program(p) | {"terms": p.terms, "disclosure": p.disclosure, "unit": p.unit,
                            "quotes": [_quote(q) for q in db.scalars(stmt)]}
@@ -180,7 +183,7 @@ def withdraw(program_id: int, a: EpcAccount = Depends(current_account), db: Sess
 def _add_quote(db: Session, p: EpcProgram, body: QuoteIn, supplier: str, a: EpcAccount | None = None) -> dict:
     if p.kind != "bulk" or p.status != "draft" or p.closes_on < today_vn():
         raise HTTPException(409, "Chỉ tiếp nhận báo giá trước khi mở đợt mua chung.")
-    key = fold(supplier)
+    key = fold(supplier)[:180]
     if len(key) < 2 or not body.commission or not body.offer.strip():
         raise HTTPException(422, "Nhập nhà cung cấp, điều kiện và công khai hoa hồng, kể cả khi bằng 0.")
     old = db.scalar(select(EpcQuote.id).where(EpcQuote.program_id == p.id, EpcQuote.supplier_key == key))
@@ -199,7 +202,7 @@ def partner_quote(program_id: int, body: QuoteIn, a: EpcAccount = Depends(curren
     _belongs(db, a, p)
     if not _partner(db, a, p.chapter_id):
         raise HTTPException(403, "Dành cho Hội viên Đối tác giải pháp.")
-    return _add_quote(db, p, body, a.member.company, a)
+    return _add_quote(db, p, body, a.member.company[:180], a)
 
 
 @member.get("/solutions")

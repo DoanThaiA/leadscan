@@ -607,8 +607,9 @@ def guest_events_admin(_: AdminUser = Depends(require_perm("epc_site.view")), db
 def put_content(body: EpcContent, user: AdminUser = Depends(require_perm("epc_site.edit")), db: Session = Depends(get_db)):
     if user.role != "admin":
         old = load_content(db)
-        if any(getattr(body, f) != getattr(old, f) for f in ("fee_bank_bin", "fee_bank_account", "fee_bank_name")):
-            raise HTTPException(403, "Chỉ quản trị viên EPC được đổi tài khoản nhận hội phí.")
+        # hộp thư nhận đơn nhận thông tin liên hệ của mọi Chi hội → nhân viên đổi được là vượt phạm vi Chi hội
+        if any(getattr(body, f) != getattr(old, f) for f in ("fee_bank_bin", "fee_bank_account", "fee_bank_name", "notify_email")):
+            raise HTTPException(403, "Chỉ quản trị viên EPC được đổi tài khoản nhận hội phí và hộp thư nhận đơn.")
     out = body.model_dump(mode="json")
     row = db.get(SitePage, EPC_PAGE_KEY) or SitePage(key=EPC_PAGE_KEY)
     row.content, row.updated_by_id = json.dumps(out, ensure_ascii=False), user.id

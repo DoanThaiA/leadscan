@@ -101,7 +101,7 @@ export function ApplyForm({ kind, chapters, seats, guestEvents, consentText }: {
         <div className="reg-done show" ref={done} tabIndex={-1}>
           <div className="tick"><svg className="icon" aria-hidden="true"><use href="#i-check" /></svg></div>
           <h3>{waitlist ? "Đã nhận đăng ký chờ ghế" : member ? "Đã nhận đơn" : "Đã nhận đăng ký dự thử"}</h3>
-          <p>Lưu lại mã đơn này. Bạn cần mã và số điện thoại {v.phone} để tra cứu trạng thái.</p>
+          <p>Lưu lại mã đơn này. Bạn cần mã và số điện thoại <span style={{ whiteSpace: "nowrap" }}>{v.phone}</span> để tra cứu trạng thái.</p>
           <div className="reg-code">{code}</div>
           <div><a className="btn btn-outline" href="/gia-nhap/tra-cuu">Tra cứu đơn</a></div>
         </div>

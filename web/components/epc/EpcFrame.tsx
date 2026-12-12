@@ -11,7 +11,7 @@ export function EpcFrame({ site, settings: s, children }: { site: SiteBrand; set
   return (
     <>
       <a className="ep-skip" href="#main">Tới nội dung chính</a>
-      <header className="pt-header">
+      <header className="pt-header ep-header">
         <div className="container pt-header-in">
           <a href="/" className="pt-brand" aria-label="EPC, về trang chủ">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -29,7 +29,7 @@ export function EpcFrame({ site, settings: s, children }: { site: SiteBrand; set
             </ul>
           </nav>
           <div className="ep-head-r">
-            <a className="ep-login" href="/dang-nhap">Đăng nhập</a>
+            <a className="ep-login" href="/dang-nhap"><svg className="icon" aria-hidden="true"><use href="#i-user" /></svg>Đăng nhập</a>
             {s.cta.href ? <a href={s.cta.href} className="btn btn-primary pt-cta">{s.cta.label}</a> : null}
             <details className="ep-menu">
               <summary aria-label="Mở menu"><svg className="icon" aria-hidden="true"><use href="#i-menu" /></svg></summary>

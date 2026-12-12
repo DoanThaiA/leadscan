@@ -322,7 +322,7 @@ def offer(body: ReferralIn, a: EpcAccount = Depends(current_account), db: Sessio
     r = EpcReferral(**body.model_dump(exclude={"consent"}), sender_id=a.id, deadline_at=deadline)
     db.add(r)
     db.commit()
-    return _referral(r, a)
+    return _referral(r, a, db)
 
 
 @member.post("/referrals/{referral_id}/reply")
@@ -351,7 +351,7 @@ def dispute(referral_id: int, body: NoteIn, a: EpcAccount = Depends(current_acco
         raise HTTPException(422, "Nhập nội dung phản ánh.")
     r.dispute = body.note.strip()
     db.commit()
-    return _referral(r, a)
+    return _referral(r, a, db)
 
 
 @admin.get("/referrals")

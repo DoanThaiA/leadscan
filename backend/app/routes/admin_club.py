@@ -15,6 +15,7 @@ from app.epc_access import staff_chapters
 from app.models import AdminUser
 from app.models_club import CLUB_SITES, ClubMember
 from app.models_epc import EpcApplication
+from app.models_epc_members import EpcAccount
 from app.schemas_club import ClubImportIn, ClubMemberIn, ClubMemberOut
 from app.services import club_members as svc
 from app.services.embedding import fold
@@ -176,6 +177,9 @@ def delete_member(mid: int, request: Request, db: Session = Depends(get_db), use
         raise HTTPException(404, "Không tìm thấy hội viên.")
     if site == "epc" and db.scalar(select(EpcApplication.id).where(EpcApplication.member_id == mid, EpcApplication.status == "approved").limit(1)):
         raise HTTPException(409, "Hội viên có hồ sơ kết nạp EPC đã duyệt. Cần xử lý hồ sơ và ghế trước khi xoá.")
+    # tài khoản EPC còn hội phí, điểm danh, cơ hội… tham chiếu tới → xoá sẽ vỡ khoá ngoại (PostgreSQL), giữ làm lịch sử
+    if site == "epc" and db.scalar(select(EpcAccount.id).where(EpcAccount.member_id == mid).limit(1)):
+        raise HTTPException(409, "Hội viên đã có tài khoản EPC với lịch sử hội phí, sinh hoạt. Giữ hồ sơ để đối chiếu, không xoá được.")
     db.delete(m)
     db.commit()
 
