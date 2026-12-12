@@ -359,6 +359,65 @@
     ]
   },
   {
+    "path": "/dao-tao",
+    "title": "Đào tạo EPC",
+    "lead": "Khóa định hướng 4 giờ và các chuyên đề AI, chuyển đổi số, bán hàng B2B và ESG.",
+    "sections": []
+  },
+  {
+    "path": "/bao-cao-thi-truong",
+    "title": "Báo cáo thị trường",
+    "lead": "Xem tóm tắt công khai và đăng nhập để đọc báo cáo đầy đủ theo kỳ.",
+    "sections": []
+  },
+  {
+    "path": "/phien-hop/quoc-te",
+    "title": "Phiên quốc tế EPC",
+    "lead": "Các phiên 180 phút có phiên dịch Việt – Anh hoặc Việt – Trung, với đối tác được EPC thẩm định.",
+    "sections": []
+  },
+  {
+    "path": "/doan-khao-sat",
+    "title": "Đoàn khảo sát",
+    "lead": "Xem lịch khảo sát trong và ngoài nước, điều kiện tham gia và ưu đãi dành cho hội viên theo từng đoàn.",
+    "sections": []
+  },
+  {
+    "path": "/quyen-loi/quoc-te",
+    "title": "Hội viên Quốc tế",
+    "lead": "Kết nối doanh nghiệp, hiệp hội và đơn vị xúc tiến thương mại nước ngoài với các Chi hội EPC.",
+    "buttons": [{"label":"English","href":"/en/membership"},{"label":"简体中文","href":"/zh/member"}],
+    "sections": [
+      {"kind":"text","title":"Quyền lợi và thẩm định","text":"Tham dự phiên song ngữ, tiếp cận nhu cầu đã ẩn danh khi được phép chia sẻ và tham gia Ngày hội kết nối. Hội viên Quốc tế không có quyền biểu quyết. EPC thẩm định pháp lý trước khi kết nạp."},
+      {"kind":"fees","title":"Phí năm dự kiến","items":[{"title":"Hội viên Quốc tế","label":"{phi_quoc_te}/năm"}]},
+      {"kind":"cta","title":"Trao đổi với EPC","button":"Nộp đơn","href":"/gia-nhap/nop-don"}
+    ]
+  },
+  {
+    "path": "/en/membership",
+    "title": "EPC international membership",
+    "lead": "Connect with Vietnamese manufacturers through the EPC Trade Promotion Club.",
+    "buttons": [{"label":"Tiếng Việt","href":"/quyen-loi/quoc-te"},{"label":"简体中文","href":"/zh/member"}],
+    "sections": [
+      {"kind":"text","title":"Who can apply","text":"International businesses, trade associations and trade promotion offices may apply. EPC reviews the organisation and its business references before admission. International members do not vote in chapter decisions."},
+      {"kind":"text","title":"Business opportunities","text":"Join Vietnamese–English or Vietnamese–Chinese sessions and EPC business networking events. EPC shares business needs in anonymised form until the member agrees to an introduction."},
+      {"kind":"text","title":"Proposed annual fee","text":"{phi_quoc_te} per year, subject to approval under the draft membership charter."},
+      {"kind":"cta","title":"Apply for membership","button":"Open the application form (Vietnamese)","href":"/gia-nhap/nop-don"}
+    ]
+  },
+  {
+    "path": "/zh/member",
+    "title": "EPC 国际会员",
+    "lead": "通过 EPC 贸易促进俱乐部与越南制造企业建立业务联系。",
+    "buttons": [{"label":"Tiếng Việt","href":"/quyen-loi/quoc-te"},{"label":"English","href":"/en/membership"}],
+    "sections": [
+      {"kind":"text","title":"申请资格","text":"境外企业、行业协会及贸易促进机构均可申请。EPC 在接纳会员前审核机构资质和商业推荐资料。国际会员不参与分会表决。"},
+      {"kind":"text","title":"商务对接","text":"参加越英或越中双语交流及 EPC 商务对接活动。未经会员同意建立联系前，EPC 仅以匿名方式分享业务需求。"},
+      {"kind":"text","title":"拟议年费","text":"每年 {phi_quoc_te}，以会员章程草案获批后的标准为准。"},
+      {"kind":"cta","title":"申请入会","button":"打开申请表（越南语）","href":"/gia-nhap/nop-don"}
+    ]
+  },
+  {
     "path": "/mua-chung",
     "title": "Mua chung EPC",
     "lead": "So sánh ít nhất ba nhà cung cấp theo cùng đơn vị và điều kiện công bố trước khi đăng ký.",
@@ -381,6 +440,13 @@
     "title": "Minh bạch hoa hồng",
     "lead": "EPC công khai phí điều phối, hoa hồng và ưu đãi của từng đợt trước khi hội viên xác nhận.",
     "sections": [{"kind":"text","text":"Hội viên xem bảng báo giá, điều kiện tham gia, các khoản hoa hồng và ưu đãi trên cổng hội viên trước khi xác nhận. Hội viên Đối tác giải pháp được tham gia chào giá theo Điều 16 của Dự thảo Điều lệ."}]
+  },
+  {
+    "path": "/co-hoi",
+    "title": "Cơ hội kinh doanh",
+    "lead": "Xem các nhu cầu mua, bán và hợp tác được hội viên đồng ý chia sẻ dưới dạng ẩn danh.",
+    "buttons": [{"label":"Liên hệ ban thư ký","href":"/lien-he"}],
+    "sections": [{"kind":"text","text":"Hội viên đăng nhu cầu theo Chi hội. EPC gợi ý ghép cặp theo loại nhu cầu, ngành và từ khóa."}]
   },
   {
     "path": "/cau-chuyen-hoi-vien",

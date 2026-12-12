@@ -653,7 +653,7 @@ def send_epc_application(cfg: Settings, a, to: str = "") -> bool:
     if not to:
         log.warning("Chưa cấu hình email nhận đơn EPC — đơn %s chỉ lưu trong hệ thống", a.code)
         return False
-    what = "Đăng ký dự thử" if a.kind == "guest" else "Đơn gia nhập"
+    what = "Đăng ký dự thử" if a.kind == "guest" else "Đăng ký chờ ghế" if a.waiting_for_seat else "Đơn gia nhập"
     lines = [
         f"{what.upper()} — EPC",
         "",
@@ -679,7 +679,13 @@ def send_epc_receipt(cfg: Settings, a) -> bool:
     from app import sites
 
     guest = a.kind == "guest"
-    what = "đăng ký dự thử" if guest else "đơn gia nhập"
+    what = "đăng ký dự thử" if guest else "đăng ký chờ ghế" if a.waiting_for_seat else "đơn gia nhập"
+    if guest:
+        timing = "Ban thư ký sẽ liên hệ để xác nhận phiên phù hợp."
+    elif a.waiting_for_seat:
+        timing = "Ban thư ký có thể chuyển hồ sơ sang xét duyệt khi có ghế trống. Thời hạn 30 ngày bắt đầu khi hồ sơ được chuyển sang xét duyệt."
+    else:
+        timing = "Thời gian từ nộp đơn đến kết nạp không quá 30 ngày."
     lines = [
         f"Chào {a.full_name},",
         "",
@@ -687,7 +693,7 @@ def send_epc_receipt(cfg: Settings, a) -> bool:
         f"Mã đơn: {a.code}",
         "",
         *([f"Phiên đã chọn: {a.guest_event_title}"] if a.guest_event_title else []),
-        "Ban thư ký sẽ liên hệ để xác nhận phiên phù hợp." if guest else "Thời gian từ nộp đơn đến kết nạp không quá 30 ngày.",
+        timing,
         f"Tra cứu trạng thái bằng mã đơn và số điện thoại: {sites.url('epc', cfg)}/gia-nhap/tra-cuu",
         "",
         "Trân trọng,",

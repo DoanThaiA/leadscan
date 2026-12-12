@@ -109,6 +109,10 @@ export const PORTAL_PAGES: Record<string, string> = {
   "/thanh-vien/gap-1-1": "Gặp 1-1", "/thanh-vien/danh-ba": "Danh bạ Chi hội", "/thanh-vien/thong-bao": "Thông báo",
   "/thanh-vien/ket-qua": "Kết quả", "/thanh-vien/bang-diem": "Bảng điểm", "/thanh-vien/tai-lieu": "Tài liệu và NDA",
   "/thanh-vien/mua-chung": "Chương trình và mua chung", "/thanh-vien/giai-phap": "Giải pháp của tôi",
+  "/thanh-vien/dao-tao": "Khóa học", "/thanh-vien/bao-cao": "Báo cáo thị trường",
+  "/thanh-vien/nhom-chuoi-gia-tri": "Nhóm chuỗi giá trị", "/thanh-vien/bieu-quyet": "Biểu quyết và ứng cử",
+  "/thanh-vien/khieu-nai": "Giải trình và khiếu nại", "/thanh-vien/phien-quoc-te": "Phiên quốc tế",
+  "/thanh-vien/doan-khao-sat": "Đoàn khảo sát",
 };
 export const AUTH_PAGES: Record<string, string> = {
   "/dang-nhap": "Đăng nhập hội viên", "/quen-mat-khau": "Quên mật khẩu",

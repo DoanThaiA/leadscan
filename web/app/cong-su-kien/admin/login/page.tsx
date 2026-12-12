@@ -25,7 +25,8 @@ function LoginForm() {
     try {
       await api.post("/auth/login", { email: String(fd.get("email")), password: String(fd.get("password")) });
       const next = params.get("next");
-      router.replace(next && next.startsWith("/admin") && !next.startsWith("/admin/login") ? next : "/admin/su-kien");
+      router.replace(next && (next === "/admin" || next.startsWith("/admin/")) && !next.startsWith("/admin/login")
+        ? next : site.key === "epc" ? "/admin" : "/admin/su-kien");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Không đăng nhập được.");
       setBusy(false);

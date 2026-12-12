@@ -264,7 +264,20 @@ def test_tra_cuu_so_quoc_te_va_loc_don_qua_han(client, epc_admin):
         db.commit()
     results = apps(epc_admin, overdue=True)["items"]
     assert [(r["code"], r["overdue"]) for r in results] == [(code, True)]
-    approval = epc_admin.patch(f"{ADM}/applications/{a['id']}", json={"status": "approved"})
+    path = f"{ADM}/applications/{a['id']}"
+    assert epc_admin.patch(path, json={"status": "approved"}).status_code == 422
+    chapter_id, _ = seat(epc_admin)
+    partner = epc_admin.post(f"{ADM}/international-partners", json={
+        "chapter_id": chapter_id, "company": a["company"], "country": "Singapore", "representative": a["full_name"],
+        "registration": "SG-8123", "references": "Giới thiệu từ hiệp hội", "screening": "Đã đối chiếu hồ sơ doanh nghiệp",
+    })
+    assert partner.status_code == 201, partner.text
+    pid = partner.json()["id"]
+    assert epc_admin.get(f"{path}/international-partners").json()["items"] == []
+    assert epc_admin.patch(f"{ADM}/international-partners/{pid}", json={"status": "approved"}).status_code == 200
+    assert epc_admin.get(f"{path}/international-partners").json()["items"][0]["id"] == pid
+    approval = epc_admin.patch(path, json={"status": "approved", "international_partner_id": pid})
     assert approval.status_code == 200, approval.text
+    assert approval.json()["chapter_id"] == chapter_id
     assert epc_admin.get(f"/api/admin/club-members/{approval.json()['member_id']}").json()["phone"] == "+6581234567"
     assert apps(epc_admin, overdue=True)["items"] == []

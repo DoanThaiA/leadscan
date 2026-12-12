@@ -44,14 +44,15 @@ MENU = _menu(
     ("Quyền lợi & phí", "/quyen-loi", [
         ("8 nhóm quyền lợi", "/quyen-loi"), ("Hội viên Nhà máy", "/quyen-loi/nha-may"), ("Hội viên Đối tác giải pháp", "/quyen-loi/doi-tac-giai-phap"),
         ("Hội viên sáng lập", "/quyen-loi/sang-lap"), ("Biểu phí", "/quyen-loi/bieu-phi"), ("Cam kết & bảng điểm", "/quyen-loi/cam-ket")]),
-    ("Ghế phân ngành", "/phan-nganh", [("Tra cứu ghế", "/phan-nganh"), ("Các Chi hội", "/chi-hoi")]),
+    ("Ghế phân ngành", "/phan-nganh", [("Tra cứu ghế", "/phan-nganh"), ("Các Chi hội", "/chi-hoi"), ("Cơ hội kinh doanh", "/co-hoi")]),
     ("Phiên họp & sự kiện", "/su-kien", [
         ("Phiên họp định kỳ", "/phien-hop"), ("Phiên tại nhà máy", "/phien-hop/tai-nha-may"), ("Ngày hội kết nối 3/2027", "/ngay-hoi-ket-noi"), ("Tất cả sự kiện", "/su-kien")]),
     ("Hỏi đáp", "/hoi-dap", []),
     ("Tin tức", "/tin-tuc", []),
     ("Chương trình", "/mua-chung", [
         ("Mua chung", "/mua-chung"), ("Combo tối ưu chi phí", "/combo"), ("Vốn xanh", "/von-xanh"),
-        ("Minh bạch hoa hồng", "/minh-bach-hoa-hong")]),
+        ("Minh bạch hoa hồng", "/minh-bach-hoa-hong"), ("Đào tạo", "/dao-tao"), ("Báo cáo thị trường", "/bao-cao-thi-truong"),
+        ("Hội viên Quốc tế", "/quyen-loi/quoc-te"), ("Phiên quốc tế", "/phien-hop/quoc-te"), ("Đoàn khảo sát", "/doan-khao-sat")]),
 )
 FOOTER = _menu(
     ("Gia nhập", "", [("Quy trình gia nhập", "/gia-nhap"), ("Đăng ký dự thử", "/gia-nhap/khach-moi"), ("Nộp đơn hội viên", "/gia-nhap/nop-don"), ("Tra cứu đơn", "/gia-nhap/tra-cuu")]),
@@ -209,6 +210,7 @@ class MemberAppIn(GuestIn):
     tier: Literal["factory", "partner", "international"]
     seat_id: int | None = Field(None, gt=0)
     founding: bool = False
+    waiting_for_seat: bool = False
     referrer: Line = Field("", max_length=200, validate_default=True)
     tax_code: str = Field("", max_length=30, validate_default=True)
     website: Line = Field("", max_length=255)
@@ -247,6 +249,7 @@ class AppPatch(BaseModel):
     status: Literal["new", "reviewing", "need_info", "approved", "rejected", "withdrawn"] | None = None
     chapter_id: int | None = Field(None, gt=0)
     seat_id: int | None = Field(None, gt=0)
+    international_partner_id: int | None = Field(None, gt=0)
     referrer: Line | None = Field(None, max_length=200)
     public_note: str | None = Field(None, max_length=2000)
     admin_note: str | None = Field(None, max_length=4000)

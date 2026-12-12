@@ -13,9 +13,11 @@ interface App {
   industry: string; founding: boolean; company: string; tax_code: string; website: string; address: string; full_name: string; position: string;
   phone: string; email: string; referrer: string; message: string; public_note: string; admin_note: string; member_id: number | null;
   guest_event_id: number | null; guest_event_title: string;
+  waiting_for_seat: boolean; international_partner_id: number | null;
   chapter_name: string; seat_name: string; duplicate_tax: boolean; created_at: string; due_at: string | null; overdue: boolean;
 }
 interface Resp { items: App[]; total: number; page: number; page_size: number; counts: Record<string, number>; statuses: Record<string, string> }
+type Vetted = { id: number; company: string; chapter: string };
 
 const BADGE: Record<string, string> = { new: "s-new", reviewing: "s-contacted", need_info: "s-contacted", approved: "s-active", rejected: "s-rejected", withdrawn: "s-suspended" };
 const day = (s: string) => new Date(s).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -24,14 +26,15 @@ const day = (s: string) => new Date(s).toLocaleDateString("vi-VN", { timeZone: "
 export default function EpcApplications() {
   const { can } = useAdmin();
   const edit = can("epc_apps.edit");
-  const [f, setF] = useState({ kind: "", status: "", page: 1, overdue: false });
+  const [f, setF] = useState({ kind: "", status: "", page: 1, overdue: false, waitlist: false });
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [d, setD] = useState<Resp | null>(null);
   const [error, setError] = useState("");
   const [seats, setSeats] = useState<(EpcSeat & { chapter_name: string })[]>([]);
   const [a, setA] = useState<App | null>(null); // đơn gốc đang mở
-  const [v, setV] = useState({ status: "", seat_id: "", referrer: "", public_note: "", admin_note: "" });
+  const [v, setV] = useState({ status: "", seat_id: "", partner_id: "", referrer: "", public_note: "", admin_note: "" });
+  const [partners, setPartners] = useState<Vetted[]>([]);
   const [msg, setMsg] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,7 +45,7 @@ export default function EpcApplications() {
   }, [search]);
 
   const load = useCallback(() => {
-    api.get<Resp>("/epc/applications" + qs({ ...f, overdue: f.overdue ? 1 : "", q })).then((r) => { setD(r); setError(""); }, (e) => setError(errMsg(e)));
+    api.get<Resp>("/epc/applications" + qs({ ...f, overdue: f.overdue ? 1 : "", waitlist: f.waitlist ? 1 : "", q })).then((r) => { setD(r); setError(""); }, (e) => setError(errMsg(e)));
   }, [f, q]);
   useEffect(() => { document.title = "Đơn gia nhập · Quản trị"; load(); }, [load]);
 
@@ -52,11 +55,21 @@ export default function EpcApplications() {
   }, [canSeats]);
   useEffect(loadSeats, [loadSeats]);
 
+  useEffect(() => {
+    if (!edit || a?.tier !== "international" || a.status === "approved") return;
+    let active = true;
+    api.get<{ items: Vetted[] }>(`/epc/applications/${a.id}/international-partners`).then(
+      (r) => { if (active) setPartners(r.items); }, (e) => { if (active) setMsg(errMsg(e)); });
+    return () => { active = false; };
+  }, [a, edit]);
+
   function open(x: App) {
     setA(x);
+    setPartners([]);
     setMsg("");
     setSent(false);
-    setV({ status: x.status, seat_id: x.seat_id ? String(x.seat_id) : "", referrer: x.referrer, public_note: x.public_note, admin_note: x.admin_note });
+    setV({ status: x.status, seat_id: x.seat_id ? String(x.seat_id) : "", partner_id: x.international_partner_id ? String(x.international_partner_id) : "",
+      referrer: x.referrer, public_note: x.public_note, admin_note: x.admin_note });
   }
 
   async function save() {
@@ -70,6 +83,10 @@ export default function EpcApplications() {
         setMsg("Chọn ghế phù hợp trước khi kết nạp hội viên.");
         return;
       }
+      if (a.tier === "international" && !v.partner_id) {
+        setMsg("Chọn hồ sơ quốc tế đã thẩm định trước khi kết nạp.");
+        return;
+      }
       if (!confirm(a.kind === "member"
         ? `Xác nhận đã kiểm tra người giới thiệu hoặc đơn vị đề cử và đồng ý kết nạp ${a.company}?`
         : `Duyệt đăng ký dự thử của ${a.company}?`)) return;
@@ -80,6 +97,7 @@ export default function EpcApplications() {
       const body: Record<string, unknown> = { public_note: v.public_note, admin_note: v.admin_note };
       if (v.status !== a.status) body.status = v.status;
       if ((Number(v.seat_id) || null) !== a.seat_id) body.seat_id = Number(v.seat_id) || null;
+      if ((Number(v.partner_id) || null) !== a.international_partner_id) body.international_partner_id = Number(v.partner_id) || null;
       if (v.referrer !== a.referrer) body.referrer = v.referrer;
       await api.patch(`/epc/applications/${a.id}`, body);
       setA(null);
@@ -124,7 +142,8 @@ export default function EpcApplications() {
     ["Phiên dự thử", a.guest_event_title],
     ["Mã số thuế", a.tax_code + (a.duplicate_tax ? " (trùng với đơn khác)" : "")], ["Website", a.website], ["Địa chỉ", a.address],
     ["Người đại diện", [a.full_name, a.position].filter(Boolean).join(", ")], ["Điện thoại", a.phone], ["Email", a.email], ["Giới thiệu bởi", a.referrer], ["Lời nhắn", a.message],
-    ["Ngày gửi", day(a.created_at)], ["Hạn trả lời", a.due_at ? day(a.due_at) + (a.overdue ? " (quá hạn)" : "") : ""],
+    ["Ngày gửi", day(a.created_at)], ["Chờ ghế", a.waiting_for_seat ? a.seat_name : ""],
+    ["Hạn trả lời", a.due_at ? day(a.due_at) + (a.overdue ? " (quá hạn)" : "") : ""],
   ].filter((r): r is [string, string] => Boolean(r[1])) : [];
   const canCancelTrial = a?.kind === "guest" && a.status === "approved" && Boolean(a.guest_event_id);
   const statuses = Object.entries(d?.statuses ?? {}).filter(([key]) => !canCancelTrial || ["approved", "rejected", "withdrawn"].includes(key));
@@ -137,7 +156,9 @@ export default function EpcApplications() {
         <div className="adm-toolbar">
           <div className="adm-search"><Icon name="search" /><input className="adm-input" aria-label="Tìm đơn" placeholder="Doanh nghiệp, người gửi, SĐT, mã đơn, MST" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
           <select className="adm-input" style={{ width: 200 }} aria-label="Loại đơn" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, overdue: e.target.value === "guest" ? false : f.overdue, page: 1 })}><option value="">Mọi loại đơn</option><option value="member">Đơn hội viên</option><option value="guest">Đăng ký dự thử</option></select>
-          <label><input type="checkbox" checked={f.overdue} disabled={f.kind === "guest"} onChange={(e) => setF({ ...f, overdue: e.target.checked, status: "", page: 1 })} /> Chỉ đơn quá hạn</label>
+          <label><input type="checkbox" checked={f.overdue} disabled={f.kind === "guest"} onChange={(e) => setF({ ...f, overdue: e.target.checked, waitlist: false, status: "", page: 1 })} /> Chỉ đơn quá hạn</label>
+          <label><input type="checkbox" checked={f.waitlist} onChange={(e) => setF({ ...f, waitlist: e.target.checked, overdue: false,
+            kind: e.target.checked ? "member" : "", status: "", page: 1 })} /> Danh sách chờ ghế</label>
         </div>
         <div className="adm-tabs">
           <button className={f.status ? "" : "on"} onClick={() => setF({ ...f, status: "", page: 1 })}>Tất cả <span>{all}</span></button>
@@ -177,6 +198,13 @@ export default function EpcApplications() {
               {a.kind === "member" && a.tier !== "international" && canSeats ? (
                 <Field label="Ghế phân ngành" htmlFor="a-seat"><select id="a-seat" className="adm-input" disabled={a.status === "approved"} value={v.seat_id} onChange={(e) => setV({ ...v, seat_id: e.target.value })}><option value="">Chưa gán ghế</option>{choices.map((s) => <option key={s.id} value={s.id}>{[s.chapter_name, s.vsic, s.name, s.segment].filter(Boolean).join(" · ")}</option>)}</select></Field>
               ) : null}
+              {edit && a.tier === "international" && a.status !== "approved" ?
+                <Field label="Hồ sơ quốc tế đã thẩm định" htmlFor="a-partner">
+                  <select id="a-partner" className="adm-input" value={v.partner_id} onChange={(e) => setV({ ...v, partner_id: e.target.value })}>
+                    <option value="">Chọn hồ sơ đã thông qua</option>
+                    {partners.map((p) => <option key={p.id} value={p.id}>{p.company} · {p.chapter}</option>)}
+                  </select>
+                </Field> : null}
               {a.kind === "member" && a.status !== "approved" ? (
                 <Text full label="Hội viên giới thiệu hoặc đơn vị đề cử" value={v.referrer} max={200} onChange={(referrer) => setV({ ...v, referrer })} />
               ) : null}

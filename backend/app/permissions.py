@@ -191,6 +191,14 @@ GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
         ("epc_programs.view", "Xem báo giá và đăng ký tham gia", ""),
         ("epc_programs.edit", "Duyệt báo giá và mở đợt", ""),
     ]),
+    ("epc_activities", "Đào tạo, báo cáo và kết nối quốc tế EPC", [
+        ("epc_activities.view", "Xem hoạt động và danh sách đăng ký", ""),
+        ("epc_activities.edit", "Công bố hoạt động, xác nhận tham gia và thẩm định đối tác", ""),
+    ]),
+    ("epc_governance", "Biểu quyết và khiếu nại EPC", [
+        ("epc_governance.view", "Xem đợt biểu quyết và hồ sơ giải trình", ""),
+        ("epc_governance.edit", "Mở hoặc chốt phiếu, ghi quyết định xử lý", ""),
+    ]),
 ]
 
 ALL: frozenset[str] = frozenset(p for _, _, items in GROUPS for p, _, _ in items)
@@ -274,7 +282,7 @@ def permissions_of(user: "AdminUser") -> frozenset[str]:
         own = SITE_GROUPS
         if user.site == "epc":
             own += ("epc_apps.", "epc_site.", "epc_fees.", "epc_staff.", "epc_meetings.",
-                    "epc_referrals.", "epc_results.", "epc_documents.", "epc_programs.")
+                    "epc_referrals.", "epc_results.", "epc_documents.", "epc_programs.", "epc_activities.", "epc_governance.")
         perms = frozenset(p for p in perms if p.startswith(own))
     return perms
 

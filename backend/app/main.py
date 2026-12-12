@@ -13,7 +13,7 @@ from app.routes import admin, articles, admin_commerce, admin_enrich, admin_enri
 from app.routes import admin_inbound_emails, admin_opp_mail, gmail_webhook, zalo_webhook
 from app.routes import admin_club, admin_event_photos, admin_events, event_photos, events
 from app.routes import admin_mcp
-from app.routes import epc, epc_connections, epc_meetings, epc_members, epc_pages, epc_programs, epc_results
+from app.routes import epc, epc_activities, epc_connections, epc_governance, epc_meetings, epc_members, epc_pages, epc_programs, epc_results
 from app.routes import assistant
 from app.routes import training
 from app.routes import site_pages
@@ -80,12 +80,18 @@ app.include_router(epc_meetings.admin)
 app.include_router(epc_meetings.public)
 app.include_router(epc_connections.member)
 app.include_router(epc_connections.admin)
+app.include_router(epc_connections.public)
 app.include_router(epc_results.member)
 app.include_router(epc_results.admin)
 app.include_router(epc_results.public)
 app.include_router(epc_programs.member)
 app.include_router(epc_programs.admin)
 app.include_router(epc_programs.public)
+app.include_router(epc_activities.member)
+app.include_router(epc_activities.admin)
+app.include_router(epc_activities.public)
+app.include_router(epc_governance.member)
+app.include_router(epc_governance.admin)
 app.include_router(member.router)
 app.include_router(auth_routes.router)  # tài khoản dùng chung: /api/auth/* (đăng ký, đăng nhập, Google, OTP, mật khẩu), /api/onboarding/*
 app.include_router(member_crm.router)

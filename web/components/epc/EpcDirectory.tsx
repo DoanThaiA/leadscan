@@ -78,7 +78,7 @@ async function details(path: string, search: Record<string, string | string[] | 
     return { title: `Phân ngành VSIC ${industry[1]}`, body: <ul className="ep-cards">
       {seats.map((s) => <li key={s.id} className="ep-card"><h3>{s.name}</h3>
         <p>{[names.get(s.chapter_id), s.segment].filter(Boolean).join(", ")}</p><p>{SEAT_STATUS[s.status]}</p>
-        {s.status === "open" ? <a className="btn btn-outline" href={`/gia-nhap/nop-don?ghe=${s.id}`}>Nộp đơn ghế này</a> : null}
+        {s.status !== "held" ? <a className="btn btn-outline" href={`/gia-nhap/nop-don?ghe=${s.id}`}>{s.status === "open" ? "Nộp đơn ghế này" : "Đăng ký chờ ghế"}</a> : null}
       </li>)}
     </ul> };
   }

@@ -2,10 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { dropDeadLinks, fillPage } from "@/lib/epc";
-import { fetchEpcPage, fetchEpcPages, fetchEpcPrograms, fetchEpcSite, fetchEpcStories } from "@/lib/epc-server";
+import { fetchEpcActivities, fetchEpcOpportunities, fetchEpcPage, fetchEpcPages, fetchEpcPrograms, fetchEpcSite, fetchEpcStories } from "@/lib/epc-server";
 import { SITES } from "@/lib/sites";
 
 import { EpcPageView } from "./EpcSections";
+
+const translations = { vi: "/quyen-loi/quoc-te", en: "/en/membership", "zh-Hans": "/zh/member" };
+const publicActivities: Record<string, { kinds: string[]; href: string }> = {
+  "/dao-tao": { kinds: ["orientation", "course"], href: "/thanh-vien/dao-tao" },
+  "/bao-cao-thi-truong": { kinds: ["report"], href: "/thanh-vien/bao-cao" },
+  "/phien-hop/quoc-te": { kinds: ["international"], href: "/thanh-vien/phien-quoc-te" },
+  "/doan-khao-sat": { kinds: ["tour"], href: "/thanh-vien/doan-khao-sat" },
+};
 
 async function load(path: string) {
   const [page, site, pages] = await Promise.all([fetchEpcPage(path), fetchEpcSite(), fetchEpcPages()]);
@@ -21,8 +29,9 @@ export async function epcMetadata(path: string): Promise<Metadata> {
   return {
     title: page.seo_title ? { absolute: page.seo_title } : page.title,
     description,
-    alternates: { canonical: path },
-    openGraph: { type: "website", locale: "vi_VN", siteName: "EPC", url: path, title, description, images: [{ url: SITES.epc.logo, alt: "EPC" }] },
+    alternates: { canonical: path, languages: Object.values(translations).includes(path) ? translations : undefined },
+    openGraph: { type: "website", locale: path === translations.en ? "en_US" : path === translations["zh-Hans"] ? "zh_CN" : "vi_VN",
+      siteName: "EPC", url: path, title, description, images: [{ url: SITES.epc.logo, alt: "EPC" }] },
   };
 }
 
@@ -35,10 +44,15 @@ export async function EpcRoute({ path }: { path: string }) {
   const programKind = new Map([["/mua-chung", "bulk"], ["/combo", "combo"], ["/von-xanh", "green"]]).get(path);
   const news = isNews ? d.pages.filter((p) => p.path.startsWith("/tin-tuc/") && p.path !== path)
     .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? "")) : [];
+  const activity = publicActivities[path];
+  const lang = path.startsWith("/en/") ? "en" : path.startsWith("/zh/") ? "zh-Hans" : undefined;
+  const content = <EpcPageView page={d.page} site={d.site} logo={SITES.epc.logo} parent={parent && { label: fillPage(parent.title, d.site.content), href: parent.path }} />;
   return <>
-    <EpcPageView page={d.page} site={d.site} logo={SITES.epc.logo} parent={parent && { label: fillPage(parent.title, d.site.content), href: parent.path }} />
+    {lang ? <div lang={lang}>{content}</div> : content}
     {path === "/cau-chuyen-hoi-vien" ? <Stories /> : null}
+    {path === "/co-hoi" ? <Opportunities /> : null}
     {programKind ? <Programs kind={programKind} /> : null}
+    {activity ? <Activities {...activity} /> : null}
     {isNews && (news.length || path === "/tin-tuc") ? <section className="ep-sec"><div className="container">
       {up === "/tin-tuc" ? <h2>Bài viết khác</h2> : null}
       {news.length ? <ul className="ep-cards">{news.slice(0, up === "/tin-tuc" ? 3 : news.length).map((p) => (
@@ -46,6 +60,28 @@ export async function EpcRoute({ path }: { path: string }) {
       ))}</ul> : <p className="ep-note">Tin hoạt động sẽ được cập nhật tại đây.</p>}
     </div></section> : null}
   </>;
+}
+
+async function Opportunities() {
+  const items = await fetchEpcOpportunities();
+  const labels = { buy: "Nhu cầu mua", sell: "Nhu cầu bán", cooperate: "Nhu cầu hợp tác" };
+  return <section className="ep-sec"><div className="container">
+    {items.length ? <ul className="ep-cards">{items.map((item, i) => <li key={i} className="ep-card">
+      <h2>{labels[item.kind]}</h2><p>{item.summary}</p>
+    </li>)}</ul> : <p className="ep-note">Chưa có nhu cầu được phép công bố.</p>}
+    <a className="btn btn-outline" href="/dang-nhap?next=%2Fthanh-vien%2Fphu-hop">Đăng nhập để xem gợi ý ghép cặp</a>
+  </div></section>;
+}
+
+async function Activities({ kinds, href }: { kinds: string[]; href: string }) {
+  const items = (await Promise.all(kinds.map(fetchEpcActivities))).flat();
+  return <section className="ep-sec"><div className="container">
+    {items.length ? <ul className="ep-cards">{items.map((p) => <li key={p.id} className="ep-card">
+      <h2>{p.title}</h2><p>{p.summary}</p>
+      {p.starts_at ? <p>{new Date(p.starts_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} · {p.venue}</p> : null}
+      <a className="btn btn-outline" href={`/dang-nhap?next=${encodeURIComponent(href)}`}>Xem trên cổng hội viên</a>
+    </li>)}</ul> : <p className="ep-note">Ban thư ký sẽ công bố nội dung tại đây.</p>}
+  </div></section>;
 }
 
 async function Programs({ kind }: { kind: string }) {

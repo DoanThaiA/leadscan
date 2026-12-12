@@ -134,6 +134,10 @@ function ConnectionCreate({ profile, mode }: { profile: EpcProfile; mode: "need"
       <label className="fld">Tiêu đề<input name="title" required maxLength={180} /></label>
       <label className="fld">Ngành và từ khóa<input name="industry" required maxLength={180} /></label>
       <label className="fld">Nhu cầu có thể chia sẻ trong Chi hội<textarea name="description" required maxLength={5000} rows={4} /></label>
+      <label className="fld">Tóm tắt đề nghị công khai (không bắt buộc)
+        <textarea name="public_summary" maxLength={600} rows={3} />
+        <span className="hint">Bỏ tên, thông tin liên hệ và chi tiết nhận diện. Ban thư ký sẽ duyệt trước khi đăng.</span>
+      </label>
     </> : mode === "one" ? <>
       <label className="fld">Ngày giờ Việt Nam<input name="starts_at" type="datetime-local" required /></label>
       <label className="fld">Thời lượng (phút)<input name="duration" type="number" min={30} max={720} defaultValue={30} required /></label>
@@ -210,7 +214,7 @@ function Contacts({ profile }: { profile: EpcProfile }) {
       {profile.chapters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
     </select></label>
     {shown.length ? <ul className="ep-cards">{shown.map((p) => <li className="ep-card" key={`${p.id}:${p.chapter_id}`}>
-      <h2>{p.company}</h2><p>{p.industry}</p><a href={`mailto:${p.email}`}>{p.email}</a>
+      <h2>{p.company}</h2><p>{p.industry}</p>{p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : null}
       {p.phone ? <a href={`tel:${p.phone}`}>{p.phone}</a> : null}
     </li>)}</ul> : <p className="ep-note">Chưa có hội viên khác trong Chi hội đã chọn.</p>}
   </>;

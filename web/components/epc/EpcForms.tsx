@@ -30,10 +30,12 @@ export function ApplyForm({ kind, chapters, seats, guestEvents, consentText }: {
   const started = useRef(0);
   const form = useRef<HTMLFormElement>(null);
   const done = useRef<HTMLDivElement>(null);
+  const selectedSeat = seats.find((s) => String(s.id) === v.seat_id);
+  const waitlist = selectedSeat?.status === "taken";
 
   useEffect(() => {
     started.current = Date.now();
-    const seat = seats.find((s) => String(s.id) === new URLSearchParams(location.search).get("ghe") && s.status !== "taken");
+    const seat = seats.find((s) => String(s.id) === new URLSearchParams(location.search).get("ghe"));
     if (member && seat) setV((s) => ({ ...s, tier: seat.kind, seat_id: String(seat.id), chapter_id: String(seat.chapter_id) }));
   }, [member, seats]);
 
@@ -56,7 +58,7 @@ export function ApplyForm({ kind, chapters, seats, guestEvents, consentText }: {
     try {
       const body = {
         ...v, founding, consent, chapter_id: Number(v.chapter_id) || null, seat_id: Number(v.seat_id) || null,
-        guest_event_id: Number(v.guest_event_id) || null,
+        guest_event_id: Number(v.guest_event_id) || null, waiting_for_seat: waitlist,
         elapsed_ms: Date.now() - started.current,
       };
       const r = await fetch(member ? "/api/epc/applications" : "/api/epc/guests", {
@@ -98,7 +100,7 @@ export function ApplyForm({ kind, chapters, seats, guestEvents, consentText }: {
       <div className="form-card ep-form">
         <div className="reg-done show" ref={done} tabIndex={-1}>
           <div className="tick"><svg className="icon" aria-hidden="true"><use href="#i-check" /></svg></div>
-          <h3>{member ? "Đã nhận đơn" : "Đã nhận đăng ký dự thử"}</h3>
+          <h3>{waitlist ? "Đã nhận đăng ký chờ ghế" : member ? "Đã nhận đơn" : "Đã nhận đăng ký dự thử"}</h3>
           <p>Lưu lại mã đơn này. Bạn cần mã và số điện thoại {v.phone} để tra cứu trạng thái.</p>
           <div className="reg-code">{code}</div>
           <div><a className="btn btn-outline" href="/gia-nhap/tra-cuu">Tra cứu đơn</a></div>
@@ -106,7 +108,7 @@ export function ApplyForm({ kind, chapters, seats, guestEvents, consentText }: {
       </div>
     );
 
-  const free = seats.filter((s) => s.kind === v.tier && s.status !== "taken" && (!v.chapter_id || s.chapter_id === Number(v.chapter_id)));
+  const choices = seats.filter((s) => s.kind === v.tier && (!v.chapter_id || s.chapter_id === Number(v.chapter_id)));
 
   return (
     <form className="form-card ep-form" ref={form} onSubmit={submit} noValidate>
@@ -141,17 +143,18 @@ export function ApplyForm({ kind, chapters, seats, guestEvents, consentText }: {
                 {err("chapter_id")}
               </div>
             ) : null}
-            {free.length ? (
+            {choices.length ? (
               <div className="fld">
                 <label htmlFor="ep-seat_id">Ghế phân ngành</label>
                 <select {...bind("seat_id")}>
                   <option value="">Tự mô tả phân ngành</option>
-                  {free.map((s) => (
+                  {choices.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {seatLabel(s)}{v.chapter_id ? "" : ` (${chapters.find((c) => c.id === s.chapter_id)?.name})`}{s.status === "held" ? " – đang giữ chỗ" : ""}
+                      {seatLabel(s)}{v.chapter_id ? "" : ` (${chapters.find((c) => c.id === s.chapter_id)?.name})`}{s.status === "held" ? " – đang giữ chỗ" : s.status === "taken" ? " – đăng ký chờ" : ""}
                     </option>
                   ))}
                 </select>
+                {waitlist ? <span className="hint">Ban thư ký có thể chuyển hồ sơ sang xét duyệt khi có ghế trống.</span> : null}
                 {err("seat_id")}
               </div>
             ) : null}
@@ -213,7 +216,7 @@ export function ApplyForm({ kind, chapters, seats, guestEvents, consentText }: {
   );
 }
 
-interface Found { code: string; kind: string; status: string; status_name: string; company: string; tier_name: string; guest_event_title: string; note: string; created_at: string; due_at: string | null }
+interface Found { code: string; kind: string; status: string; status_name: string; company: string; tier_name: string; guest_event_title: string; note: string; created_at: string; due_at: string | null; waiting_for_seat: boolean }
 
 const day = (s: string) => new Date(s).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
@@ -253,7 +256,7 @@ export function LookupForm() {
       </form>
       {d ? (
         <dl className="ep-contact" role="status">
-          <div><dt>Trạng thái</dt><dd><b>{d.status_name}</b></dd></div>
+          <div><dt>Trạng thái</dt><dd><b>{d.waiting_for_seat ? "Đang chờ ghế" : d.status_name}</b></dd></div>
           <div><dt>Đơn</dt><dd>{d.code}, {d.kind === "guest" ? "đăng ký dự thử" : d.tier_name}</dd></div>
           <div><dt>Doanh nghiệp</dt><dd>{d.company}</dd></div>
           {d.guest_event_title ? <div><dt>Phiên dự thử</dt><dd>{d.guest_event_title}</dd></div> : null}

@@ -45,6 +45,9 @@ const ROUTES: [path: string, perms: string[]][] = [
   ["/admin/bang-diem", ["epc_results.view"]],
   ["/admin/tai-lieu", ["epc_documents.view"]],
   ["/admin/mua-chung", ["epc_programs.view"]],
+  ["/admin/doi-tac-quoc-te", ["epc_activities.view"]],
+  ["/admin/bieu-quyet", ["epc_governance.view"]],
+  ["/admin/khieu-nai", ["epc_governance.view"]],
 ];
 
 /** Quyền cần để mở một đường dẫn (khớp mục dài nhất); null = ai đăng nhập cũng vào được */

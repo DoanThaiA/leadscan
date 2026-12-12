@@ -31,6 +31,7 @@ from app.epc_access import account_from_application, require_chapter, staff_chap
 from app.models import AdminUser
 from app.models_club import ClubMember
 from app.models_epc import APP_CLOSED, APP_STATUSES, EPC_PAGE_KEY, GUEST_MAX, REVIEW_DAYS, TIERS, EpcApplication, EpcChapter, EpcSeat
+from app.models_epc_activities import EpcInternationalPartner
 from app.models_epc_meetings import EpcMeeting, EpcMeetingGuest
 from app.models_events import Event
 from app.models_pages import SitePage
@@ -157,14 +158,17 @@ def _save(form: GuestIn, kind: str, ip: str) -> tuple[int, str] | JSONResponse:
                 return _fail(e.status_code, e.detail)
         else:
             d.pop("guest_event_id", None)
+        if d.get("waiting_for_seat") and not d["seat_id"]:
+            return _fail(422, "Chọn ghế để đăng ký danh sách chờ.", {"seat_id": "Vui lòng chọn ghế."})
         if kind == "member" and d["seat_id"]:
             seat = _lock_seats(db, d["seat_id"]).get(d["seat_id"])
             if not seat or not seat.chapter.is_public or seat.kind != form.tier:
                 return _fail(422, "Vui lòng chọn lại ghế.", {"seat_id": "Vui lòng chọn lại ghế."})
             if d["chapter_id"] not in (None, seat.chapter_id):
                 return _fail(422, "Ghế không thuộc Chi hội đã chọn.", {"seat_id": "Vui lòng chọn ghế trong Chi hội này."})
-            if seat.status == "taken":
-                return _fail(409, "Ghế này vừa có hội viên. Vui lòng chọn phân ngành khác.", {"seat_id": "Ghế đã có hội viên."})
+            if seat.status == "taken" and not d["waiting_for_seat"]:
+                return _fail(409, "Ghế này đã có hội viên. Bạn có thể đăng ký chờ ghế.", {"seat_id": "Ghế đã có hội viên."})
+            d["waiting_for_seat"] = d["waiting_for_seat"] and seat.status != "open"
             d["chapter_id"] = seat.chapter_id
             d["industry"] = d["industry"] or _seat_name(seat)[:300]
         code = "EPC-" + "".join(secrets.choice(CODE_CHARS) for _ in range(8))
@@ -204,7 +208,8 @@ def lookup(body: LookupIn, request: Request, response: Response, db: Session = D
     return {
         "code": a.code, "kind": a.kind, "status": a.status, "status_name": APP_STATUSES[a.status], "company": a.company,
         "tier_name": TIERS.get(a.tier, ""), "guest_event_title": a.guest_event_title, "note": a.public_note, "created_at": _iso(a.created_at),
-        "due_at": _iso(a.created_at + timedelta(days=REVIEW_DAYS)) if a.kind == "member" and a.status not in APP_CLOSED else None,
+        "waiting_for_seat": a.waiting_for_seat and a.status not in APP_CLOSED,
+        "due_at": _iso(_review_due(a)) if _review_pending(a) else None,
     }
 
 
@@ -237,9 +242,17 @@ def _check_guest_slots(db: Session, phone: str, email: str, event_id: int | None
         raise HTTPException(409, "Bạn đã có đăng ký cho phiên dự thử này.")
 
 
+def _review_due(a: EpcApplication) -> datetime:
+    return (a.review_started_at or a.created_at) + timedelta(days=REVIEW_DAYS)
+
+
+def _review_pending(a: EpcApplication) -> bool:
+    return a.kind == "member" and not a.waiting_for_seat and a.status not in APP_CLOSED
+
+
 def _app_out(a: EpcApplication, dup: set[str] = frozenset()) -> dict:
-    due = a.created_at + timedelta(days=REVIEW_DAYS)
-    waiting = a.kind == "member" and a.status not in APP_CLOSED
+    due = _review_due(a)
+    waiting = _review_pending(a)
     return {
         **{c.name: getattr(a, c.name) for c in EpcApplication.__table__.columns if c.name not in _HIDDEN},
         "chapter_name": a.chapter.name if a.chapter else "",
@@ -256,7 +269,7 @@ def _app_out(a: EpcApplication, dup: set[str] = frozenset()) -> dict:
 @admin.get("/applications")
 def list_apps(
     kind: str = Query("", pattern="^(|member|guest)$"), status: str = Query("", max_length=20), q: str = Query("", max_length=100),
-    overdue: bool = False,
+    overdue: bool = False, waitlist: bool = False,
     page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
     user: AdminUser = Depends(require_perm("epc_apps.view")), db: Session = Depends(get_db),
 ):
@@ -268,7 +281,10 @@ def list_apps(
         conds.append(EpcApplication.kind == kind)
     if overdue:
         conds.extend((EpcApplication.kind == "member", EpcApplication.status.not_in(APP_CLOSED),
-                      EpcApplication.created_at < utcnow() - timedelta(days=REVIEW_DAYS)))
+                      EpcApplication.waiting_for_seat.is_(False),
+                      func.coalesce(EpcApplication.review_started_at, EpcApplication.created_at) < utcnow() - timedelta(days=REVIEW_DAYS)))
+    if waitlist:
+        conds.extend((EpcApplication.waiting_for_seat.is_(True), EpcApplication.status.not_in(APP_CLOSED)))
     if q.strip():
         cols = (EpcApplication.company, EpcApplication.full_name, EpcApplication.phone, EpcApplication.email, EpcApplication.code, EpcApplication.tax_code)
         conds.append(or_(*(c.icontains(q.strip(), autoescape=True) for c in cols)))
@@ -334,7 +350,8 @@ def update_app(app_id: int, body: AppPatch, background: BackgroundTasks,
     status = d.get("status") or a.status
     seat_id = d.get("seat_id", a.seat_id)
     chapter_id = d.get("chapter_id", a.chapter_id)
-    if (status, seat_id, chapter_id) != (a.status, a.seat_id, a.chapter_id):
+    partner_id = d.get("international_partner_id", a.international_partner_id)
+    if (status, seat_id, chapter_id, partner_id) != (a.status, a.seat_id, a.chapter_id, a.international_partner_id):
         if a.status == "approved":
             event = db.get(Event, a.guest_event_id) if a.guest_event_id else None
             if not (a.kind == "guest" and event and event.starts_at and event.starts_at > events.now_vn() and status in GUEST_INACTIVE):
@@ -343,6 +360,13 @@ def update_app(app_id: int, body: AppPatch, background: BackgroundTasks,
             _check_guest_slots(db, a.phone, a.email, a.guest_event_id, exclude=a.id)
         if chapter_id and not db.get(EpcChapter, chapter_id):
             raise HTTPException(422, "Không có Chi hội này.")
+        if partner_id:
+            _lock_keys(db, f"international-partner:{partner_id}")
+            partner = db.get(EpcInternationalPartner, partner_id)
+            if (a.tier != "international" or a.kind != "member" or not partner or partner.status != "approved"
+                    or fold(partner.company) != fold(a.company) or chapter_id not in (None, partner.chapter_id)):
+                raise HTTPException(422, "Chọn hồ sơ quốc tế đã thẩm định có cùng tên doanh nghiệp và Chi hội.")
+            chapter_id = partner.chapter_id
         seats = _lock_seats(db, a.seat_id, seat_id)
         seat = seats.get(seat_id)
         if seat_id is not None:
@@ -355,11 +379,17 @@ def update_app(app_id: int, body: AppPatch, background: BackgroundTasks,
                 if seat.status != "open" and not (seat.status == "held" and seat.application_id == a.id):
                     raise HTTPException(409, "Ghế này đang giữ cho đơn khác hoặc đã có hội viên.")
         require_chapter(db, user, chapter_id)
+        if a.waiting_for_seat and status in ("reviewing", "need_info", "approved"):
+            if not seat:
+                raise HTTPException(422, "Chọn ghế còn trống để chuyển đơn từ danh sách chờ sang xét duyệt.")
+            a.waiting_for_seat, a.review_started_at = False, utcnow()
         if status == "approved" and a.kind == "member":
             if not a.referrer:
                 raise HTTPException(422, "Cần ghi hội viên giới thiệu hoặc đơn vị đề cử trước khi kết nạp.")
             if a.tier in ("factory", "partner") and not seat:
                 raise HTTPException(422, "Cần gán ghế phù hợp trước khi kết nạp hội viên Nhà máy hoặc Đối tác giải pháp.")
+            if a.tier == "international" and not partner_id:
+                raise HTTPException(422, "Cần gắn hồ sơ doanh nghiệp quốc tế đã thẩm định trước khi kết nạp.")
             a.member_id = _member_from(db, a, user).id
             account, created = account_from_application(db, a)
             if created:
@@ -368,12 +398,31 @@ def update_app(app_id: int, body: AppPatch, background: BackgroundTasks,
         if seat and status in ("reviewing", "need_info", "approved"):
             seat.status, seat.application_id = ("taken" if status == "approved" else "held"), a.id
         a.status, a.seat_id, a.chapter_id = status, seat_id, chapter_id
+        a.international_partner_id = partner_id
         a.decided_at = utcnow() if status in APP_CLOSED else None
     db.commit()
     if activation_id is not None:
         background.add_task(enqueue_epc_access_link, activation_id, "activate")
     db.refresh(a)
     return _app_out(a)
+
+
+@admin.get("/applications/{app_id}/international-partners")
+def vetted_profiles(app_id: int, user: AdminUser = Depends(require_perm("epc_apps.edit")), db: Session = Depends(get_db)):
+    a = db.get(EpcApplication, app_id)
+    if not a or a.tier != "international":
+        raise HTTPException(404, "Không tìm thấy đơn hội viên quốc tế.")
+    require_chapter(db, user, a.chapter_id)
+    ids = staff_chapters(db, user)
+    stmt = (select(EpcInternationalPartner.id, EpcInternationalPartner.company, EpcChapter.name)
+            .join(EpcChapter, EpcChapter.id == EpcInternationalPartner.chapter_id)
+            .where(EpcInternationalPartner.status == "approved"))
+    if ids is not None:
+        stmt = stmt.where(EpcInternationalPartner.chapter_id.in_(ids))
+    if a.chapter_id:
+        stmt = stmt.where(EpcInternationalPartner.chapter_id == a.chapter_id)
+    return {"items": [{"id": pid, "company": name, "chapter": chapter} for pid, name, chapter in db.execute(stmt)
+                      if fold(name) == fold(a.company)]}
 
 
 @admin.delete("/applications/{app_id}", status_code=204)

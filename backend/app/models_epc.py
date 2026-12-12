@@ -70,6 +70,9 @@ class EpcApplication(Base):
     seat_id: Mapped[int | None] = mapped_column(ForeignKey("epc_seats.id", ondelete="SET NULL"), nullable=True)
     industry: Mapped[str] = mapped_column(String(300), default="")  # phân ngành khách tự mô tả
     founding: Mapped[bool] = mapped_column(Boolean, default=False)  # muốn xét suất sáng lập
+    waiting_for_seat: Mapped[bool] = mapped_column(Boolean, default=False)
+    review_started_at: Mapped[datetime | None] = mapped_column(DateTime)
+    international_partner_id: Mapped[int | None] = mapped_column(ForeignKey("epc_international_partners.id"))
     guest_event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id", ondelete="SET NULL"), index=True)
     guest_event_title: Mapped[str] = mapped_column(String(200), default="", server_default="")
 

@@ -4,13 +4,15 @@ from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 from math import ceil
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models_epc import EpcApplication
+from app.models_epc_activities import EpcActivity, EpcActivityMember
 from app.models_epc_connections import EpcOneToOne, EpcReferral
 from app.models_epc_meetings import EpcAttendance, EpcMeeting, EpcMeetingGuest, EpcMeetingRequest
 from app.models_epc_members import EpcAccount
+from app.models_epc_procurement import EpcProgram, EpcProgramCommitment
 from app.models_epc_results import EpcResult
 from app.services.events import VN_TZ, now_vn
 
@@ -89,6 +91,20 @@ def calculate(db: Session, chapter_id: int, period: str) -> dict[int, dict]:
     for m in sessions:
         if m.kind == "factory" and m.host_id in joined:
             chains[m.host_id] += 1
+    training = Counter()
+    for aid, kind in db.execute(select(EpcActivityMember.account_id, EpcActivity.kind).join(EpcActivity).where(
+        EpcActivity.chapter_id == chapter_id, EpcActivity.published_at.is_not(None),
+        EpcActivityMember.completed_at >= lower, EpcActivityMember.completed_at < upper,
+    )):
+        if kind in ("course", "orientation"):
+            training[aid] += 1
+        elif kind == "group":
+            chains[aid] += 1
+    for aid in db.scalars(select(EpcProgramCommitment.account_id).join(EpcProgram).where(
+        EpcProgram.chapter_id == chapter_id, EpcProgram.kind == "bulk", EpcProgram.status == "closed",
+        EpcProgramCommitment.withdrawn_at.is_(None), EpcProgram.closes_on >= start, EpcProgram.closes_on < end,
+    )):
+        chains[aid] += 1
     data = {}
     for aid, tier in joined.items():
         if since[aid] is None:
@@ -117,10 +133,10 @@ def calculate(db: Session, chapter_id: int, period: str) -> dict[int, dict]:
             "guests": min(10 if conversions[aid] else 9, round(guests[aid] * 10 / 3)),
             "value": 15 if aid in top else 8 if value_created[aid] else 0,
             "contribution": min(10, round(chains[aid] * 10 / 3)),
-            "training": 0,
+            "training": min(5, round(training[aid] * 5 / 3)),
         }
         data[aid] = {"points": points, "attendance_percent": round(100 * ratio, 1), "owner_attendance_percent": round(100 * self_ratio, 1),
                      "owner_at_factory": factory_owner, "eligible_sessions": len(eligible),
                      "referrals": refs[aid], "one_to_one": ones[aid], "guests": guests[aid], "value_created": value_created[aid],
-                     "hosted": chains[aid], "formula": "pilot-v1", "score": sum(points.values())}
+                     "contributions": chains[aid], "training": training[aid], "formula": "pilot-v2", "score": sum(points.values())}
     return data

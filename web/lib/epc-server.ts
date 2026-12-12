@@ -39,5 +39,12 @@ export const fetchEpcDirectory = cache(async (query: string) =>
 export const fetchEpcStories = cache(async () =>
   (await get<{ items: { id: number; kind: "revenue" | "savings" | "capital"; story: string }[] }>("/stories"))?.items ?? []);
 
+export const fetchEpcOpportunities = cache(async () =>
+  (await get<{ items: { kind: "buy" | "sell" | "cooperate"; summary: string }[] }>("/opportunities"))?.items ?? []);
+
 export const fetchEpcPrograms = cache(async (kind: string) =>
   (await get<{ items: { id: number; title: string; summary: string; industry: string; closes_on: string }[] }>(`/programs?kind=${kind}`))?.items ?? []);
+
+export const fetchEpcActivities = cache(async (kind: string) =>
+  (await get<{ items: { id: number; title: string; summary: string; starts_at: string | null; venue: string }[] }>(
+    `/activities?kind=${kind}`))?.items ?? []);

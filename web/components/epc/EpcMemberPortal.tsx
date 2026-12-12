@@ -10,6 +10,8 @@ import { EpcMeetingContent } from "./EpcMeetings";
 import { EpcConnectionContent } from "./EpcConnections";
 import { EpcResultsContent } from "./EpcResults";
 import { EpcProgramContent } from "./EpcPrograms";
+import { EpcActivityContent } from "./EpcActivities";
+import { EpcGovernanceContent } from "./EpcGovernance";
 import "./epc-member.css";
 
 export { dateLabel };
@@ -262,6 +264,8 @@ export function EpcPortalPage({ path, title }: { path: string; title: string }) 
         {profile ? <EpcConnectionContent path={path} profile={profile} /> : null}
         {profile ? <EpcResultsContent path={path} profile={profile} /> : null}
         {profile ? <EpcProgramContent path={path} profile={profile} /> : null}
+        {profile ? <EpcActivityContent path={path} /> : null}
+        {profile ? <EpcGovernanceContent path={path} profile={profile} /> : null}
       </div></section>
     </>
   );

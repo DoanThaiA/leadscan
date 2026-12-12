@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, utcnow
@@ -18,6 +18,8 @@ class EpcNeed(Base):
     title: Mapped[str] = mapped_column(String(180))
     industry: Mapped[str] = mapped_column(String(180), default="")
     description: Mapped[str] = mapped_column(Text)
+    public_summary: Mapped[str] = mapped_column(String(600), default="", server_default="")
+    public_approved: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     closed_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

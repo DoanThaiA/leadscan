@@ -5,18 +5,20 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import require_perm
 from app.db import get_db, utcnow
-from app.epc_access import chapter_options, current_account, member_chapters, require_chapter
+from app.epc_access import chapter_options, current_account, member_chapters, require_chapter, staff_chapters
 from app.models import AdminUser
 from app.models_club import ClubMember
-from app.models_epc import EpcApplication
+from app.models_epc import EpcApplication, EpcChapter
 from app.models_epc_connections import EpcNeed, EpcOneToOne, EpcReferral
+from app.models_epc_governance import EpcCase
 from app.models_epc_meetings import EpcMeeting
 from app.models_epc_members import EpcAccount, EpcFee
+from app.permissions import has
 from app.routes.epc import VN, _iso, load_content
 from app.routes.epc_meetings import _account_in_chapter
 from app.schemas import Line
@@ -25,6 +27,7 @@ from app.services.events import now_vn
 
 member = APIRouter(prefix="/api/epc/member")
 admin = APIRouter(prefix="/api/admin/epc")
+public = APIRouter(prefix="/api/epc")
 
 
 class NeedIn(BaseModel):
@@ -33,6 +36,11 @@ class NeedIn(BaseModel):
     title: Line = Field(min_length=2, max_length=180)
     industry: Line = Field(min_length=2, max_length=180)
     description: str = Field(min_length=3, max_length=5000)
+    public_summary: Line = Field("", max_length=600)
+
+
+class PublicNeedIn(BaseModel):
+    approved: bool
 
 
 class ReferralIn(BaseModel):
@@ -71,6 +79,29 @@ class OneReply(BaseModel):
     action: Literal["confirm", "complete", "reject", "cancel"]
 
 
+@admin.get("/overview")
+def overview(user: AdminUser = Depends(require_perm("epc_apps.view", "epc_referrals.view", "epc_fees.view")),
+             db: Session = Depends(get_db)):
+    scope = staff_chapters(db, user)
+
+    def count(model, *conditions):
+        stmt = select(func.count()).select_from(model).where(*conditions)
+        if scope is not None:
+            stmt = stmt.where(model.chapter_id.in_(scope))
+        return db.scalar(stmt) or 0
+
+    metrics = {}
+    if has(user, "epc_apps.view"):
+        metrics["applications"] = count(EpcApplication, EpcApplication.status.in_(("new", "reviewing", "need_info")),
+                                        EpcApplication.waiting_for_seat.is_(False))
+    if has(user, "epc_referrals.view"):
+        metrics["referrals"] = count(EpcReferral, EpcReferral.first_reply_at.is_(None), EpcReferral.deadline_at < utcnow())
+    if has(user, "epc_fees.view"):
+        metrics["fees"] = count(EpcFee, EpcFee.paid_at.is_(None), EpcFee.cancelled_at.is_(None),
+                                EpcFee.due_on <= now_vn().date() + timedelta(days=7))
+    return metrics
+
+
 def response_deadline(start: datetime, holidays: set[date]) -> datetime:
     """Tính 48 giờ trong các ca làm việc 08–12h và 13–17h theo giờ Việt Nam."""
     cursor = start.replace(tzinfo=UTC).astimezone(VN)
@@ -104,20 +135,32 @@ def _chapter_contact(db: Session, a: EpcAccount, other: int, chapter_id: int) ->
     return target
 
 
+def _international_chapters(db: Session, a: EpcAccount) -> set[int]:
+    rows = db.execute(select(EpcApplication.chapter_id, EpcApplication.tier).where(
+        EpcApplication.member_id == a.member_id, EpcApplication.chapter_id.is_not(None),
+        EpcApplication.status == "approved", EpcApplication.kind == "member",
+    )).all()
+    return {cid for cid, tier in rows if tier == "international"} - {cid for cid, tier in rows if tier != "international"}
+
+
 @member.get("/contacts")
 def contacts(a: EpcAccount = Depends(current_account), db: Session = Depends(get_db)):
+    international = _international_chapters(db, a)
     stmt = (select(EpcAccount.id, ClubMember.company, ClubMember.industry, EpcApplication.chapter_id, EpcAccount.email, ClubMember.phone)
             .join(ClubMember, ClubMember.id == EpcAccount.member_id)
             .join(EpcApplication, EpcApplication.member_id == EpcAccount.member_id)
             .where(EpcAccount.is_active.is_(True), EpcAccount.id != a.id, EpcApplication.status == "approved",
                    EpcApplication.chapter_id.in_(member_chapters(a.member_id)))
             .distinct().order_by(ClubMember.company).limit(350))
-    return {"items": [{"id": aid, "company": name, "industry": industry, "chapter_id": cid, "email": email, "phone": phone}
+    return {"items": [{"id": aid, "company": name, "industry": industry, "chapter_id": cid,
+                       "email": "" if cid in international else email, "phone": "" if cid in international else phone}
                       for aid, name, industry, cid, email, phone in db.execute(stmt)]}
 
 
 @member.get("/notifications")
 def notifications(a: EpcAccount = Depends(current_account), db: Session = Depends(get_db)):
+    cases = db.scalars(select(EpcCase).where(EpcCase.account_id == a.id, EpcCase.status.in_(("noticed", "decided", "final")))
+                       .order_by(EpcCase.id.desc()).limit(6))
     incoming = db.execute(select(EpcReferral.id, EpcReferral.title, EpcReferral.deadline_at).where(
         EpcReferral.recipient_id == a.id, EpcReferral.first_reply_at.is_(None),
     ).order_by(EpcReferral.deadline_at).limit(12))
@@ -128,6 +171,9 @@ def notifications(a: EpcAccount = Depends(current_account), db: Session = Depend
         EpcFee.account_id == a.id, EpcFee.paid_at.is_(None), EpcFee.cancelled_at.is_(None),
     ).order_by(EpcFee.due_on).limit(6))
     return {"items": [
+        *[{"title": r.title, "detail": "Hạn giải trình" if r.status == "noticed" else "Có quyết định",
+           "time": _iso(r.reply_by if r.status == "noticed" else r.final_at or r.decided_at),
+           "href": "/thanh-vien/khieu-nai"} for r in cases],
         *[{"title": title, "detail": "Hạn phản hồi", "time": _iso(due), "href": f"/thanh-vien/co-hoi/{rid}"} for rid, title, due in incoming],
         *[{"title": title, "detail": "Phiên sắp tới", "time": starts.replace(tzinfo=VN).isoformat(),
            "href": f"/thanh-vien/phien-hop/{mid}"} for mid, title, starts in meetings],
@@ -135,10 +181,43 @@ def notifications(a: EpcAccount = Depends(current_account), db: Session = Depend
     ]}
 
 
+@public.get("/opportunities")
+def public_opportunities(db: Session = Depends(get_db)):
+    rows = db.scalars(select(EpcNeed).join(EpcChapter, EpcChapter.id == EpcNeed.chapter_id)
+                      .join(EpcAccount, EpcAccount.id == EpcNeed.account_id).where(
+        EpcNeed.public_approved.is_(True), EpcNeed.closed_at.is_(None), EpcChapter.is_public.is_(True),
+        EpcAccount.is_active.is_(True), EpcNeed.chapter_id.in_(member_chapters(EpcAccount.member_id)),
+    ).order_by(EpcNeed.id.desc()).limit(60))
+    return {"items": [{"kind": r.kind, "summary": r.public_summary} for r in rows]}
+
+
+@admin.get("/public-opportunities")
+def public_review(user: AdminUser = Depends(require_perm("epc_referrals.view")), db: Session = Depends(get_db)):
+    ids = [c["id"] for c in chapter_options(db, user)]
+    rows = db.scalars(select(EpcNeed).where(EpcNeed.chapter_id.in_(ids), EpcNeed.public_summary != "",
+                      EpcNeed.closed_at.is_(None)).order_by(EpcNeed.id.desc()).limit(100))
+    return {"items": [{"id": r.id, "kind": r.kind, "title": r.title, "summary": r.public_summary,
+                       "approved": r.public_approved} for r in rows]}
+
+
+@admin.patch("/public-opportunities/{need_id}", status_code=204)
+def set_public(need_id: int, body: PublicNeedIn, user: AdminUser = Depends(require_perm("epc_referrals.edit")),
+               db: Session = Depends(get_db)):
+    row = db.scalar(select(EpcNeed).where(EpcNeed.id == need_id).with_for_update(of=EpcNeed))
+    if not row or not row.public_summary:
+        raise HTTPException(404, "Không có bản tóm tắt để công bố.")
+    require_chapter(db, user, row.chapter_id)
+    if body.approved and (row.closed_at or not db.get(EpcChapter, row.chapter_id).is_public
+                          or not _account_in_chapter(db, db.get(EpcAccount, row.account_id), row.chapter_id)):
+        raise HTTPException(409, "Chỉ công bố nhu cầu đang mở của hội viên tại Chi hội công khai.")
+    row.public_approved = body.approved
+    db.commit()
+
+
 @member.get("/needs")
 def needs(a: EpcAccount = Depends(current_account), db: Session = Depends(get_db)):
     rows = db.scalars(select(EpcNeed).where(EpcNeed.account_id == a.id).order_by(EpcNeed.id.desc()).limit(150))
-    return {"items": [_need(n) for n in rows]}
+    return {"items": [_need(n) | {"public_summary": n.public_summary, "public_approved": n.public_approved} for n in rows]}
 
 
 @member.post("/needs", status_code=201)
@@ -188,7 +267,13 @@ def matches(a: EpcAccount = Depends(current_account), db: Session = Depends(get_
         if score:
             ranked.append((score, candidate.id, source, candidate, company))
     ranked.sort(key=lambda row: row[:2], reverse=True)
-    return {"items": [_need(n) | {"company": name, "matched_need": source} for _, _, source, n, name in ranked[:50]]}
+    international = _international_chapters(db, a)
+    return {"items": [
+        (_need(n) | {"company": name, "matched_need": source}) if n.chapter_id not in international
+        else {"id": n.id, "chapter_id": n.chapter_id, "kind": n.kind, "title": "Nhu cầu đã ẩn danh", "industry": "",
+              "description": "Liên hệ ban thư ký EPC để xin kết nối khi hội viên đồng ý.", "matched_need": source}
+        for _, _, source, n, name in ranked[:50]
+    ]}
 
 
 def _referral(r: EpcReferral, a: EpcAccount | None = None, db: Session | None = None) -> dict:
