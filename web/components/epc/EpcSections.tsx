@@ -11,12 +11,17 @@ import { SeatSearch } from "./SeatSearch";
 
 const Arrow = () => <svg className="icon" aria-hidden="true"><use href="#i-arrow" /></svg>;
 
-function Head({ s }: { s: EpcSection }) {
+function articleId(title: string) {
+  const number = title.match(/^Điều\s+(\d+)\b/i)?.[1];
+  return number ? `dieu-${number}` : undefined;
+}
+
+function Head({ s, charter }: { s: EpcSection; charter?: boolean }) {
   if (!s.title && !s.text) return null;
   return (
     <div className="ep-head">
       {s.title ? <h2 className="h-display h2">{s.title}</h2> : null}
-      {s.text ? <RichText text={s.text} /> : null}
+      {s.text ? <RichText text={s.text} headingId={charter ? articleId : undefined} /> : null}
     </div>
   );
 }
@@ -128,7 +133,7 @@ function Body({ s, site }: { s: EpcSection; site: EpcSite }) {
   }
 }
 
-async function Section({ s, site }: { s: EpcSection; site: EpcSite }) {
+async function Section({ s, site, charter }: { s: EpcSection; site: EpcSite; charter?: boolean }) {
   if (s.kind === "event_list") return <EventSections events={await fetchEvents()} emptyNote={s.text || "Sự kiện mới sẽ được đăng tại đây."} />;
   const button = s.button && s.href ? (
     <a href={s.href} className={s.kind === "cta" ? "btn btn-primary" : "btn btn-outline"}>{s.button}</a>
@@ -142,9 +147,9 @@ async function Section({ s, site }: { s: EpcSection; site: EpcSite }) {
       </section>
     );
   return (
-    <section className={`ep-sec ep-k-${s.kind}`}>
+    <section className={`ep-sec ep-k-${s.kind}${charter ? " ep-charter" : ""}`}>
       <div className="container">
-        {image && s.kind === "text" ? <div className="ep-split"><Head s={s} />{image}</div> : <><Head s={s} />{image}</>}
+        {image && s.kind === "text" ? <div className="ep-split"><Head s={s} charter={charter} />{image}</div> : <><Head s={s} charter={charter} />{image}</>}
         <Body s={s} site={site} />
         {button ? <div className="ep-btn">{button}</div> : null}
       </div>
@@ -165,12 +170,18 @@ function Buttons({ items: all }: { items: EpcLink[] }) {
 /** Dựng 1 trang từ nội dung CMS. parent = trang cấp trên (đường dẫn dẫn hướng). */
 export function EpcPageView({ page, site, logo, parent }: { page: EpcPage; site: EpcSite; logo: string; parent?: EpcLink | null }) {
   const home = page.path === "/";
+  const charter = page.path === "/gioi-thieu/dieu-le";
+  const articles = charter ? page.sections.flatMap((s) => s.text.split("\n")
+    .filter((line) => line.startsWith("## Điều "))
+    .map((line) => line.slice(3))) : [];
   const showFeeNote = ["/quyen-loi/nha-may", "/quyen-loi/doi-tac-giai-phap", "/quyen-loi/sang-lap", "/quyen-loi/quoc-te"].includes(page.path);
   const hero = (
     <div>
       <h1 className="h-display">{page.title}</h1>
       {page.lead ? <p className="cr-lead">{page.lead}</p> : null}
       {showFeeNote && site.content.fee_note ? <p className="ep-note">{site.content.fee_note}</p> : null}
+      {charter ? <a className="btn btn-outline ep-charter-download" href="/dieu-le/dieu-le-hoi-vien-epc-v1-2026-12-11.pdf"
+        download>Tải dự thảo v1.0 (PDF)</a> : null}
       <Buttons items={page.buttons} />
     </div>
   );
@@ -196,7 +207,15 @@ export function EpcPageView({ page, site, logo, parent }: { page: EpcPage; site:
           )}
         </div>
       </section>
-      {page.sections.map((s, i) => <Section key={i} s={s} site={site} />)}
+      {articles.length ? (
+        <nav className="ep-toc container" aria-label="Mục lục điều lệ">
+          <details>
+            <summary>Mục lục {articles.length} điều</summary>
+            <ol>{articles.map((title) => <li key={title}><a href={`#${articleId(title)}`}>{title}</a></li>)}</ol>
+          </details>
+        </nav>
+      ) : null}
+      {page.sections.map((s, i) => <Section key={i} s={s} site={site} charter={charter} />)}
     </>
   );
 }

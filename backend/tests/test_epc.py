@@ -31,6 +31,16 @@ def test_cai_dat_chung_va_an_hop_thu(client, epc_admin):
     assert epc_admin.put(f"{ADM}/content", json=d | {"cta": {"label": "x", "href": "javascript:alert(1)"}}).status_code == 422
 
 
+def test_dieu_le_day_du_va_co_nhan_du_thao(client):
+    import re
+
+    page = client.get(f"{PUB}/page", params={"path": "/gioi-thieu/dieu-le"}).json()
+    assert "v1.0" in page["lead"] and "chưa có hiệu lực" in page["lead"]
+    text = "\n".join(s["text"] for s in page["sections"])
+    assert [int(s) for s in re.findall(r"^## Điều (\d+)\b", text, re.M)] == list(range(1, 36))
+    assert sum(s["title"].startswith("PHỤ LỤC") for s in page["sections"]) == 5
+
+
 def test_cms_sua_trang_lich_su_khoi_phuc(client, epc_admin):
     page = lambda p: client.get(f"{PUB}/page", params={"path": p})  # noqa: E731
     paths = {x["path"] for x in client.get(f"{PUB}/pages").json()["items"]}

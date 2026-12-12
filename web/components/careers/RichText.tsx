@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  *   "1. ý"               → danh sách đánh số
  *   **chữ đậm**, [chữ](/duong-dan hoặc https://…), link http(s) tự thành liên kết; dòng trống = sang đoạn mới.
  */
-export function RichText({ text, className }: { text: string; className?: string }) {
+export function RichText({ text, className, headingId }: { text: string; className?: string; headingId?: (title: string) => string | undefined }) {
   const blocks: ReactNode[] = [];
   let para: string[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
@@ -35,18 +35,36 @@ export function RichText({ text, className }: { text: string; className?: string
     }
   };
 
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    const h = line.match(/^#{2,3}\s+(.*)$/);
+  const lines = text.split("\n");
+  const cells = (line: string) => line.trim().slice(1, -1).split("|").map((c) => c.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const h = line.match(/^(#{2,3})\s+(.*)$/);
     const ul = line.match(/^[-•*+]\s+(.*)$/);
     const ol = line.match(/^\d+[.)]\s+(.*)$/);
     if (!line) {
       flushPara();
       flushList();
+    } else if (/^\|.*\|$/.test(line) && /^\|(?:\s*:?-{3,}:?\s*\|)+$/.test(lines[i + 1]?.trim() ?? "")) {
+      flushPara();
+      flushList();
+      const header = cells(line);
+      const rows: string[][] = [];
+      i++;
+      while (/^\|.*\|$/.test(lines[i + 1]?.trim() ?? "")) rows.push(cells(lines[++i]));
+      blocks.push(
+        <div key={blocks.length} className="rich-table" tabIndex={0} role="region" aria-label={header.join(", ")}>
+          <table>
+            <thead><tr>{header.map((cell, j) => <th key={j} scope="col">{inline(cell)}</th>)}</tr></thead>
+            <tbody>{rows.map((row, j) => <tr key={j}>{header.map((_, k) => <td key={k}>{inline(row[k] ?? "")}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      );
     } else if (h) {
       flushPara();
       flushList();
-      blocks.push(<h4 key={blocks.length}>{inline(h[1])}</h4>);
+      const Heading = headingId && h[1] === "##" ? "h3" : "h4";
+      blocks.push(<Heading key={blocks.length} id={headingId?.(h[2])}>{inline(h[2])}</Heading>);
     } else if (ul || ol) {
       flushPara();
       const ordered = Boolean(ol);
