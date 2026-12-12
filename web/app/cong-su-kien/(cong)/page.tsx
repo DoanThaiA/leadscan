@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
+
 import { EventSections } from "@/components/events/EventSections";
+import { epcMetadata, EpcRoute } from "@/components/epc/EpcRoute";
 import { fetchEvents } from "@/lib/events-server";
 import { currentSite } from "@/lib/site-server";
 
@@ -11,8 +14,17 @@ const STEPS = [
   ["Nhận xác nhận", "Ban tổ chức tổng hợp nhu cầu và ghép cặp kết nối trước ngày diễn ra."],
 ] as const;
 
-/** Trang chủ cổng sự kiện (c89.leadscan.net/, epc.leadscan.net/): sự kiện đang mở của riêng cổng. */
+export async function generateMetadata(): Promise<Metadata> {
+  return (await currentSite()).key === "epc" ? epcMetadata("/") : {};
+}
+
+/** Trang chủ: c89 = sự kiện đang mở của cổng; epc = trang chủ website CLB, nội dung từ CMS. */
 export default async function PortalHomePage() {
+  if ((await currentSite()).key === "epc") return <EpcRoute path="/" />;
+  return <EventHome />;
+}
+
+async function EventHome() {
   const [site, events] = await Promise.all([currentSite(), fetchEvents()]);
   const upcoming = (events ?? []).filter((e) => e.phase === "open");
   const live = (events ?? []).find((e) => e.phase === "live");

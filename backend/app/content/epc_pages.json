@@ -1,0 +1,308 @@
+[
+  {
+    "path": "/",
+    "title": "Mạng lưới kết nối kinh doanh dành riêng cho chủ nhà máy",
+    "lead": "Câu lạc bộ Xúc tiến Thương mại EPC kết nối cơ hội có cấu trúc, đo được bằng doanh thu mới, chi phí tiết kiệm và vốn tiếp cận được.",
+    "seo_title": "EPC – Câu lạc bộ Xúc tiến Thương mại cho chủ nhà máy",
+    "seo_description": "EPC kết nối cơ hội kinh doanh cho chủ nhà máy: ghế độc quyền phân ngành, phiên họp định kỳ, phiên tại nhà máy, mua chung và kết nối quốc tế.",
+    "buttons": [{"label": "Đăng ký dự thử", "href": "/gia-nhap/khach-moi"}, {"label": "Xem quyền lợi", "href": "/quyen-loi"}],
+    "sections": [
+      {"kind": "stats", "items": [
+        {"title": "1 ghế", "text": "cho mỗi phân ngành trong một Chi hội"},
+        {"title": "2 phiên/tháng", "text": "120 phút, khung giờ cố định"},
+        {"title": "1 phiên/tháng", "text": "tại nhà máy hội viên, luân phiên"},
+        {"title": "≤30 ngày", "text": "từ nộp đơn đến kết nạp"}]},
+      {"kind": "cards", "title": "Quyền lợi hội viên theo dự thảo", "button": "Xem đủ 8 nhóm quyền lợi", "href": "/quyen-loi", "items": [
+        {"title": "Ghế độc quyền phân ngành", "text": "Nhận cơ hội từ mọi hội viên khác, không bị chia sẻ với đối thủ trực tiếp.", "href": "/phan-nganh"},
+        {"title": "Cơ hội được phản hồi", "text": "Cơ hội bạn trao được người nhận phản hồi, cập nhật trạng thái trong 48 giờ làm việc."},
+        {"title": "Phiên tại nhà máy", "text": "Đăng cai 150 phút: tham quan, nêu bài toán chi phí và kết nối.", "href": "/phien-hop/tai-nha-may"},
+        {"title": "Mua chung, tối ưu chi phí", "text": "Điện, vật tư phụ, logistics, bảo hiểm; so sánh tối thiểu 3 nhà cung cấp."}]},
+      {"kind": "fees", "title": "Hai hạng hội viên", "items": [
+        {"title": "Hội viên Nhà máy", "label": "{phi_nha_may}/năm", "text": "Có thể đóng 2 lần/năm.\n\n- Giữ ghế độc quyền phân ngành; có quyền biểu quyết\n- Đăng cai phiên tại nhà máy, nêu bài toán chi phí của chính mình\n- Tham gia mua chung, combo tối ưu chi phí\n- Không đóng thêm chi phí nào khi dự họp", "href": "/quyen-loi/nha-may"},
+        {"title": "Hội viên Đối tác giải pháp", "label": "{phi_doi_tac}/năm", "text": "Năng lượng, ERP/AI, vốn xanh…\n\n- Ghế theo nhóm giải pháp; có quyền biểu quyết\n- Trình bày giải pháp theo lịch; được đề xuất đưa vào combo EPC\n- Ưu tiên chào giá các đợt mua chung (không độc quyền)\n- Công khai mọi khoản hoa hồng, ưu đãi trước khi ký", "href": "/quyen-loi/doi-tac-giai-phap"}], "button": "Xem biểu phí", "href": "/quyen-loi/bieu-phi"},
+      {"kind": "events", "title": "Phiên họp và sự kiện sắp tới", "button": "Tất cả sự kiện", "href": "/su-kien"},
+      {"kind": "cta", "title": "Dự tối đa 2 phiên với tư cách khách mời trước khi quyết định", "text": "Cần ít nhất 1 hội viên hiện hữu giới thiệu, hoặc EPC hay Hội đề cử khi nộp đơn.", "button": "Đăng ký dự thử", "href": "/gia-nhap/khach-moi"}
+    ]
+  },
+  {
+    "path": "/gioi-thieu",
+    "title": "Về EPC",
+    "lead": "Go Far Together: cho đi để cùng đi xa.",
+    "seo_description": "Câu lạc bộ Xúc tiến Thương mại EPC, đơn vị chủ quản HanoiBA, mạng lưới kết nối cơ hội kinh doanh có cấu trúc cho chủ nhà máy.",
+    "sections": [
+      {"kind": "text", "title": "EPC là ai", "text": "EPC là Câu lạc bộ Xúc tiến Thương mại, thuộc đơn vị chủ quản HanoiBA – Hội Doanh nghiệp trẻ Hà Nội.\n\nCâu lạc bộ xây dựng mạng lưới kết nối cơ hội kinh doanh có cấu trúc, dành riêng cho chủ nhà máy. Kết quả được đo bằng ba loại số liệu: doanh thu mới, chi phí tiết kiệm, vốn và ưu đãi tiếp cận được."},
+      {"kind": "cards", "title": "Cách EPC vận hành", "items": [
+        {"title": "Chi hội có cơ cấu rõ", "text": "Hội viên Nhà máy chiếm ít nhất 60%, Đối tác giải pháp không quá 40% mỗi Chi hội."},
+        {"title": "Cho đi trước", "text": "Mỗi hội viên cam kết trao cơ hội, gặp 1-1 và mời khách trong từng kỳ 6 tháng.", "href": "/quyen-loi/cam-ket"},
+        {"title": "Minh bạch hoa hồng", "text": "Mọi khoản hoa hồng, ưu đãi được công khai cho người tham gia trước khi ký."}]},
+      {"kind": "cta", "title": "Tìm hiểu quyền lợi hội viên", "button": "Xem 8 nhóm quyền lợi", "href": "/quyen-loi"}
+    ]
+  },
+  {
+    "path": "/gioi-thieu/ban-dieu-hanh",
+    "title": "Ban điều hành",
+    "lead": "Nhân sự điều hành Câu lạc bộ và các Chi hội.",
+    "visible": false,
+    "sections": [{"kind": "cards", "title": "Thành viên Ban điều hành", "items": []}]
+  },
+  {
+    "path": "/gioi-thieu/dieu-le",
+    "title": "Điều lệ hội viên",
+    "lead": "Tóm tắt Dự thảo v1.0 (11/12/2026), chưa có hiệu lực.",
+    "seo_description": "Tóm tắt Dự thảo Điều lệ hội viên EPC: ghế phân ngành, phiên họp, đại diện, tạm hoãn, bảo mật, biểu quyết và phí.",
+    "sections": [
+      {"kind": "cards", "title": "Nội dung chính", "text": "Số Điều ghi theo Dự thảo v1.0.", "items": [
+        {"title": "Hạng hội viên và phí", "label": "Điều 6, 7, 16, 27", "text": "Hội viên Nhà máy và Hội viên Đối tác giải pháp; tỉ lệ trong Chi hội; phí năm."},
+        {"title": "Ghế phân ngành", "label": "Điều 7, 10", "text": "Mỗi phân ngành (VSIC cấp 4 cộng phân khúc) chỉ một Hội viên Nhà máy trong một Chi hội."},
+        {"title": "Cơ hội kinh doanh", "label": "Điều 10, 11, 20", "text": "Hồ sơ, đăng nhu cầu, ghép cặp và thời hạn phản hồi 48 giờ làm việc."},
+        {"title": "Phiên họp", "label": "Điều 10, 14, 17", "text": "Phiên định kỳ, phiên tại nhà máy, phiên quốc tế và lịch trình bày luân phiên."},
+        {"title": "Đại diện và tạm hoãn", "label": "Điều 12, 18, 19", "text": "Tối đa 2 người đại diện cố định; tạm hoãn 1 lần mỗi năm, tối đa 6 tuần."},
+        {"title": "Bảo mật và tiếng nói", "label": "Điều 10, 24, 33", "text": "Thông tin 3 cấp bảo mật, NDA, biểu quyết, ứng cử, giải trình và khiếu nại."}]},
+      {"kind": "text", "title": "Toàn văn", "text": "Toàn văn Điều lệ sẽ được đăng tại đây sau khi được phê duyệt."}
+    ]
+  },
+  {
+    "path": "/quyen-loi",
+    "title": "8 nhóm quyền lợi hội viên",
+    "lead": "Quyền lợi đề xuất cho hội viên EPC theo Dự thảo Điều lệ v1.0 (11/12/2026), đang chờ phê duyệt.",
+    "seo_description": "8 nhóm quyền lợi hội viên EPC: ghế độc quyền, cơ hội trên nền tảng số, phiên tại nhà máy, mua chung, quốc tế, đào tạo, đại diện, bảo mật.",
+    "buttons": [{"label": "Xem biểu phí", "href": "/quyen-loi/bieu-phi"}],
+    "sections": [
+      {"kind": "cards", "items": [
+        {"title": "Ghế độc quyền phân ngành", "label": "Đ.7, 10", "text": "- Mỗi phân ngành (VSIC cấp 4 và phân khúc) chỉ một Hội viên Nhà máy\n- Nhận cơ hội kinh doanh từ mọi hội viên khác, không bị chia sẻ với đối thủ trực tiếp", "href": "/phan-nganh"},
+        {"title": "Cơ hội có cấu trúc trên nền tảng số", "label": "Đ.10, 11, 20", "text": "- Hồ sơ doanh nghiệp trên nền tảng EPC; đăng nhu cầu mua, bán, hợp tác, ghép cặp tự động\n- Cơ hội trao cho bạn được người nhận phản hồi, cập nhật trạng thái trong 48 giờ làm việc"},
+        {"title": "Đăng cai phiên tại nhà máy và trình bày", "label": "Đ.10, 14", "text": "- Phiên tại nhà máy 150 phút: tham quan, nêu bài toán chi phí của chủ nhà, kết nối\n- Chia sẻ chuyên sâu 10 phút về doanh nghiệp theo lịch luân phiên", "href": "/phien-hop/tai-nha-may"},
+        {"title": "Mua chung và tối ưu chi phí", "label": "Đ.10, 15, 16", "text": "- Mua chung điện, năng lượng, vật tư phụ, logistics, bảo hiểm; so sánh tối thiểu 3 nhà cung cấp\n- Combo tối ưu chi phí theo ngành, chương trình vốn và tín dụng xanh; mọi hoa hồng được công khai trước khi ký"},
+        {"title": "Kết nối quốc tế và sự kiện", "label": "Đ.10, 14, 17", "text": "- Phiên quốc tế song ngữ hằng quý (Việt–Anh, Việt–Trung); đối tác nước ngoài được thẩm định\n- Ưu tiên Ngày hội kết nối kinh doanh (lần đầu 3/2027), đoàn khảo sát với phí ưu đãi", "href": "/ngay-hoi-ket-noi"},
+        {"title": "Đào tạo và thông tin thị trường", "label": "Đ.8, 10", "text": "- Đào tạo AI, chuyển đổi số, bán hàng B2B, ESG; Khóa định hướng hội viên 4 giờ\n- Báo cáo thị trường định kỳ; tham gia Nhóm chuỗi giá trị theo ngành mỗi tháng"},
+        {"title": "Linh hoạt cho chủ nhà máy bận rộn", "label": "Đ.12, 18, 19", "text": "- Tối đa 2 người đại diện cố định dự thay, không tính vắng (chủ nhà máy tự dự ít nhất 1/3 số phiên)\n- Tạm hoãn mùa vụ 1 lần/năm, tối đa 6 tuần, vẫn giữ ghế"},
+        {"title": "Bảo mật và tiếng nói trong Chi hội", "label": "Đ.10, 24, 33", "text": "- Thông tin phân 3 cấp bảo mật, NDA chuẩn; khách tham quan không được tuyển nhân sự của chủ nhà trong 12 tháng\n- Biểu quyết, ứng cử Ban điều hành; được giải trình, khiếu nại trước khi bị xử lý", "href": "/gioi-thieu/dieu-le"}]},
+      {"kind": "cta", "title": "Chọn hạng hội viên phù hợp", "button": "So sánh hai hạng", "href": "/quyen-loi/bieu-phi"}
+    ]
+  },
+  {
+    "path": "/quyen-loi/nha-may",
+    "title": "Hội viên Nhà máy",
+    "lead": "Dành cho chủ nhà máy sản xuất, chiếm ít nhất 60% mỗi Chi hội. Phí {phi_nha_may}/năm, có thể đóng 2 lần/năm.",
+    "seo_description": "Hội viên Nhà máy EPC: giữ ghế độc quyền phân ngành, đăng cai phiên tại nhà máy, tham gia mua chung, phí năm trọn gói.",
+    "buttons": [{"label": "Nộp đơn", "href": "/gia-nhap/nop-don"}, {"label": "Tra cứu ghế", "href": "/phan-nganh"}],
+    "sections": [
+      {"kind": "cards", "title": "Quyền lợi của hạng Nhà máy", "items": [
+        {"title": "Giữ ghế độc quyền phân ngành", "text": "Có quyền biểu quyết trong Chi hội."},
+        {"title": "Đăng cai phiên tại nhà máy", "text": "Nêu bài toán chi phí của chính mình để các hội viên cùng góp giải pháp."},
+        {"title": "Tham gia mua chung", "text": "Cùng combo tối ưu chi phí theo ngành."}]},
+      {"kind": "text", "title": "Trọn gói khi dự họp", "text": "Không đóng thêm chi phí nào khi dự họp. Phí năm đã gồm khoảng 250.000 VNĐ/người/buổi (ước tính) cho:\n\n- Hội trường\n- Đồ ăn nhẹ\n- Nước uống\n- Nhân sự phục vụ\n- Hậu cần"},
+      {"kind": "cta", "title": "Kiểm tra ghế phân ngành của bạn", "button": "Tra cứu ghế", "href": "/phan-nganh"}
+    ]
+  },
+  {
+    "path": "/quyen-loi/doi-tac-giai-phap",
+    "title": "Hội viên Đối tác giải pháp",
+    "lead": "Dành cho đơn vị năng lượng, ERP/AI, vốn xanh…, không quá 40% mỗi Chi hội. Phí {phi_doi_tac}/năm.",
+    "seo_description": "Hội viên Đối tác giải pháp EPC: ghế theo nhóm giải pháp, trình bày theo lịch, ưu tiên chào giá các đợt mua chung.",
+    "buttons": [{"label": "Nộp đơn", "href": "/gia-nhap/nop-don"}],
+    "sections": [
+      {"kind": "cards", "title": "Quyền lợi của hạng Đối tác giải pháp", "items": [
+        {"title": "Ghế theo nhóm giải pháp", "text": "Có quyền biểu quyết trong Chi hội."},
+        {"title": "Trình bày giải pháp theo lịch", "text": "Được đề xuất đưa vào combo EPC."},
+        {"title": "Ưu tiên chào giá mua chung", "text": "Không độc quyền; điều kiện bằng hoặc tốt hơn giá thị trường."}]},
+      {"kind": "text", "title": "Chính sách riêng", "text": "Công khai mọi khoản hoa hồng, ưu đãi cho người tham gia trước khi ký.\n\nMức phí cao hơn hạng Nhà máy do đối tác hưởng lợi trực tiếp từ việc bán giải pháp cho nhà máy."}
+    ]
+  },
+  {
+    "path": "/quyen-loi/sang-lap",
+    "title": "{suat_sang_lap} hội viên sáng lập",
+    "lead": "Giảm {giam_sang_lap}, giữ giá {nam_giu_gia} năm.",
+    "seo_description": "Ưu đãi dành cho hội viên sáng lập của Câu lạc bộ Xúc tiến Thương mại EPC.",
+    "buttons": [{"label": "Nộp đơn", "href": "/gia-nhap/nop-don"}],
+    "sections": [
+      {"kind": "stats", "items": [
+        {"title": "{suat_sang_lap} suất", "text": "hội viên sáng lập"},
+        {"title": "Giảm {giam_sang_lap}", "text": "theo đề xuất ưu đãi sáng lập"},
+        {"title": "{nam_giu_gia} năm", "text": "giữ nguyên giá"}]},
+      {"kind": "text", "title": "Cách đăng ký", "text": "Khi nộp đơn hội viên, chọn mục đề nghị xét suất sáng lập. Ban thư ký xác nhận suất còn lại và phạm vi ưu đãi khi xét đơn."}
+    ]
+  },
+  {
+    "path": "/quyen-loi/bieu-phi",
+    "title": "Biểu phí hội viên",
+    "lead": "Phí gia nhập đóng một lần, phí hội viên đóng theo năm.",
+    "seo_description": "Biểu phí hội viên EPC theo hạng Nhà máy, Đối tác giải pháp, Quốc tế và phí gia nhập một lần.",
+    "sections": [
+      {"kind": "fees", "items": [
+        {"title": "Hội viên Nhà máy", "label": "{phi_nha_may}/năm", "text": "Có thể đóng 2 lần/năm.\n\n- Giữ ghế độc quyền phân ngành; có quyền biểu quyết\n- Đăng cai phiên tại nhà máy, nêu bài toán chi phí của chính mình\n- Tham gia mua chung, combo tối ưu chi phí\n- Không đóng thêm chi phí nào khi dự họp", "href": "/quyen-loi/nha-may"},
+        {"title": "Hội viên Đối tác giải pháp", "label": "{phi_doi_tac}/năm", "text": "Năng lượng, ERP/AI, vốn xanh…\n\n- Ghế theo nhóm giải pháp; có quyền biểu quyết\n- Trình bày giải pháp theo lịch; được đề xuất đưa vào combo EPC\n- Ưu tiên chào giá các đợt mua chung (không độc quyền)\n- Công khai mọi khoản hoa hồng, ưu đãi trước khi ký", "href": "/quyen-loi/doi-tac-giai-phap"}]},
+      {"kind": "cards", "title": "Các khoản khác", "items": [
+        {"title": "Phí gia nhập (một lần)", "text": "{phi_gia_nhap}"},
+        {"title": "Hội viên Quốc tế", "text": "{phi_quoc_te}/năm"},
+        {"title": "Hội viên sáng lập", "text": "{suat_sang_lap} suất, giảm {giam_sang_lap}, giữ giá {nam_giu_gia} năm", "href": "/quyen-loi/sang-lap"}]},
+      {"kind": "text", "title": "Ưu đãi gia hạn", "text": "Hội viên đạt mức Xanh 2 kỳ liền được gia hạn tự động, giảm 10% phí gia hạn và nhận huy hiệu."}
+    ]
+  },
+  {
+    "path": "/quyen-loi/cam-ket",
+    "title": "Cam kết “cho đi” và bảng điểm",
+    "lead": "Chuẩn tối thiểu để giữ ghế, tính theo kỳ 6 tháng.",
+    "seo_description": "Cam kết hội viên EPC mỗi kỳ 6 tháng: chuyên cần, cơ hội trao đi, buổi gặp 1-1, khách mời và bảng điểm 100.",
+    "sections": [
+      {"kind": "stats", "title": "Mỗi kỳ 6 tháng", "items": [
+        {"title": "≥80%", "text": "chuyên cần, tính cả người đại diện"},
+        {"title": "≥6", "text": "cơ hội trao đi"},
+        {"title": "≥6", "text": "buổi gặp 1-1"},
+        {"title": "≥1", "text": "khách mời"}]},
+      {"kind": "cards", "title": "Bảng điểm 100 mỗi kỳ", "items": [
+        {"title": "Xanh: từ 70 điểm", "text": "Xanh 2 kỳ liền: gia hạn tự động, giảm 10% phí gia hạn, huy hiệu."},
+        {"title": "Vàng: 50–69 điểm", "text": ""},
+        {"title": "Đỏ: 30–49 điểm", "text": ""},
+        {"title": "Xám: dưới 30 điểm", "text": ""}]},
+      {"kind": "text", "title": "Giá trị đo bằng số liệu", "text": "EPC ghi nhận ba loại kết quả:\n\n- **Doanh thu mới**: có hợp đồng, PO hoặc hóa đơn\n- **Chi phí tiết kiệm**: tính trong 12 tháng đầu\n- **Vốn và ưu đãi** tiếp cận được"}
+    ]
+  },
+  {
+    "path": "/phan-nganh",
+    "title": "Tra cứu ghế phân ngành",
+    "lead": "Mỗi phân ngành (VSIC cấp 4 và phân khúc) chỉ một Hội viên Nhà máy trong một Chi hội.",
+    "seo_description": "Tra cứu ghế phân ngành còn trống theo mã VSIC cấp 4 và Chi hội của Câu lạc bộ EPC.",
+    "sections": [
+      {"kind": "seats"},
+      {"kind": "cta", "title": "Chưa thấy phân ngành của bạn?", "text": "Bạn vẫn nộp đơn được và tự mô tả phân ngành. Ban thư ký sẽ xác định ghế phù hợp.", "button": "Nộp đơn hội viên", "href": "/gia-nhap/nop-don"}
+    ]
+  },
+  {
+    "path": "/chi-hoi",
+    "title": "Các Chi hội",
+    "lead": "Hội viên sinh hoạt theo Chi hội, với lịch họp và khung giờ cố định.",
+    "seo_description": "Danh sách Chi hội của Câu lạc bộ Xúc tiến Thương mại EPC, địa bàn và lịch họp.",
+    "sections": [{"kind": "chapters"}]
+  },
+  {
+    "path": "/phien-hop",
+    "title": "Phiên họp định kỳ",
+    "lead": "2 phiên mỗi tháng, mỗi phiên 120 phút, khung giờ cố định.",
+    "seo_description": "Phiên họp định kỳ của EPC: 2 phiên mỗi tháng, 120 phút, trao cơ hội kinh doanh và chia sẻ chuyên sâu.",
+    "buttons": [{"label": "Đăng ký dự thử", "href": "/gia-nhap/khach-moi"}],
+    "sections": [
+      {"kind": "cards", "title": "Các loại phiên", "items": [
+        {"title": "Phiên định kỳ", "text": "2 phiên/tháng, 120 phút. Hội viên trao và nhận cơ hội, chia sẻ chuyên sâu 10 phút theo lịch luân phiên."},
+        {"title": "Phiên tại nhà máy", "text": "1 phiên/tháng tại nhà máy hội viên, 150 phút, luân phiên.", "href": "/phien-hop/tai-nha-may"},
+        {"title": "Phiên quốc tế", "text": "Hằng quý, song ngữ Việt–Anh hoặc Việt–Trung, với đối tác nước ngoài được thẩm định."}]},
+      {"kind": "events", "title": "Lịch sắp tới"}
+    ]
+  },
+  {
+    "path": "/phien-hop/tai-nha-may",
+    "title": "Phiên tại nhà máy",
+    "lead": "1 phiên mỗi tháng, 150 phút, luân phiên tại nhà máy của hội viên.",
+    "seo_description": "Phiên tại nhà máy của EPC: tham quan, nêu bài toán chi phí của chủ nhà và kết nối hội viên.",
+    "sections": [
+      {"kind": "steps", "title": "Trong một phiên", "items": [
+        {"title": "Tham quan nhà máy", "text": "Chủ nhà giới thiệu dây chuyền và năng lực sản xuất."},
+        {"title": "Nêu bài toán chi phí", "text": "Chủ nhà trình bày bài toán của mình để hội viên góp giải pháp."},
+        {"title": "Kết nối", "text": "Hội viên trao đổi nhu cầu và trao cơ hội kinh doanh."}]},
+      {"kind": "text", "title": "Bảo vệ chủ nhà", "text": "Thông tin được phân 3 cấp bảo mật và dùng mẫu NDA chuẩn. Khách tham quan không được tuyển nhân sự của chủ nhà trong 12 tháng."}
+    ]
+  },
+  {
+    "path": "/su-kien",
+    "title": "Sự kiện EPC",
+    "lead": "Phiên họp, ngày hội kết nối và chương trình của EPC. Đăng ký và giữ chỗ ngay trên trang.",
+    "seo_description": "Lịch sự kiện của Câu lạc bộ Xúc tiến Thương mại EPC: xem chương trình và đăng ký tham dự trực tuyến.",
+    "sections": [
+      {"kind": "event_list"},
+      {"kind": "steps", "title": "Cách đăng ký sự kiện", "items": [
+        {"title": "Điền thông tin", "text": "Họ tên, liên hệ và nhu cầu kết nối; đính kèm profile doanh nghiệp dạng PDF."},
+        {"title": "Chuyển khoản", "text": "Quét mã QR hiện ra ngay sau khi đăng ký, số tiền và nội dung đã điền sẵn."},
+        {"title": "Tải ảnh biên lai", "text": "Hệ thống đọc ảnh và so khớp mã đăng ký cùng số tiền để xác nhận."},
+        {"title": "Nhận xác nhận", "text": "Ban tổ chức tổng hợp nhu cầu và ghép cặp kết nối trước ngày diễn ra."}]}
+    ]
+  },
+  {
+    "path": "/ngay-hoi-ket-noi",
+    "title": "Ngày hội kết nối kinh doanh",
+    "lead": "Lần đầu tiên, dự kiến tháng 3/2027. Hội viên EPC được ưu tiên tham gia.",
+    "seo_description": "Ngày hội kết nối kinh doanh EPC lần đầu tổ chức, dự kiến tháng 3/2027.",
+    "sections": [
+      {"kind": "text", "title": "Thông tin chương trình", "text": "Thời gian, địa điểm và chương trình chi tiết sẽ được cập nhật tại trang này."},
+      {"kind": "cta", "title": "Muốn tham gia Ngày hội?", "text": "Trở thành hội viên để được ưu tiên đăng ký.", "button": "Quy trình gia nhập", "href": "/gia-nhap"}
+    ]
+  },
+  {
+    "path": "/gia-nhap",
+    "title": "Gia nhập EPC",
+    "lead": "Không quá 30 ngày từ khi nộp đơn đến khi kết nạp.",
+    "seo_description": "Quy trình gia nhập Câu lạc bộ EPC: dự thử tối đa 2 phiên, nộp đơn, xét duyệt và kết nạp trong 30 ngày.",
+    "buttons": [{"label": "Đăng ký dự thử", "href": "/gia-nhap/khach-moi"}, {"label": "Nộp đơn hội viên", "href": "/gia-nhap/nop-don"}],
+    "sections": [
+      {"kind": "steps", "title": "Các bước", "items": [
+        {"title": "Dự thử", "text": "Dự tối đa 2 phiên với tư cách khách mời. Bước này không bắt buộc."},
+        {"title": "Nộp đơn", "text": "Chọn hạng hội viên và phân ngành. Nhận mã đơn để tra cứu."},
+        {"title": "Xét duyệt", "text": "Ban thư ký kiểm tra hồ sơ, người giới thiệu và giữ ghế phân ngành trong lúc xét."},
+        {"title": "Kết nạp", "text": "Hoàn tất phí, dự Khóa định hướng hội viên 4 giờ."}]},
+      {"kind": "text", "title": "Điều kiện giới thiệu", "text": "Cần ít nhất 1 hội viên hiện hữu giới thiệu, hoặc được EPC hay Hội đề cử."},
+      {"kind": "cta", "title": "Đã nộp đơn?", "button": "Tra cứu trạng thái", "href": "/gia-nhap/tra-cuu"}
+    ]
+  },
+  {
+    "path": "/gia-nhap/khach-moi",
+    "title": "Đăng ký dự thử",
+    "lead": "Dự tối đa 2 phiên với tư cách khách mời trước khi quyết định gia nhập.",
+    "seo_description": "Đăng ký dự thử phiên họp EPC với tư cách khách mời, tối đa 2 phiên.",
+    "sections": [{"kind": "guest_form", "title": "Thông tin của bạn", "text": "Ban thư ký sẽ liên hệ để xác nhận phiên phù hợp."}]
+  },
+  {
+    "path": "/gia-nhap/nop-don",
+    "title": "Nộp đơn hội viên",
+    "lead": "Điền thông tin doanh nghiệp và người đại diện. Nộp đơn chưa phát sinh phí.",
+    "seo_description": "Nộp đơn gia nhập Câu lạc bộ Xúc tiến Thương mại EPC.",
+    "sections": [{"kind": "member_form"}]
+  },
+  {
+    "path": "/gia-nhap/tra-cuu",
+    "title": "Tra cứu đơn",
+    "lead": "Nhập mã đơn và số điện thoại đã dùng khi gửi.",
+    "seo_description": "Tra cứu trạng thái đơn gia nhập và đăng ký dự thử EPC.",
+    "sections": [{"kind": "lookup_form"}]
+  },
+  {
+    "path": "/hoi-dap",
+    "title": "Hỏi đáp",
+    "lead": "Những câu hỏi thường gặp trước khi gia nhập EPC.",
+    "seo_description": "Giải đáp về ghế độc quyền phân ngành, dự thử, phí, đại diện dự thay và tạm hoãn tại EPC.",
+    "sections": [
+      {"kind": "faq", "items": [
+        {"title": "Ghế độc quyền phân ngành nghĩa là gì?", "text": "Trong mỗi Chi hội, một phân ngành (mã VSIC cấp 4 và phân khúc) chỉ có một Hội viên Nhà máy. Cơ hội thuộc phân ngành đó không bị chia sẻ với đối thủ trực tiếp trong Chi hội."},
+        {"title": "Tôi có thể dự thử trước khi nộp đơn không?", "text": "Có. Bạn được dự tối đa 2 phiên với tư cách khách mời trước khi quyết định."},
+        {"title": "Cần điều kiện gì để gia nhập?", "text": "Cần ít nhất 1 hội viên hiện hữu giới thiệu, hoặc được EPC hay Hội đề cử. Chưa có người giới thiệu, bạn vẫn đăng ký dự thử được."},
+        {"title": "Bao lâu thì có kết quả?", "text": "Không quá 30 ngày từ khi nộp đơn đến khi kết nạp. Bạn tra cứu trạng thái bằng mã đơn và số điện thoại."},
+        {"title": "Tôi bận thì ai dự họp thay?", "text": "Mỗi hội viên có tối đa 2 người đại diện cố định dự thay, không bị tính vắng. Chủ nhà máy cần tự dự ít nhất 1/3 số phiên."},
+        {"title": "Mùa cao điểm có được tạm hoãn không?", "text": "Được tạm hoãn 1 lần mỗi năm, tối đa 6 tuần, và vẫn giữ ghế."},
+        {"title": "Dự họp có phải đóng thêm tiền không?", "text": "Hội viên Nhà máy không đóng thêm khi dự họp. Phí năm đã gồm hội trường, đồ ăn nhẹ, nước uống, nhân sự phục vụ và hậu cần."},
+        {"title": "Hoa hồng từ nhà cung cấp được xử lý thế nào?", "text": "Mọi khoản hoa hồng và ưu đãi đều được công khai cho người tham gia trước khi ký."}]},
+      {"kind": "cta", "title": "Còn câu hỏi khác?", "button": "Liên hệ ban thư ký", "href": "/lien-he"}
+    ]
+  },
+  {
+    "path": "/lien-he",
+    "title": "Liên hệ",
+    "lead": "Ban thư ký Câu lạc bộ Xúc tiến Thương mại EPC.",
+    "seo_description": "Thông tin liên hệ ban thư ký Câu lạc bộ Xúc tiến Thương mại EPC.",
+    "sections": [
+      {"kind": "contact"},
+      {"kind": "cta", "title": "Muốn trải nghiệm một phiên họp?", "button": "Đăng ký dự thử", "href": "/gia-nhap/khach-moi"}
+    ]
+  },
+  {
+    "path": "/chinh-sach-bao-mat",
+    "title": "Chính sách bảo mật",
+    "lead": "Cách EPC thu thập và sử dụng thông tin bạn gửi qua website này.",
+    "seo_description": "Chính sách bảo mật thông tin trên website Câu lạc bộ EPC.",
+    "sections": [{"kind": "text", "text": "## Thông tin thu thập\n\n- Thông tin bạn nhập khi nộp đơn, đăng ký dự thử hoặc đăng ký sự kiện: họ tên, chức danh, điện thoại, email, tên doanh nghiệp, mã số thuế, địa chỉ, website, ngành nghề và nội dung lời nhắn\n- Địa chỉ IP khi gửi biểu mẫu, dùng để chống gửi rác\n\n## Mục đích sử dụng\n\n- Xét đơn gia nhập, sắp xếp phiên dự thử và tổ chức sự kiện\n- Liên hệ với bạn về đơn hoặc đăng ký đã gửi\n- Quản lý danh sách hội viên sau khi kết nạp\n\n## Đơn vị vận hành\n\nWebsite chạy trên nền tảng LeadScan. LeadScan lưu trữ và xử lý dữ liệu thay cho EPC để vận hành website.\n\n## Quyền của bạn\n\nBạn có thể yêu cầu xem, sửa hoặc xoá thông tin của mình bằng cách liên hệ ban thư ký tại trang Liên hệ."}]
+  },
+  {
+    "path": "/dieu-khoan",
+    "title": "Điều khoản sử dụng",
+    "lead": "Áp dụng khi bạn dùng website của EPC.",
+    "seo_description": "Điều khoản sử dụng website Câu lạc bộ EPC.",
+    "sections": [{"kind": "text", "text": "## Thông tin trên website\n\nNội dung về quyền lợi, phí và Điều lệ nhằm giới thiệu Câu lạc bộ. Khi có khác biệt, bản Điều lệ có hiệu lực là căn cứ áp dụng.\n\n## Khi gửi biểu mẫu\n\nBạn cam kết thông tin cung cấp là đúng và bạn có quyền đại diện cho doanh nghiệp. Nộp đơn không đồng nghĩa với việc được kết nạp.\n\n## Ghế phân ngành\n\nTình trạng ghế trên website dùng để tham khảo. Ghế chỉ được xác nhận khi ban thư ký thông báo kết quả xét duyệt."}]
+  }
+]

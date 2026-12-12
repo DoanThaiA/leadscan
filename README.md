@@ -270,7 +270,9 @@ Chưa làm: tự dò đường dẫn tài liệu trên trang công bố HOSE / H
 
 ## Cổng sự kiện c89.leadscan.net (CLB CEO 1989) và epc.leadscan.net (EPC)
 
-Hai trang chỉ để **đăng sự kiện**: trang chủ là danh sách sự kiện của cổng, `/su-kien/<slug>` là chi tiết + đăng ký (cùng luồng form → QR → ảnh biên lai → OCR như leadscan.net), `/admin` là trang quản trị sự kiện riêng. Logo và màu theo từng đơn vị (`web/lib/sites.ts`, ảnh ở `web/public/sites/`): CEO 1989 xanh navy + xanh lá, EPC xanh navy + cam.
+CEO 1989 dùng trang chủ để liệt kê sự kiện. Trang chủ EPC giới thiệu câu lạc bộ, quyền lợi, biểu phí đề xuất và quy trình gia nhập. Cả hai cổng dùng `/su-kien/<slug>` để xem chi tiết và đăng ký sự kiện, với luồng form → QR → ảnh biên lai → OCR.
+
+Quản trị EPC dùng `/admin/trang` để cập nhật website, `/admin/chi-hoi` để quản lý Chi hội và ghế, `/admin/don-gia-nhap` để xét đơn và xem các hồ sơ quá hạn 30 ngày. Trong **Nội dung website → Cài đặt chung → Phiên cho khách dự thử**, ban thư ký chọn các sự kiện EPC đã công bố cho phép khách đăng ký dự thử. Khi chưa có phiên, biểu mẫu tiếp nhận yêu cầu để ban thư ký xếp lịch.
 
 - **Một bản code, 3 container web** (`docker-compose.yml`: `web`, `web-c89`, `web-epc` — cùng mã nguồn, khác biến `SITE`), dùng chung API và CSDL. `web/proxy.ts` chuyển mọi đường dẫn của cổng vào `web/app/cong-su-kien/`; đường dẫn khác của LeadScan trên cổng trả 404. Trang quản trị cổng dùng lại đúng các trang sự kiện của admin LeadScan.
 - **Trang của request**: header `X-LeadScan-Site` (`backend/app/sites.py`). Production: Nginx đặt ở từng khối server của cổng (`deploy/nginx-cong-su-kien.conf`) và **xoá** header khách tự gửi ở leadscan.net. Chạy dev: mở `http://c89.localhost:3000` / `http://epc.localhost:3000` (proxy nhận theo tên miền).

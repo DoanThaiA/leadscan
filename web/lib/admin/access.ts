@@ -35,7 +35,10 @@ const ROUTES: [path: string, perms: string[]][] = [
   ["/admin/su-kien/moi", ["events.edit"]],
   ["/admin/su-kien/dang-ky", ["event_regs.view"]],
   ["/admin/su-kien/check-in", ["event_regs.checkin"]],
-  ["/admin/hoi-vien", ["club_members.view"]], // chỉ có ở cổng CEO 1989
+  ["/admin/hoi-vien", ["club_members.view"]], // cổng CEO 1989, EPC
+  ["/admin/don-gia-nhap", ["epc_apps.view"]], // 3 mục dưới chỉ có ở cổng EPC
+  ["/admin/phan-nganh", ["epc_site.view"]],
+  ["/admin/noi-dung", ["epc_site.view"]],
 ];
 
 /** Quyền cần để mở một đường dẫn (khớp mục dài nhất); null = ai đăng nhập cũng vào được */

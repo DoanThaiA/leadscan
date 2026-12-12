@@ -12,3 +12,22 @@
 .hv-dl dt { color: var(--muted); }
 .hv-dl dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .hv-dl > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* CMS website EPC */
+.ec-hint { color: var(--muted); font-size: 12.5px; }
+.ec-list { display: grid; gap: 10px; justify-items: start; }
+.ec-item { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 14px; background: #fff; }
+.ec-item .ec-item { background: var(--line-2); }
+.ec-item-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.ec-item-hd b { color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-item-hd span { display: flex; flex: none; }
+.ec-more { margin-top: 6px; }
+.ec-more summary { cursor: pointer; color: var(--brand-600); font-weight: 500; padding: 6px 0; }
+.ec-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 12px 0; margin-top: -12px; }
+.ec-tokens { margin: 10px 0 0; display: grid; gap: 6px; }
+.ec-tokens > div { display: grid; grid-template-columns: 130px 1fr; gap: 8px; font-size: 13px; }
+.ec-tokens dd { margin: 0; }
+.ec-rev { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ec-rev small { display: block; color: var(--muted); }
+.ec-act { text-align: right; white-space: nowrap; }
+.ec-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }

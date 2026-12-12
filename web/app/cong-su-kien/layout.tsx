@@ -11,8 +11,11 @@ import { themeVars } from "@/lib/sites";
  */
 export async function generateMetadata(): Promise<Metadata> {
   const site = await currentSite();
-  const title = `Sự kiện ${site.name}`;
-  const description = `Các sự kiện, buổi kết nối giao thương và chia sẻ kinh nghiệm của ${site.name}. Xem chương trình và đăng ký tham dự trực tuyến.`;
+  const epc = site.key === "epc";
+  const title = epc ? "Câu lạc bộ Xúc tiến Thương mại EPC" : `Sự kiện ${site.name}`;
+  const description = epc
+    ? "Mạng lưới kết nối cơ hội kinh doanh có cấu trúc, dành riêng cho chủ nhà máy."
+    : `Các sự kiện, buổi kết nối giao thương và chia sẻ kinh nghiệm của ${site.name}. Xem chương trình và đăng ký tham dự trực tuyến.`;
   return {
     metadataBase: new URL(site.url),
     applicationName: title,

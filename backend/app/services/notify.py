@@ -644,6 +644,58 @@ def send_training_receipt(cfg: Settings, t) -> bool:
     return send_mail(cfg, "[LeadScan] Đã nhận nhu cầu đào tạo AI của doanh nghiệp", "\n".join(lines) + "\n", to=t.email)
 
 
+def send_epc_application(cfg: Settings, a, to: str = "") -> bool:
+    """Báo ban thư ký EPC có đơn mới. Hộp thư đặt ở quản trị EPC (Nội dung), chưa đặt thì dùng hộp thư chung."""
+    from app import sites
+    from app.models_epc import TIERS
+
+    to = to or cfg.notify_email
+    if not to:
+        log.warning("Chưa cấu hình email nhận đơn EPC — đơn %s chỉ lưu trong hệ thống", a.code)
+        return False
+    what = "Đăng ký dự thử" if a.kind == "guest" else "Đơn gia nhập"
+    lines = [
+        f"{what.upper()} — EPC",
+        "",
+        f"Mã đơn        : {a.code}",
+        f"Doanh nghiệp  : {a.company}" + (f" (MST {a.tax_code})" if a.tax_code else ""),
+        f"Người liên hệ : {a.full_name}" + (f" · {a.position}" if a.position else ""),
+        f"Điện thoại    : {a.phone}",
+        f"Email         : {a.email}",
+        f"Hạng          : {TIERS.get(a.tier, '—')}",
+        f"Phân ngành    : {a.industry or '—'}",
+        f"Chi hội       : {a.chapter.name if a.chapter else '—'}",
+        *([f"Phiên dự thử  : {a.guest_event_title}"] if a.guest_event_title else []),
+        f"Giới thiệu    : {a.referrer or '—'}",
+        f"Lời nhắn      : {a.message or '—'}",
+        "",
+        f"Xét duyệt: {sites.admin_url('epc', cfg)}/don-gia-nhap",
+    ]
+    return send_mail(cfg, f"[EPC] {what}: {a.company}", "\n".join(lines) + "\n", to=to, reply_to=a.email)
+
+
+def send_epc_receipt(cfg: Settings, a) -> bool:
+    """Xác nhận cho khách kèm mã đơn để tra cứu."""
+    from app import sites
+
+    guest = a.kind == "guest"
+    what = "đăng ký dự thử" if guest else "đơn gia nhập"
+    lines = [
+        f"Chào {a.full_name},",
+        "",
+        f"EPC đã nhận {what} của {a.company}.",
+        f"Mã đơn: {a.code}",
+        "",
+        *([f"Phiên đã chọn: {a.guest_event_title}"] if a.guest_event_title else []),
+        "Ban thư ký sẽ liên hệ để xác nhận phiên phù hợp." if guest else "Thời gian từ nộp đơn đến kết nạp không quá 30 ngày.",
+        f"Tra cứu trạng thái bằng mã đơn và số điện thoại: {sites.url('epc', cfg)}/gia-nhap/tra-cuu",
+        "",
+        "Trân trọng,",
+        "Câu lạc bộ Xúc tiến Thương mại EPC",
+    ]
+    return send_mail(cfg, f"[EPC] Đã nhận {what} {a.code}", "\n".join(lines) + "\n", to=a.email)
+
+
 def _survey_lines(s) -> list[str]:
     """Nội dung khảo sát đào tạo dạng chữ — dùng chung cho thư báo hộp thư đào tạo và bản sao gửi khách."""
     a = s.answers or {}

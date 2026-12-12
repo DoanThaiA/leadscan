@@ -64,6 +64,16 @@ def norm_phone(v) -> str:
     return digits[:20]
 
 
+def normalize_epc_phone(v: str) -> str:
+    """Giữ số quốc tế có mã quốc gia; số Việt Nam lưu cùng dạng với hội viên CLB."""
+    candidate = re.sub(r"[\s.()\-]", "", v)
+    if re.fullmatch(r"\+(?!84)[1-9][0-9]{6,14}", candidate):
+        return candidate
+    if re.fullmatch(r"(?:\+84[0-9]{9}|84[0-9]{9}|0[0-9]{9}|[0-9]{9})", candidate):
+        return norm_phone(candidate)
+    raise ValueError("Nhập số Việt Nam hoặc số quốc tế có dấu + và mã quốc gia.")
+
+
 def parse_date(v) -> date | None:
     """datetime của Excel, hoặc chữ dạng 09/2/1989, 09/6/89, 1989-02-09 (ngày/tháng/năm kiểu Việt Nam)."""
     if v is None or v == "":

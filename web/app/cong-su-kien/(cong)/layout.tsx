@@ -2,16 +2,28 @@ import "../../landing.css";
 import "../../tuyen-dung/careers.css";
 import "../../su-kien/events.css";
 import "./portal.css";
+import "@/components/epc/epc.css";
 
 import type { ReactNode } from "react";
 
+import { EpcFrame } from "@/components/epc/EpcFrame";
 import IconSprite from "@/components/landing/IconSprite";
+import { dropDeadLinks } from "@/lib/epc";
+import { fetchEpcPages, fetchEpcSite } from "@/lib/epc-server";
 import { currentSite } from "@/lib/site-server";
 import { SITES } from "@/lib/sites";
 
 /** Khung trang công khai của cổng sự kiện: đầu trang có logo cổng, chân trang gọn. */
 export default async function PortalPublicLayout({ children }: { children: ReactNode }) {
   const site = await currentSite();
+  if (site.key === "epc") {
+    // API lỗi → dùng khung cổng sự kiện bên dưới để trang sự kiện vẫn mở được
+    const epc = await Promise.all([fetchEpcSite(), fetchEpcPages()]).catch((e) => { console.error("Không tải được cài đặt website EPC:", e); return null; });
+    if (epc) {
+      const settings = dropDeadLinks(epc[0].content, new Set(epc[1].map((p) => p.path)));
+      return <><IconSprite /><EpcFrame site={site} settings={settings}>{children}</EpcFrame></>;
+    }
+  }
   const year = new Date().getFullYear();
   return (
     <>

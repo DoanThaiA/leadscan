@@ -1,0 +1,26 @@
+import { cache } from "react";
+
+import type { EpcPage, EpcSite } from "./epc";
+
+// Gọi thẳng FastAPI khi render phía máy chủ (giống lib/events-server.ts)
+const API = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
+
+async function get<T>(path: string): Promise<T | null> {
+  const r = await fetch(`${API}/api/epc${path}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`API /api/epc${path} → HTTP ${r.status}`);
+  return (await r.json()) as T;
+}
+
+/** Cài đặt chung, Chi hội, ghế. cache(): layout, thẻ meta và trang dùng chung 1 lần gọi. */
+export const fetchEpcSite = cache(async (): Promise<EpcSite> => {
+  const d = await get<EpcSite>("");
+  if (!d) throw new Error("API /api/epc → 404");
+  return d;
+});
+
+/** Nội dung 1 trang; null = không có hoặc đang ẩn */
+export const fetchEpcPage = cache((path: string) => get<EpcPage>(`/page?path=${encodeURIComponent(path)}`));
+
+/** Các trang đang hiện (menu, sitemap) */
+export const fetchEpcPages = cache(async () => (await get<{ items: { path: string; title: string; updated_at: string | null }[] }>("/pages"))?.items ?? []);

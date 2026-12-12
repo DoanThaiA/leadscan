@@ -8,6 +8,8 @@ import { INDUSTRY_PAGES } from "@/lib/industries";
 import { fetchPublicOpps } from "@/lib/public-opps";
 import { fetchResourceIndex } from "@/lib/resources";
 import { SITE_URL } from "@/lib/seo";
+import { portalSitemap } from "@/lib/portal-sitemap";
+import { currentSite } from "@/lib/site-server";
 import { TOOLS } from "@/lib/tools";
 
 // Sitemap gồm trang tĩnh + từng cơ hội đang mở bán + từng vị trí tuyển dụng (lấy từ API mỗi lần Google đọc).
@@ -73,6 +75,8 @@ async function resourceUrls(): Promise<MetadataRoute.Sitemap> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const site = await currentSite();
+  if (site.key !== "leadscan") return portalSitemap(site); // c89 / epc: chỉ trang của chính tên miền đó
   const now = new Date();
   const fixed: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },

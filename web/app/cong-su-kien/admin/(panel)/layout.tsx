@@ -11,18 +11,21 @@ import { useSite } from "@/components/sites/SiteContext";
 import { canOpen } from "@/lib/admin/access";
 import { api } from "@/lib/admin/api";
 
-// Cổng chỉ quản lý sự kiện (+ hội viên CLB ở cổng CEO 1989), không có khách hàng / thanh toán / bài viết của LeadScan
+// Cổng quản lý sự kiện và hội viên CLB; riêng EPC có thêm website (nội dung, ghế, đơn gia nhập). Không có khách hàng / thanh toán / bài viết của LeadScan
 const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
   { href: "/admin/su-kien", label: "Sự kiện", icon: "ticket" },
   { href: "/admin/su-kien/dang-ky", label: "Đăng ký sự kiện", icon: "users" },
-  { href: "/admin/hoi-vien", label: "Hội viên CLB", icon: "user", sites: ["c89"] },
+  { href: "/admin/don-gia-nhap", label: "Đơn gia nhập", icon: "note", sites: ["epc"] },
+  { href: "/admin/hoi-vien", label: "Hội viên CLB", icon: "user" },
+  { href: "/admin/phan-nganh", label: "Chi hội & ghế", icon: "layers", sites: ["epc"] },
+  { href: "/admin/noi-dung", label: "Nội dung website", icon: "edit", sites: ["epc"] },
   { href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key" },
 ];
 
 function active(path: string): string {
   if (path.startsWith("/admin/su-kien/dang-ky")) return "/admin/su-kien/dang-ky";
   if (path.startsWith("/admin/su-kien")) return "/admin/su-kien";
-  if (path.startsWith("/admin/hoi-vien")) return "/admin/hoi-vien";
+  for (const p of ["/admin/don-gia-nhap", "/admin/hoi-vien", "/admin/phan-nganh", "/admin/noi-dung"]) if (path.startsWith(p)) return p;
   if (path.startsWith("/admin/tai-khoan")) return "/admin/tai-khoan";
   return "";
 }
@@ -48,7 +51,7 @@ function Shell({ children }: { children: ReactNode }) {
       <img src={site.mark} alt="" aria-hidden="true" style={{ height: 30, width: "auto" }} />
       <span style={{ display: "grid", lineHeight: 1.15 }}>
         <b style={{ fontSize: 14, color: "var(--ink)" }}>{site.name}</b>
-        <small style={{ margin: 0, width: "fit-content" }}>Quản trị sự kiện</small>
+        <small style={{ margin: 0, width: "fit-content" }}>{site.key === "epc" ? "Quản trị website" : "Quản trị sự kiện"}</small>
       </span>
     </>
   );
@@ -83,7 +86,7 @@ function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <a className="adm-btn sm" href="/" target="_blank" rel="noopener">
-            <Icon name="external" size={14} /> Xem trang sự kiện
+            <Icon name="external" size={14} /> {site.key === "epc" ? "Xem website" : "Xem trang sự kiện"}
           </a>
           <button className="adm-btn sm ghost" onClick={logout}>
             <Icon name="logout" size={14} /> Đăng xuất

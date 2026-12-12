@@ -1,10 +1,16 @@
 import type { MetadataRoute } from "next";
 
 import { SITE_URL } from "@/lib/seo";
+import { currentSite } from "@/lib/site-server";
 
 // Trang công khai cho Google đọc; khu quản trị, cổng thành viên và API thì không.
 // Cổng đối tác (/doi-tac/tong-quan…) vẫn để Google vào đọc thẻ noindex — không chặn ở đây vì /doi-tac là trang công khai.
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const site = await currentSite();
+  if (site.key !== "leadscan") {
+    const url = site.url.replace(/\/$/, "");
+    return { rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/thanh-vien", "/api/"] }], sitemap: `${url}/sitemap.xml`, host: url };
+  }
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: ["/admin", "/thanh-vien", "/api/"] },

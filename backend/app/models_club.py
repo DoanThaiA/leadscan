@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, utcnow
 
-CLUB_SITES = ("c89",)  # cổng có chức năng hội viên
+CLUB_SITES = ("c89", "epc")  # cổng có chức năng hội viên
 
 
 class ClubMember(Base):

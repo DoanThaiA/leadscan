@@ -13,6 +13,7 @@ from app.auth import require_perm
 from app.db import get_db, utcnow
 from app.models import AdminUser
 from app.models_club import CLUB_SITES, ClubMember
+from app.models_epc import EpcApplication
 from app.schemas_club import ClubImportIn, ClubMemberIn, ClubMemberOut
 from app.services import club_members as svc
 from app.services.embedding import fold
@@ -112,6 +113,8 @@ def _apply(m: ClubMember, body: ClubMemberIn) -> None:
 def _check_phone(db: Session, site: str, phone: str, exclude: int | None = None) -> None:
     if not phone:
         return
+    if site != "epc" and phone.startswith("+"):
+        raise HTTPException(422, "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.")
     stmt = select(ClubMember.full_name).where(ClubMember.site == site, ClubMember.phone == phone)
     if exclude:
         stmt = stmt.where(ClubMember.id != exclude)
@@ -143,7 +146,12 @@ def update_member(mid: int, body: ClubMemberIn, request: Request, db: Session = 
 
 @router.delete("/{mid}", status_code=204)
 def delete_member(mid: int, request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_perm("club_members.delete"))):
-    m = _get(db, mid, _site(request, user))
+    site = _site(request, user)
+    m = db.scalar(select(ClubMember).where(ClubMember.id == mid, ClubMember.site == site).with_for_update(of=ClubMember))
+    if not m:
+        raise HTTPException(404, "Không tìm thấy hội viên.")
+    if site == "epc" and db.scalar(select(EpcApplication.id).where(EpcApplication.member_id == mid, EpcApplication.status == "approved").limit(1)):
+        raise HTTPException(409, "Hội viên có hồ sơ kết nạp EPC đã duyệt. Cần xử lý hồ sơ và ghế trước khi xoá.")
     db.delete(m)
     db.commit()
 

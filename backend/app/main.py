@@ -13,6 +13,7 @@ from app.routes import admin, articles, admin_commerce, admin_enrich, admin_enri
 from app.routes import admin_inbound_emails, admin_opp_mail, gmail_webhook, zalo_webhook
 from app.routes import admin_club, admin_event_photos, admin_events, event_photos, events
 from app.routes import admin_mcp
+from app.routes import epc, epc_pages
 from app.routes import assistant
 from app.routes import training
 from app.routes import site_pages
@@ -67,6 +68,10 @@ app.include_router(resource_stats.public)  # đo phễu thư viện / công cụ
 app.include_router(resource_stats.admin)
 app.include_router(newsletter.public)  # bản tin tuần
 app.include_router(newsletter.admin)
+app.include_router(epc.public)  # website CLB EPC: biểu phí, ghế phân ngành, đơn gia nhập
+app.include_router(epc.admin)
+app.include_router(epc_pages.public)  # CMS website EPC
+app.include_router(epc_pages.admin)
 app.include_router(member.router)
 app.include_router(auth_routes.router)  # tài khoản dùng chung: /api/auth/* (đăng ký, đăng nhập, Google, OTP, mật khẩu), /api/onboarding/*
 app.include_router(member_crm.router)

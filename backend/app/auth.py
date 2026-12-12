@@ -18,7 +18,7 @@ COOKIE_PATH = "/api/admin"
 FORBIDDEN = "Vai trò của bạn không có quyền thực hiện thao tác này."
 
 # API tài khoản cổng sự kiện (AdminUser.site) được gọi. Mặc định CHẶN: API admin thêm sau này tự động không mở cho họ.
-SITE_USER_PATHS = ("/api/admin/auth/", "/api/admin/meta", "/api/admin/events", "/api/admin/event-registrations", "/api/admin/club-members")
+SITE_USER_PATHS = ("/api/admin/auth/", "/api/admin/meta", "/api/admin/events", "/api/admin/event-registrations", "/api/admin/club-members", "/api/admin/epc/")
 
 
 def create_session(db: Session, user: AdminUser, request: Request, response: Response) -> None:

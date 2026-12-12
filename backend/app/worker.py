@@ -797,6 +797,47 @@ def enqueue_training_request(req_id: int) -> None:
         deliver_training_receipt(req_id)
 
 
+def deliver_epc_application(app_id: int) -> bool:
+    """Ghi nhận từng thư EPC để lần thử lại chỉ gửi thư còn thiếu."""
+    from sqlalchemy import select
+
+    from app.db import new_session, utcnow
+    from app.models_epc import EpcApplication
+    from app.routes.epc import load_content
+    from app.services.notify import send_epc_application, send_epc_receipt
+
+    cfg = get_settings()
+    with new_session() as db:
+        a = db.scalar(select(EpcApplication).where(EpcApplication.id == app_id).with_for_update(of=EpcApplication))
+        if not a or a.email_sent_at:
+            return True
+        to = load_content(db).notify_email or cfg.notify_email
+        if not a.receipt_sent_at and send_epc_receipt(cfg, a):
+            a.receipt_sent_at = utcnow()
+        if to and not a.notice_sent_at and send_epc_application(cfg, a, to):
+            a.notice_sent_at = utcnow()
+        db.commit()
+        return bool(a.receipt_sent_at and (not to or a.notice_sent_at))
+
+
+@celery_app.task(name="leadscan.epc_application", bind=True, max_retries=3)
+def epc_application_task(self, app_id: int) -> None:
+    from app.services.notify import mail_provider
+
+    cfg = get_settings()
+    if not deliver_epc_application(app_id) and mail_provider(cfg) and not cfg.celery_eager:
+        if self.request.retries < self.max_retries:
+            raise self.retry(countdown=120 * 2**self.request.retries)
+
+
+def enqueue_epc_application(app_id: int) -> None:
+    if not enqueue(epc_application_task, app_id):
+        try:
+            deliver_epc_application(app_id)
+        except Exception:
+            log.exception("Không gửi được email EPC cho đơn %s", app_id)
+
+
 def deliver_training_survey(survey_id: int) -> bool:
     """Email khảo sát đào tạo về hộp thư đào tạo; gửi được thì ghi email_sent_at."""
     from app.db import new_session, utcnow

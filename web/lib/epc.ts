@@ -1,0 +1,128 @@
+/** Website CLB EPC (epc.leadscan.net): kiểu dữ liệu của CMS + chèn biểu phí vào chữ. Nội dung sửa ở /admin/noi-dung. */
+
+export interface EpcLink { label: string; href: string }
+export interface EpcMenuItem extends EpcLink { children: EpcLink[] }
+
+export interface EpcSettings {
+  fee_factory: number;
+  fee_partner: number;
+  fee_international: number;
+  fee_join: number;
+  founding_seats: number;
+  founding_discount: number;
+  founding_years: number;
+  fee_note: string;
+  phone: string;
+  email: string;
+  address: string;
+  notify_email?: string; // chỉ API quản trị trả về
+  guest_event_ids?: number[];
+  menu: EpcMenuItem[];
+  cta: EpcLink;
+  footer: EpcMenuItem[];
+  footer_text: string;
+  consent_text: string;
+}
+
+export interface EpcItem { title: string; text: string; label: string; href: string }
+
+/** Loại khối của trang (backend/app/schemas_epc.py → SECTION_KINDS). auto = dữ liệu tự lấy, không nhập mục. */
+export const SECTION_KINDS = {
+  text: { name: "Đoạn văn", items: false },
+  cards: { name: "Lưới thẻ", items: true },
+  stats: { name: "Con số nổi bật", items: true },
+  steps: { name: "Các bước", items: true },
+  faq: { name: "Hỏi đáp", items: true },
+  cta: { name: "Kêu gọi hành động", items: false },
+  fees: { name: "Bảng phí (kèm ghi chú phí ở Cài đặt chung)", items: true },
+  seats: { name: "Tra cứu ghế (tự lấy)", items: false },
+  chapters: { name: "Danh sách Chi hội (tự lấy)", items: false },
+  events: { name: "Sự kiện sắp tới (tự lấy)", items: false },
+  event_list: { name: "Toàn bộ sự kiện: đang mở, đang diễn ra, đã qua (tự lấy)", items: false },
+  contact: { name: "Thông tin liên hệ (tự lấy từ Cài đặt chung)", items: false },
+  guest_form: { name: "Form đăng ký dự thử", items: false },
+  member_form: { name: "Form nộp đơn hội viên", items: false },
+  lookup_form: { name: "Form tra cứu đơn", items: false },
+} as const;
+
+export interface EpcSection {
+  kind: keyof typeof SECTION_KINDS;
+  title: string;
+  text: string;
+  image: string;
+  items: EpcItem[];
+  button: string;
+  href: string;
+}
+
+export interface EpcPage {
+  path: string;
+  title: string;
+  lead: string;
+  seo_title: string;
+  seo_description: string;
+  visible: boolean;
+  buttons: EpcLink[];
+  sections: EpcSection[];
+}
+
+export interface EpcChapter { id: number; name: string; area: string; schedule: string; description: string }
+
+export interface EpcSeat {
+  id: number;
+  chapter_id: number;
+  kind: "factory" | "partner";
+  vsic: string;
+  name: string;
+  segment: string;
+  status: "open" | "held" | "taken";
+}
+
+export interface EpcGuestEvent { id: number; title: string; starts_at: string; venue: string }
+
+export interface EpcSite { content: EpcSettings; chapters: EpcChapter[]; seats: EpcSeat[]; guest_events: EpcGuestEvent[] }
+
+export const guestEventLabel = (e: EpcGuestEvent) => [e.title, new Date(e.starts_at).toLocaleString("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short",
+}), e.venue].filter(Boolean).join(" · ");
+
+export const TIERS = { factory: "Hội viên Nhà máy", partner: "Hội viên Đối tác giải pháp", international: "Hội viên Quốc tế" } as const;
+export const SEAT_KIND = { factory: "Nhà máy", partner: "Đối tác giải pháp" } as const;
+export const SEAT_STATUS = { open: "Còn trống", held: "Đang giữ chỗ", taken: "Đã có hội viên" } as const;
+
+export const vnd = (n: number) => `${n.toLocaleString("vi-VN")} VNĐ`;
+
+/** Ký hiệu dùng được trong mọi ô chữ của CMS → giá trị ở Cài đặt chung */
+export const TOKENS: Record<string, { name: string; value: (s: EpcSettings) => string }> = {
+  phi_nha_may: { name: "Phí hạng Nhà máy", value: (s) => vnd(s.fee_factory) },
+  phi_doi_tac: { name: "Phí hạng Đối tác giải pháp", value: (s) => vnd(s.fee_partner) },
+  phi_quoc_te: { name: "Phí hội viên Quốc tế", value: (s) => vnd(s.fee_international) },
+  phi_gia_nhap: { name: "Phí gia nhập một lần", value: (s) => vnd(s.fee_join) },
+  suat_sang_lap: { name: "Số suất sáng lập", value: (s) => String(s.founding_seats) },
+  giam_sang_lap: { name: "Mức giảm sáng lập", value: (s) => `${s.founding_discount}%` },
+  nam_giu_gia: { name: "Số năm giữ giá", value: (s) => String(s.founding_years) },
+};
+
+const fill = (v: string, s: EpcSettings) => v.replace(/\{([a-z_]+)\}/g, (m, k: string) => TOKENS[k]?.value(s) ?? m);
+
+/** Thay ký hiệu {…} trong mọi ô chữ của trang */
+export function fillPage<T>(v: T, s: EpcSettings): T {
+  if (typeof v === "string") return fill(v, s) as T;
+  if (Array.isArray(v)) return v.map((x) => fillPage(x, s)) as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fillPage(x, s)])) as T;
+  return v;
+}
+
+/** Bỏ link tới trang CMS đang ẩn hoặc không có (href → ""), để menu, nút, thẻ không dẫn tới trang 404 */
+export function dropDeadLinks<T>(v: T, paths: Set<string>): T {
+  if (Array.isArray(v)) return v.map((x) => dropDeadLinks(x, paths)) as T;
+  if (!v || typeof v !== "object") return v;
+  return Object.fromEntries(
+    Object.entries(v).map(([k, x]) => {
+      if (k !== "href" || typeof x !== "string") return [k, dropDeadLinks(x, paths)];
+      const path = x.split(/[?#]/)[0];
+      const external = !x.startsWith("/") || path.startsWith("/su-kien/"); // chi tiết sự kiện không nằm trong CMS
+      return [k, external || paths.has(path) ? x : ""];
+    }),
+  ) as T;
+}

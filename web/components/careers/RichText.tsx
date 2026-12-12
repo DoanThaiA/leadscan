@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
  *   "## Tiêu đề nhỏ"     → tiêu đề nhóm
  *   "- ý" hoặc "• ý"     → gạch đầu dòng
  *   "1. ý"               → danh sách đánh số
- *   **chữ đậm**, link http(s) tự thành liên kết; dòng trống = sang đoạn mới.
+ *   **chữ đậm**, [chữ](/duong-dan hoặc https://…), link http(s) tự thành liên kết; dòng trống = sang đoạn mới.
  */
 export function RichText({ text, className }: { text: string; className?: string }) {
   const blocks: ReactNode[] = [];
@@ -64,8 +64,15 @@ export function RichText({ text, className }: { text: string; className?: string
 }
 
 function inline(s: string): ReactNode[] {
-  return s.split(/(\*\*[^*]+\*\*|https?:\/\/[^\s)]+)/g).map((part, i) => {
+  return s.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\((?:https:\/\/|\/(?!\/))[^\s)]*\)|https?:\/\/[^\s)]+)/g).map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <b key={i}>{part.slice(2, -2)}</b>;
+    const link = part.match(/^\[([^\]]+)\]\((.+)\)$/);
+    if (link)
+      return (
+        <a key={i} href={link[2]} {...(link[2].startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer nofollow" })}>
+          {link[1]}
+        </a>
+      );
     if (/^https?:\/\//.test(part))
       return (
         <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow">

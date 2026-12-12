@@ -91,7 +91,7 @@ def test_them_sua_xoa(c89_admin):
 
 def test_pham_vi_cong_va_quyen(c89_admin, epc_admin, staff):
     mid = c89_admin.post(API, json={"full_name": "Hoàng Dũng"}).json()["id"]
-    assert epc_admin.get(API).status_code == 404  # EPC chưa có chức năng hội viên
+    assert epc_admin.get(API).json()["total"] == 0  # EPC có danh sách riêng, không thấy hội viên c89
     assert epc_admin.get(f"{API}/{mid}").status_code == 404
     assert staff.get(API).status_code == 403  # vai trò "Nhân viên" mặc định chưa có quyền hội viên
 

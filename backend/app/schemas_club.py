@@ -7,7 +7,7 @@ from datetime import date
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas import Line, Out, UtcDatetime
-from app.services.club_members import MAX_FILE_BYTES, norm_phone
+from app.services.club_members import MAX_FILE_BYTES, norm_phone, normalize_epc_phone
 
 
 class ClubMemberIn(BaseModel):
@@ -29,6 +29,8 @@ class ClubMemberIn(BaseModel):
     @field_validator("phone")
     @classmethod
     def _phone(cls, v: str) -> str:
+        if v.lstrip().startswith("+"):
+            return normalize_epc_phone(v)
         p = norm_phone(v)
         if p and not (len(p) == 10 and p.startswith("0")):
             raise ValueError("Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.")

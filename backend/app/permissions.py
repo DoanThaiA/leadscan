@@ -149,10 +149,19 @@ GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
         ("event_regs.checkin", "Check-in tại cửa", "Tra mã vé và check-in, không cần quyền xem danh sách"),
         ("event_regs.delete", "Xoá đăng ký", ""),
     ]),
-    ("club_members", "Hội viên CLB (cổng CEO 1989)", [
+    ("club_members", "Hội viên CLB (cổng CEO 1989, EPC)", [
         ("club_members.view", "Xem hội viên", "Gồm SĐT, ngày sinh, địa chỉ giao quà"),
         ("club_members.edit", "Thêm, sửa, nhập Excel", ""),
         ("club_members.delete", "Xoá hội viên", ""),
+    ]),
+    ("epc_apps", "Đơn gia nhập EPC", [
+        ("epc_apps.view", "Xem đơn gia nhập & đăng ký dự thử", "Gồm SĐT, email, mã số thuế"),
+        ("epc_apps.edit", "Xét duyệt đơn", "Đổi trạng thái, giữ ghế, kết nạp hội viên"),
+        ("epc_apps.delete", "Xoá đơn", ""),
+    ]),
+    ("epc_site", "Website EPC", [
+        ("epc_site.view", "Xem Chi hội, ghế phân ngành, nội dung", ""),
+        ("epc_site.edit", "Sửa Chi hội, ghế phân ngành, nội dung", "Biểu phí, liên hệ, Ban điều hành"),
     ]),
 ]
 
@@ -234,7 +243,8 @@ def permissions_of(user: "AdminUser") -> frozenset[str]:
     else:
         perms = frozenset(user.access_role.permissions if user.access_role else ()) & ALL
     if user.site:
-        perms = frozenset(p for p in perms if p.startswith(SITE_GROUPS))
+        own = SITE_GROUPS + (("epc_apps.", "epc_site.") if user.site == "epc" else ())  # website CLB chỉ có ở cổng EPC
+        perms = frozenset(p for p in perms if p.startswith(own))
     return perms
 
 
