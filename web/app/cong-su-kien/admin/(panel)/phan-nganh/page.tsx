@@ -10,6 +10,7 @@ import { type EpcChapter, type EpcSeat, SEAT_KIND, SEAT_STATUS } from "@/lib/epc
 
 type Chapter = EpcChapter & { is_public: boolean; sort_order: number };
 type Seat = EpcSeat & { note: string; chapter_name: string; application_id?: number | null };
+type VsicCatalog = { source: string; decision: string; codes: Record<string, string> };
 
 const CHAPTER: Omit<Chapter, "id"> = { name: "", area: "", schedule: "", description: "", is_public: true, sort_order: 0 };
 const BADGE = { open: "s-active", held: "s-contacted", taken: "s-suspended" } as const;
@@ -24,11 +25,15 @@ export default function EpcSeatsAdmin() {
   const [seat, setSeat] = useState<(Omit<Seat, "id" | "chapter_name"> & { id?: number }) | null>(null);
   const [msg, setMsg] = useState("");
   const [only, setOnly] = useState("");
+  const [vsic, setVsic] = useState<VsicCatalog | null>(null);
 
   const load = useCallback(() => {
     api.get<{ chapters: Chapter[]; seats: Seat[] }>("/epc/setup").then((r) => { setD(r); setError(""); }, (e) => setError(errMsg(e)));
   }, []);
   useEffect(() => { document.title = "Chi hội & ghế · Quản trị"; load(); }, [load]);
+  useEffect(() => {
+    api.get<VsicCatalog>("/epc/vsic").then(setVsic, (e) => setError(errMsg(e)));
+  }, []);
 
   async function save(e: FormEvent, kind: "chapters" | "seats", body: { id?: number }) {
     e.preventDefault();
@@ -126,7 +131,9 @@ export default function EpcSeatsAdmin() {
               <>
                 <Field label="Chi hội" htmlFor="s-ch"><select id="s-ch" className="adm-input" value={seat.chapter_id} onChange={(e) => setSeat({ ...seat, chapter_id: Number(e.target.value) })}>{d.chapters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
                 <Field label="Loại ghế" htmlFor="s-kind"><select id="s-kind" className="adm-input" value={seat.kind} onChange={(e) => setSeat({ ...seat, kind: e.target.value as Seat["kind"] })}>{Object.entries(SEAT_KIND).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Field>
-                <Text label={seat.kind === "factory" ? "Mã VSIC cấp 4" : "Mã VSIC cấp 4 (có thể trống)"} value={seat.vsic} max={4} onChange={(vsic) => setSeat({ ...seat, vsic })} />
+                <Text label={seat.kind === "factory" ? "Mã VSIC cấp 4" : "Mã VSIC cấp 4 (có thể trống)"} value={seat.vsic} max={4}
+                  list="epc-vsic-codes" onChange={(code) => setSeat({ ...seat, vsic: code,
+                    name: seat.kind === "factory" ? vsic?.codes[code] ?? seat.name : seat.name })} />
                 <Field label="Trạng thái" htmlFor="s-st"><select id="s-st" className="adm-input" value={seat.status} onChange={(e) => setSeat({ ...seat, status: e.target.value as Seat["status"] })}>{Object.entries(SEAT_STATUS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Field>
                 <Text full label="Phân khúc" value={seat.segment} max={200} onChange={(segment) => setSeat({ ...seat, segment })} />
               </>
@@ -138,6 +145,10 @@ export default function EpcSeatsAdmin() {
           </form>
         ) : null}
       </Dialog>
+      <datalist id="epc-vsic-codes">
+        {Object.entries(vsic?.codes ?? {}).map(([code, title]) => <option key={code} value={code} label={title} />)}
+      </datalist>
+      {vsic ? <p className="ec-hint"><a href={vsic.source} target="_blank" rel="noopener">Tra cứu VSIC theo Quyết định {vsic.decision}</a></p> : null}
     </>
   );
 }

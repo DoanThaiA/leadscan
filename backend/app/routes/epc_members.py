@@ -22,6 +22,8 @@ from app.models_club import ClubMember
 from app.models_epc import EpcApplication, EpcChapter
 from app.models_epc_members import EpcAccessToken, EpcAccount, EpcFee, EpcStaffChapter
 from app.routes.epc import _iso, _lock_keys, load_content
+from app.services.embedding import fold
+from app.services.epc_catalog import DEMO_CHAPTERS, DEMO_MEMBERS, show_examples
 from app.schemas import Email, Line, LoginIn, PasswordChangeIn
 from app.security import DUMMY_HASH, add_hit, client_ip, hash_password, rate_limited, sha256, verify_password
 from app.services import club_members, notify
@@ -76,6 +78,14 @@ class StaffScopeIn(BaseModel):
 @public.get("/directory")
 def directory(chapter_id: int | None = None, account_id: int | None = None, q: str = Query("", max_length=120),
               db: Session = Depends(get_db)):
+    if show_examples(db, load_content(db).show_demo):
+        names = {c["id"]: c["name"] for c in DEMO_CHAPTERS}
+        return {"items": [
+            {"id": aid, "company": company, "industry": industry, "introduction": intro,
+             "chapters": [{"id": cid, "name": names[cid], "tier": tier}], "demo": True}
+            for aid, cid, company, industry, tier, intro in DEMO_MEMBERS
+            if chapter_id in (None, cid) and account_id in (None, aid) and fold(q.strip()) in fold(f"{company} {industry}")
+        ]}
     approved = (EpcApplication.kind == "member", EpcApplication.status == "approved", EpcChapter.is_public.is_(True))
     visible_members = (select(EpcApplication.member_id).join(EpcChapter, EpcChapter.id == EpcApplication.chapter_id)
                        .where(*approved))

@@ -115,6 +115,14 @@ export default function EpcSettingsAdmin() {
             </div>
           </div>
           <div className="adm-card">
+            <div className="hd"><h2>Dữ liệu demo</h2></div>
+            <div className="bd">
+              <label><input type="checkbox" checked={Boolean(v.show_demo)} onChange={(e) => set({ show_demo: e.target.checked })} />
+                {" "}Hiện Chi hội, ghế và danh bạ mẫu khi chưa công bố Chi hội chính thức
+              </label>
+            </div>
+          </div>
+          <div className="adm-card">
             <div className="hd"><h2>Phiên cho khách dự thử</h2></div>
             <div className="bd" style={{ display: "grid", gap: 12 }}>
               <p className="ec-hint">Chọn các sự kiện EPC đã công bố và còn mở để khách chọn phiên. Khi chưa có phiên, ban thư ký tiếp nhận đăng ký và xếp lịch thủ công.</p>

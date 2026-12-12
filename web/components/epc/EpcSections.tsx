@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { RichText } from "@/components/careers/RichText";
 import { EventCardItem } from "@/components/events/EventCardItem";
 import { EventSections } from "@/components/events/EventSections";
-import type { EpcItem, EpcLink, EpcPage, EpcSection, EpcSite } from "@/lib/epc";
+import { type EpcItem, type EpcLink, type EpcPage, type EpcSection, type EpcSite, epcSlug } from "@/lib/epc";
 import { fetchEvents } from "@/lib/events-server";
 
 import { ApplyForm, LookupForm } from "./EpcForms";
@@ -108,7 +108,8 @@ function Body({ s, site }: { s: EpcSection; site: EpcSite }) {
             const own = seats.filter((x) => x.chapter_id === c.id);
             return (
               <li key={c.id} className="ep-card">
-                <h3>{c.name}</h3>
+                <h3><a href={`/chi-hoi/${epcSlug(c.name, c.id)}`}>{c.name}</a></h3>
+                {c.demo ? <p className="ep-sub">Dữ liệu demo</p> : null}
                 {c.area ? <p><b>Địa bàn:</b> {c.area}</p> : null}
                 {c.schedule ? <p><b>Lịch họp:</b> {c.schedule}</p> : null}
                 {c.description ? <RichText text={c.description} /> : null}
@@ -124,7 +125,7 @@ function Body({ s, site }: { s: EpcSection; site: EpcSite }) {
       return <Contact site={site} />;
     case "guest_form":
     case "member_form":
-      return <ApplyForm kind={s.kind === "guest_form" ? "guest" : "member"} chapters={chapters} seats={seats}
+      return <ApplyForm kind={s.kind === "guest_form" ? "guest" : "member"} chapters={chapters.filter((c) => !c.demo)} seats={seats.filter((s) => !s.demo)}
         guestEvents={site.guest_events} consentText={content.consent_text} />;
     case "lookup_form":
       return <LookupForm />;

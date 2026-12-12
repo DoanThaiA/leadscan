@@ -191,13 +191,25 @@
     "title": "{suat_sang_lap} hội viên sáng lập",
     "lead": "Giảm {giam_sang_lap}, giữ giá {nam_giu_gia} năm.",
     "seo_description": "Ưu đãi dành cho hội viên sáng lập của Câu lạc bộ Xúc tiến Thương mại EPC.",
-    "buttons": [{"label": "Nộp đơn", "href": "/gia-nhap/nop-don"}],
+    "buttons": [{"label": "Nộp đơn", "href": "/gia-nhap/nop-don"}, {"label":"Danh sách hội viên sáng lập","href":"/hoi-vien-sang-lap"}],
     "sections": [
       {"kind": "stats", "items": [
         {"title": "{suat_sang_lap} suất", "text": "hội viên sáng lập"},
         {"title": "Giảm {giam_sang_lap}", "text": "phí năm theo đề xuất tại Điều 27"},
         {"title": "{nam_giu_gia} năm", "text": "giữ nguyên giá"}]},
       {"kind": "text", "title": "Cách đăng ký", "text": "Khi nộp đơn hội viên, chọn mục đề nghị xét suất sáng lập. Theo Điều 27, ưu đãi dự kiến áp dụng cho phí năm của 30 hội viên đầu tiên. Ban thư ký xác nhận suất khi xét đơn."}
+    ]
+  },
+  {
+    "path": "/hoi-vien-sang-lap",
+    "title": "Danh sách hội viên sáng lập",
+    "lead": "Các doanh nghiệp đã được EPC xác nhận là hội viên sáng lập.",
+    "visible": false,
+    "sections": [
+      {"kind":"cards","title":"Hội viên sáng lập","items":[
+        {"title":"Doanh nghiệp mẫu 01","label":"Demo","text":"Đổi thành tên doanh nghiệp, Chi hội và phân ngành đã xác nhận."},
+        {"title":"Doanh nghiệp mẫu 02","label":"Demo","text":"Thay dòng mẫu trước khi công bố danh sách."}
+      ]}
     ]
   },
   {

@@ -12,7 +12,7 @@ export function SeatSearch({ chapters, seats }: { chapters: EpcChapter[]; seats:
   const [chapter, setChapter] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
 
-  if (!seats.length) return <p className="ep-note">Danh sách ghế đang được cập nhật. Bạn vẫn có thể nộp đơn và tự mô tả phân ngành.</p>;
+  const demo = seats.some((s) => s.demo);
 
   const words = fold(q).split(/\s+/).filter(Boolean);
   const list = seats.filter((s) => {
@@ -25,6 +25,9 @@ export function SeatSearch({ chapters, seats }: { chapters: EpcChapter[]; seats:
 
   return (
     <>
+      <p className="ep-sub"><a href="https://dangkykinhdoanh.gov.vn/vn/pages/nganhnghe.aspx" target="_blank" rel="noopener">Tra cứu danh mục mã VSIC 2025</a></p>
+      {demo ? <p className="ep-note">Các ghế dưới đây là dữ liệu demo. Khi nộp đơn, bạn có thể tự mô tả phân ngành.</p> : null}
+      {seats.length ? <>
       <div className="ep-filter">
         <div className="fld">
           <label htmlFor="seat-q">Ngành hoặc mã VSIC</label>
@@ -49,13 +52,14 @@ export function SeatSearch({ chapters, seats }: { chapters: EpcChapter[]; seats:
                 <span>{[s.vsic && `VSIC ${s.vsic}`, s.segment, SEAT_KIND[s.kind], nameOf(s.chapter_id)].filter(Boolean).join(" · ")}</span>
               </div>
               <span className={`ep-st ${s.status}`}>{SEAT_STATUS[s.status]}</span>
-              {s.status === "open" ? <a className="btn btn-outline" href={`/gia-nhap/nop-don?ghe=${s.id}`}>Nộp đơn ghế này</a> : <i aria-hidden="true" />}
+              {s.demo ? <small>Dữ liệu demo</small> : s.status === "open" ? <a className="btn btn-outline" href={`/gia-nhap/nop-don?ghe=${s.id}`}>Nộp đơn ghế này</a> : <i aria-hidden="true" />}
             </li>
           ))}
         </ul>
       ) : (
         <p className="ep-note">Không có ghế khớp. Thử từ khoá khác, hoặc nộp đơn và tự mô tả phân ngành.</p>
       )}
+      </> : <p className="ep-note">Danh sách ghế đang được cập nhật. Bạn vẫn có thể nộp đơn và tự mô tả phân ngành.</p>}
     </>
   );
 }

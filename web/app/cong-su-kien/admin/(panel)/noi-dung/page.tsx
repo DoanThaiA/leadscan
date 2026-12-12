@@ -46,6 +46,7 @@ export default function EpcPagesAdmin() {
         {can("epc_site.edit") ? <button className="adm-btn primary" onClick={() => { setN({ path: news ? "/tin-tuc/" : "/", title: "" }); setAdding(true); }}><Icon name="plus" /> {news ? "Thêm bài viết" : "Thêm trang"}</button> : null}
       </div>
       <CmsTabs on="trang" />
+      {!news ? <p><a className="adm-btn sm" href={editUrl("/hoi-vien-sang-lap")}>Biên tập danh sách hội viên sáng lập</a></p> : null}
       {error ? <div className="adm-alert">{error}</div> : null}
       <div className="adm-card adm-table-wrap">
         {!rows && !error ? <div className="bd"><Skeleton h={240} /></div> : (

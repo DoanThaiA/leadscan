@@ -83,6 +83,7 @@ class EpcContent(BaseModel):
     fee_bank_account: str = Field("", pattern=r"^(|[A-Za-z0-9]{2,30})$")
     fee_bank_name: Line = Field("", max_length=120)
     closed_days: list[date] = Field(default_factory=list, max_length=120)
+    show_demo: bool = False
     menu: list[MenuItem] = Field(default_factory=lambda: [MenuItem(**x) for x in MENU], max_length=10)
     cta: Link = Field(default_factory=lambda: Link(label="Gia nhập EPC", href="/gia-nhap"))  # nút trên đầu trang
     footer: list[MenuItem] = Field(default_factory=lambda: [MenuItem(**x) for x in FOOTER], max_length=6)

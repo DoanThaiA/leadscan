@@ -30,6 +30,7 @@ export interface EpcPublicMember {
   company: string;
   industry: string;
   introduction: string;
+  demo?: boolean;
   chapters: { id: number; name: string; tier: keyof typeof import("./epc").TIERS }[];
 }
 

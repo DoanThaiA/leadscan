@@ -41,6 +41,7 @@ from app.routes.training import _fail, _read_form
 from app.schemas_epc import AppPatch, ChapterIn, EpcContent, GuestIn, LookupIn, MemberAppIn, MembershipEndIn, SeatIn
 from app.security import add_hit, client_ip, rate_limited, sha256
 from app.services import club_members, events
+from app.services.epc_catalog import DEMO_CHAPTERS, demo_seats, vsic_catalog
 from app.services.embedding import fold
 from app.worker import enqueue_epc_access_link, enqueue_epc_application
 
@@ -103,8 +104,11 @@ def site_data(db: Session = Depends(get_db)):
     seats = db.scalars(
         select(EpcSeat).where(EpcSeat.chapter_id.in_([c.id for c in chapters])).order_by(EpcSeat.vsic, EpcSeat.name, EpcSeat.id)
     ).all()
+    show_demo = content.show_demo and not chapters
     return {
-        "content": content.public(), "chapters": [_chapter_out(c) for c in chapters], "seats": [_seat_out(s) for s in seats],
+        "content": content.public(),
+        "chapters": DEMO_CHAPTERS if show_demo else [_chapter_out(c) for c in chapters],
+        "seats": demo_seats() if show_demo else [_seat_out(s) for s in seats],
         "guest_events": [_guest_event_out(e) for e in _guest_events(db, content.guest_event_ids)],
     }
 
@@ -475,6 +479,11 @@ def delete_app(app_id: int, user: AdminUser = Depends(require_perm("epc_apps.del
 # ================================================================== quản trị: Chi hội, ghế, nội dung
 
 
+@admin.get("/vsic")
+def list_vsic(_: AdminUser = Depends(require_perm("epc_site.view"))):
+    return vsic_catalog()
+
+
 @admin.get("/setup")
 def setup(user: AdminUser = Depends(require_perm("epc_site.view", "epc_apps.edit")), db: Session = Depends(get_db)):
     chapter_query = select(EpcChapter).order_by(EpcChapter.sort_order, EpcChapter.id)
@@ -534,6 +543,8 @@ def delete_chapter(cid: int, user: AdminUser = Depends(require_perm("epc_site.ed
 
 def _save_seat(db: Session, s: EpcSeat, body: SeatIn) -> dict:
     _get(db, EpcChapter, body.chapter_id, "Chi hội")
+    if body.vsic and body.vsic != s.vsic and body.vsic not in vsic_catalog()["codes"]:
+        raise HTTPException(422, "Chọn mã cấp 4 có trong danh mục VSIC 2025.")
     segment_key = fold(body.segment if body.kind == "factory" else f"{body.name} {body.segment}").strip()[:420]
     if s.application_id and (
         (body.chapter_id, body.kind, body.vsic, segment_key, body.status)

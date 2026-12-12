@@ -21,6 +21,7 @@ export interface EpcSettings {
   fee_bank_account?: string;
   fee_bank_name?: string;
   closed_days?: string[];
+  show_demo?: boolean;
   menu: EpcMenuItem[];
   cta: EpcLink;
   footer: EpcMenuItem[];
@@ -70,7 +71,7 @@ export interface EpcPage {
   sections: EpcSection[];
 }
 
-export interface EpcChapter { id: number; name: string; area: string; schedule: string; description: string }
+export interface EpcChapter { id: number; name: string; area: string; schedule: string; description: string; demo?: boolean }
 
 export interface EpcSeat {
   id: number;
@@ -80,6 +81,7 @@ export interface EpcSeat {
   name: string;
   segment: string;
   status: "open" | "held" | "taken";
+  demo?: boolean;
 }
 
 export interface EpcGuestEvent { id: number; title: string; starts_at: string; venue: string }

@@ -31,6 +31,35 @@ def test_cai_dat_chung_va_an_hop_thu(client, epc_admin):
     assert epc_admin.put(f"{ADM}/content", json=d | {"cta": {"label": "x", "href": "javascript:alert(1)"}}).status_code == 422
 
 
+def test_du_lieu_demo_vsic_va_ban_nhap_sang_lap(client, epc_admin):
+    catalog = epc_admin.get(f"{ADM}/vsic").json()
+    assert len(catalog["codes"]) == 495
+    assert "0111" in catalog["codes"] and catalog["codes"]["2220"] == "Sản xuất sản phẩm từ plastic"
+    assert client.get(f"{ADM}/vsic").status_code == 401
+    draft = "/hoi-vien-sang-lap"
+    assert client.get(f"{PUB}/page", params={"path": draft}).status_code == 404
+    editor = epc_admin.get(f"{ADM}/pages/one", params={"path": draft}).json()["content"]
+    assert not editor["visible"] and editor["sections"][0]["items"][0]["label"] == "Demo"
+
+    prefs = epc_admin.get(f"{ADM}/content").json()
+    assert epc_admin.put(f"{ADM}/content", json=prefs | {"show_demo": True}).status_code == 200
+    demo = client.get(PUB).json()
+    assert len(demo["chapters"]) == 2 and len(demo["seats"]) == 12
+    assert all(s["demo"] and s["id"] < 0 for s in demo["seats"])
+    assert epc_admin.get(f"{ADM}/setup").json()["seats"] == []
+    records = client.get(f"{PUB}/directory", params={"chapter_id": -1, "q": "bao bi"}).json()["items"]
+    assert len(records) == 1 and records[0]["demo"]
+    assert client.get(f"{PUB}/directory", params={"account_id": -1}).json()["items"] == records
+    assert client.post(f"{PUB}/applications", json=form(seat_id=demo["seats"][0]["id"])).status_code == 422
+    assert apps(epc_admin)["items"] == []
+
+    cid, sid = seat(epc_admin)
+    real = client.get(PUB).json()
+    assert [c["id"] for c in real["chapters"]] == [cid] and [s["id"] for s in real["seats"]] == [sid]
+    assert client.get(f"{PUB}/directory").json()["items"] == []
+    assert epc_admin.post(f"{ADM}/seats", json={"chapter_id": cid, "vsic": "9998", "name": "Mã không tồn tại"}).status_code == 422
+
+
 def test_dieu_le_day_du_va_co_nhan_du_thao(client):
     import re
 
