@@ -1,4 +1,4 @@
-"""Cổng sự kiện c89.leadscan.net / epcvn.com: mỗi cổng đăng & quản lý sự kiện riêng, admin LeadScan xem tổng hợp.
+"""Cổng sự kiện c89.leadscan.net / epcvn.net: mỗi cổng đăng & quản lý sự kiện riêng, admin LeadScan xem tổng hợp.
 
 Trang của request lấy từ header X-LeadScan-Site (Nginx đặt ở production). Quyền dữ liệu theo tài khoản (AdminUser.site).
 """

@@ -30,14 +30,14 @@ class Settings(BaseSettings):
             "leadscanb2b.com",
             "www.leadscanb2b.com",
             "c89.leadscan.net",
-            "epcvn.com",
+            "epcvn.net",
             "epc.leadscan.net",  # địa chỉ cũ, vẫn chấp nhận trong thời gian chuyển hướng
         ]
     )
 
     # 2 cổng chỉ đăng sự kiện (app/sites.py) — dùng cho link trong email và trang quản trị của từng cổng
     c89_url: str = "https://c89.leadscan.net"
-    epc_url: str = "https://epcvn.com"
+    epc_url: str = "https://epcvn.net"
 
     # Header chứa IP thật khi chạy sau proxy (Nginx ghi đè X-Real-IP). Để trống = IP kết nối trực tiếp.
     # CHỈ đặt khi proxy phía trước luôn ghi đè header này.

@@ -1,4 +1,4 @@
-/** Website CLB EPC (epcvn.com): kiểu dữ liệu của CMS + chèn biểu phí vào chữ. Nội dung sửa ở /admin/noi-dung. */
+/** Website CLB EPC (epcvn.net): kiểu dữ liệu của CMS + chèn biểu phí vào chữ. Nội dung sửa ở /admin/noi-dung. */
 
 export interface EpcLink { label: string; href: string }
 export interface EpcMenuItem extends EpcLink { children: EpcLink[] }

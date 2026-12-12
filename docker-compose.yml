@@ -28,7 +28,7 @@ x-web: &web
     args:
       NEXT_PUBLIC_SITE_URL: ${SITE_URL:-https://leadscan.net}
       NEXT_PUBLIC_C89_URL: ${C89_URL:-https://c89.leadscan.net}
-      NEXT_PUBLIC_EPC_URL: ${EPC_URL:-https://epcvn.com}
+      NEXT_PUBLIC_EPC_URL: ${EPC_URL:-https://epcvn.net}
       NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
       NEXT_PUBLIC_BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
       NEXT_PUBLIC_GA_ID: ${GA_MEASUREMENT_ID:-}
@@ -128,7 +128,7 @@ services:
       start_period: 30s
 
   # 3 container web build từ cùng mã nguồn (Docker dùng lại cache nên chỉ biên dịch 1 lần), khác biến SITE: leadscan.net (web), c89.leadscan.net (web-c89),
-  # epcvn.com (web-epc). Cổng sự kiện chỉ có trang sự kiện + trang quản trị sự kiện (web/proxy.ts).
+  # epcvn.net (web-epc). Cổng sự kiện chỉ có trang sự kiện + trang quản trị sự kiện (web/proxy.ts).
   web:
     <<: *web
     ports:
@@ -146,7 +146,7 @@ services:
     environment:
       SITE: epc
     ports:
-      - "127.0.0.1:${EPC_PORT:-3014}:3000"  # epcvn.com (deploy/nginx-cong-su-kien.conf)
+      - "127.0.0.1:${EPC_PORT:-3014}:3000"  # epcvn.net (deploy/nginx-cong-su-kien.conf)
 
 volumes:
   pgdata:

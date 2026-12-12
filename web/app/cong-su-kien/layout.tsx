@@ -6,7 +6,7 @@ import { currentSite } from "@/lib/site-server";
 import { themeVars } from "@/lib/sites";
 
 /**
- * Gốc của 2 cổng sự kiện c89.leadscan.net / epcvn.com (proxy.ts chuyển mọi đường dẫn của cổng vào đây).
+ * Gốc của 2 cổng sự kiện c89.leadscan.net / epcvn.net (proxy.ts chuyển mọi đường dẫn của cổng vào đây).
  * Đổi bảng màu sang màu logo của cổng, đặt tên miền / tên / biểu tượng riêng cho thẻ meta.
  */
 export async function generateMetadata(): Promise<Metadata> {

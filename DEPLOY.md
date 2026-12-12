@@ -292,7 +292,7 @@ Admin gắn ảnh/tài liệu vào phiếu ngay trong form tạo/sửa phiếu (
    ```json
    [
      {
-       "AllowedOrigins": ["https://leadscan.net", "https://www.leadscan.net", "https://c89.leadscan.net", "https://epc.leadscan.net", "https://epcvn.com"],
+       "AllowedOrigins": ["https://leadscan.net", "https://www.leadscan.net", "https://c89.leadscan.net", "https://epc.leadscan.net", "https://epcvn.net"],
        "AllowedMethods": ["PUT", "GET", "HEAD"],
        "AllowedHeaders": ["Content-Type"],
        "MaxAgeSeconds": 3600
@@ -300,7 +300,7 @@ Admin gắn ảnh/tài liệu vào phiếu ngay trong form tạo/sửa phiếu (
    ]
    ```
 
-   (Admin của cổng sự kiện chạy ở `c89.leadscan.net/admin`, `epcvn.com/admin` cũng tải ảnh bìa thẳng lên R2 nên phải có trong danh sách; thiếu thì trình duyệt chặn và báo "Không tải được tệp lên kho lưu trữ". Chạy thử trên máy thì thêm `"http://localhost:3000"` vào `AllowedOrigins`.)
+   (Admin của cổng sự kiện chạy ở `c89.leadscan.net/admin`, `epcvn.net/admin` cũng tải ảnh bìa thẳng lên R2 nên phải có trong danh sách; thiếu thì trình duyệt chặn và báo "Không tải được tệp lên kho lưu trữ". Chạy thử trên máy thì thêm `"http://localhost:3000"` vào `AllowedOrigins`.)
 4. Điền vào `.env`:
 
 | Biến | Điền gì |
@@ -627,7 +627,7 @@ docker image prune -f
 ## Phần 15 — Ảnh sự kiện & tìm ảnh bằng khuôn mặt
 
 Tính năng: admin tải ảnh sự kiện lên (Sự kiện → mở sự kiện → nút **Ảnh**, có trên leadscan.net và cả 2 cổng c89 / epc),
-khách xem thư viện ở `/su-kien/<slug>/anh` **trên đúng trang của sự kiện** (sự kiện EPC ở epcvn.com…).
+khách xem thư viện ở `/su-kien/<slug>/anh` **trên đúng trang của sự kiện** (sự kiện EPC ở epcvn.net…).
 Công khai, không cần đăng nhập, miễn phí: xem ảnh, chụp selfie để lọc ảnh có mặt mình, tải ảnh gốc.
 
 Thành phần (docker-compose):
@@ -638,7 +638,7 @@ Thành phần (docker-compose):
 | `face-svc` | Nhận diện khuôn mặt (`face_svc/`, SCRFD + ArcFace, model buffalo_l tải lúc build ~280 MB). Chỉ trong mạng Docker. RAM ~1–2 GB. **Mặc định tắt** (profile `faces`). |
 
 Cần: Cloudflare R2 đã cấu hình (ảnh lưu ở `SUKIEN/anh/`), CORS của bucket cho phép `PUT` từ tên miền admin (cả
-c89.leadscan.net / epcvn.com nếu admin cổng tải ảnh).
+c89.leadscan.net / epcvn.net nếu admin cổng tải ảnh).
 
 **Bật nhận diện** (sau khi đã có license, xem dưới) — thêm vào `.env` rồi deploy:
 

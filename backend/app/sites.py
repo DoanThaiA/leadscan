@@ -1,4 +1,4 @@
-"""Các trang chạy chung hệ thống sự kiện: LeadScan và 2 cổng sự kiện riêng c89.leadscan.net, epcvn.com.
+"""Các trang chạy chung hệ thống sự kiện: LeadScan và 2 cổng sự kiện riêng c89.leadscan.net, epcvn.net.
 
 Mỗi sự kiện / đăng ký / tài khoản cổng sự kiện thuộc đúng 1 trang (cột `site`).
 

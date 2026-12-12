@@ -67,7 +67,7 @@ export default function StaffPage() {
         <div>
           <h1>Nhân viên</h1>
           <p>Tài khoản đăng nhập trang quản trị. Nhân viên có đúng các quyền của vai trò được gán; tạo vai trò và chọn từng quyền ở <Link href="/admin/vai-tro" style={{ color: "var(--brand-600)" }}>Vai trò & quyền</Link>. Quản trị viên có mọi quyền.</p>
-          <p style={{ marginTop: 6 }}>Cột <b>Phạm vi</b>: chọn một cổng sự kiện (CEO 1989, EPC) thì tài khoản chỉ đăng nhập được ở <span className="mono">c89.leadscan.net/admin</span> / <span className="mono">epcvn.com/admin</span> và chỉ quản lý sự kiện, đăng ký của cổng đó — không vào được dữ liệu khác của LeadScan.</p>
+          <p style={{ marginTop: 6 }}>Cột <b>Phạm vi</b>: chọn một cổng sự kiện (CEO 1989, EPC) thì tài khoản chỉ đăng nhập được ở <span className="mono">c89.leadscan.net/admin</span> / <span className="mono">epcvn.net/admin</span> và chỉ quản lý sự kiện, đăng ký của cổng đó — không vào được dữ liệu khác của LeadScan.</p>
         </div>
         <button className="adm-btn primary" onClick={() => setCreating(true)}><Icon name="plus" size={16} /> Thêm nhân viên</button>
       </div>

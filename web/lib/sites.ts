@@ -2,7 +2,7 @@
  * Các trang chạy chung hệ thống sự kiện (đồng bộ với backend/app/sites.py).
  *   leadscan → leadscan.net (trang chính)
  *   c89      → c89.leadscan.net — cổng sự kiện CLB CEO 1989
- *   epc      → epcvn.com — cổng sự kiện EPC
+ *   epc      → epcvn.net — cổng sự kiện EPC
  * Cổng chỉ có trang sự kiện + admin đăng sự kiện. Màu lấy từ logo của từng đơn vị.
  */
 
@@ -72,7 +72,7 @@ export const SITES: Record<SiteKey, SiteBrand> = {
     key: "epc",
     name: "EPC",
     short: "EPC",
-    url: process.env.NEXT_PUBLIC_EPC_URL ?? "https://epcvn.com",
+    url: process.env.NEXT_PUBLIC_EPC_URL ?? "https://epcvn.net",
     tagline: "Go Far Together",
     logo: "/sites/epc/logo.png",
     mark: "/sites/epc/mark.png",
