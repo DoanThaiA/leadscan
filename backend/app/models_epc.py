@@ -18,8 +18,9 @@ TIERS = {"factory": "Hội viên Nhà máy", "partner": "Hội viên Đối tác
 APP_STATUSES = {
     "new": "Đã nhận", "reviewing": "Đang xét duyệt", "need_info": "Cần bổ sung",
     "approved": "Đã duyệt", "rejected": "Chưa phù hợp", "withdrawn": "Đã rút đơn",
+    "ended": "Đã kết thúc tư cách hội viên",
 }
-APP_CLOSED = ("approved", "rejected", "withdrawn")
+APP_CLOSED = ("approved", "rejected", "withdrawn", "ended")
 
 
 class EpcChapter(Base):

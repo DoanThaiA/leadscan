@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -33,11 +33,12 @@ from app.models_club import ClubMember
 from app.models_epc import APP_CLOSED, APP_STATUSES, EPC_PAGE_KEY, GUEST_MAX, REVIEW_DAYS, TIERS, EpcApplication, EpcChapter, EpcSeat
 from app.models_epc_activities import EpcInternationalPartner
 from app.models_epc_meetings import EpcMeeting, EpcMeetingGuest
+from app.models_epc_members import EpcAccessToken, EpcAccount
 from app.models_events import Event
 from app.models_pages import SitePage
 from app.permissions import has
 from app.routes.training import _fail, _read_form
-from app.schemas_epc import AppPatch, ChapterIn, EpcContent, GuestIn, LookupIn, MemberAppIn, SeatIn
+from app.schemas_epc import AppPatch, ChapterIn, EpcContent, GuestIn, LookupIn, MemberAppIn, MembershipEndIn, SeatIn
 from app.security import add_hit, client_ip, rate_limited, sha256
 from app.services import club_members, events
 from app.services.embedding import fold
@@ -342,6 +343,8 @@ def update_app(app_id: int, body: AppPatch, background: BackgroundTasks,
     if not a:
         raise HTTPException(404, "Không tìm thấy đơn.")
     require_chapter(db, user, a.chapter_id)
+    if a.status == "ended":
+        raise HTTPException(409, "Hồ sơ đã kết thúc tư cách hội viên. Đăng ký mới nếu gia nhập lại.")
     activation_id = None
     d = body.model_dump(exclude_unset=True)
     for k in ("public_note", "admin_note", "referrer"):
@@ -407,6 +410,37 @@ def update_app(app_id: int, body: AppPatch, background: BackgroundTasks,
     return _app_out(a)
 
 
+@admin.post("/applications/{app_id}/end-membership")
+def end_membership(app_id: int, body: MembershipEndIn, user: AdminUser = Depends(require_perm("epc_apps.edit")),
+                   db: Session = Depends(get_db)):
+    if user.role != "admin":
+        raise HTTPException(403, "Chỉ quản trị viên EPC được ghi nhận quyết định kết thúc tư cách hội viên.")
+    a = db.scalar(select(EpcApplication).where(EpcApplication.id == app_id).with_for_update(of=EpcApplication))
+    if not a or a.kind != "member":
+        raise HTTPException(404, "Không tìm thấy hồ sơ hội viên.")
+    require_chapter(db, user, a.chapter_id)
+    if a.status == "ended":
+        return _app_out(a)
+    if a.status != "approved" or not body.decision_ref or not body.public_note:
+        raise HTTPException(422, "Chọn hội viên đang hoạt động và ghi quyết định, nội dung thông báo.")
+    s = _lock_seats(db, a.seat_id).get(a.seat_id)
+    _lock_keys(db, f"member-phone:{a.phone}")
+    a.status, a.decided_at, a.public_note = "ended", utcnow(), body.public_note
+    audit = f"Quyết định kết thúc tư cách hội viên: {body.decision_ref} (quản trị viên {user.id})."
+    a.admin_note = "\n".join(filter(None, (a.admin_note, audit)))
+    if s and s.application_id == a.id:
+        s.status, s.application_id = "open", None
+    account = db.scalar(select(EpcAccount).where(EpcAccount.member_id == a.member_id)) if a.member_id else None
+    if account and not db.scalar(select(EpcApplication.id).where(
+        EpcApplication.member_id == a.member_id, EpcApplication.kind == "member",
+        EpcApplication.status == "approved", EpcApplication.id != a.id,
+    ).limit(1)):
+        account.is_active = False
+        db.execute(delete(EpcAccessToken).where(EpcAccessToken.account_id == account.id))
+    db.commit()
+    return _app_out(a)
+
+
 @admin.get("/applications/{app_id}/international-partners")
 def vetted_profiles(app_id: int, user: AdminUser = Depends(require_perm("epc_apps.edit")), db: Session = Depends(get_db)):
     a = db.get(EpcApplication, app_id)
@@ -431,8 +465,8 @@ def delete_app(app_id: int, user: AdminUser = Depends(require_perm("epc_apps.del
     if not a:
         raise HTTPException(404, "Không tìm thấy đơn.")
     require_chapter(db, user, a.chapter_id)
-    if a.status == "approved":
-        raise HTTPException(409, "Không thể xoá đơn đã duyệt vì đây là bản ghi kết nạp hoặc dự thử.")
+    if a.status in ("approved", "ended"):
+        raise HTTPException(409, "Lưu hồ sơ đã duyệt để giữ lịch sử kết nạp hoặc dự thử.")
     _release(_lock_seats(db, a.seat_id).get(a.seat_id), a)
     db.delete(a)
     db.commit()

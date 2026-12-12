@@ -253,3 +253,8 @@ class AppPatch(BaseModel):
     referrer: Line | None = Field(None, max_length=200)
     public_note: str | None = Field(None, max_length=2000)
     admin_note: str | None = Field(None, max_length=4000)
+
+
+class MembershipEndIn(BaseModel):
+    decision_ref: Line = Field(min_length=3, max_length=300)
+    public_note: Line = Field(min_length=3, max_length=800)

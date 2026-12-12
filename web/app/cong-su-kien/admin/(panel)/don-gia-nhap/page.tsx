@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
 import { Dialog, Field, Icon, Skeleton } from "@/components/admin/ui";
@@ -19,12 +19,13 @@ interface App {
 interface Resp { items: App[]; total: number; page: number; page_size: number; counts: Record<string, number>; statuses: Record<string, string> }
 type Vetted = { id: number; company: string; chapter: string };
 
-const BADGE: Record<string, string> = { new: "s-new", reviewing: "s-contacted", need_info: "s-contacted", approved: "s-active", rejected: "s-rejected", withdrawn: "s-suspended" };
+const BADGE: Record<string, string> = { new: "s-new", reviewing: "s-contacted", need_info: "s-contacted", approved: "s-active",
+  rejected: "s-rejected", withdrawn: "s-suspended", ended: "s-suspended" };
 const day = (s: string) => new Date(s).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
 /** Đơn hội viên và đăng ký dự thử gửi từ website EPC */
 export default function EpcApplications() {
-  const { can } = useAdmin();
+  const { can, user } = useAdmin();
   const edit = can("epc_apps.edit");
   const [f, setF] = useState({ kind: "", status: "", page: 1, overdue: false, waitlist: false });
   const [search, setSearch] = useState("");
@@ -134,6 +135,21 @@ export default function EpcApplications() {
     finally { setBusy(false); }
   }
 
+  async function endMembership(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!a || !confirm(`Ghi nhận kết thúc tư cách hội viên của ${a.company} và trả ghế về danh mục?`)) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      const data = Object.fromEntries(new FormData(e.currentTarget));
+      await api.post(`/epc/applications/${a.id}/end-membership`, data);
+      setA(null);
+      load();
+      loadSeats();
+    } catch (e) { setMsg(errMsg(e)); }
+    finally { setBusy(false); }
+  }
+
   const all = Object.values(d?.counts ?? {}).reduce((x, y) => x + y, 0);
   const pages = d ? Math.max(1, Math.ceil(d.total / d.page_size)) : 1;
   const choices = a ? seats.filter((s) => s.kind === a.tier && (s.status === "open" || s.id === a.seat_id)) : [];
@@ -146,7 +162,9 @@ export default function EpcApplications() {
     ["Hạn trả lời", a.due_at ? day(a.due_at) + (a.overdue ? " (quá hạn)" : "") : ""],
   ].filter((r): r is [string, string] => Boolean(r[1])) : [];
   const canCancelTrial = a?.kind === "guest" && a.status === "approved" && Boolean(a.guest_event_id);
-  const statuses = Object.entries(d?.statuses ?? {}).filter(([key]) => !canCancelTrial || ["approved", "rejected", "withdrawn"].includes(key));
+  const ended = a?.status === "ended";
+  const statuses = Object.entries(d?.statuses ?? {}).filter(([key]) => key === "ended" ? ended
+    : !canCancelTrial || ["approved", "rejected", "withdrawn"].includes(key));
 
   return (
     <>
@@ -183,9 +201,9 @@ export default function EpcApplications() {
 
       <Dialog open={Boolean(a)} wide title={a ? `${a.company} · ${a.code}` : ""} onClose={() => setA(null)} footer={
         <>
-          {a?.status !== "approved" && can("epc_apps.delete") ? <button className="adm-btn danger" disabled={busy} onClick={remove}>Xoá đơn</button> : null}
+          {a && !ended && a.status !== "approved" && can("epc_apps.delete") ? <button className="adm-btn danger" disabled={busy} onClick={remove}>Xoá đơn</button> : null}
           {a?.status === "approved" && a.kind === "member" && edit ? <button className="adm-btn" disabled={busy} onClick={activate}>Gửi lại thư kích hoạt</button> : null}
-          {edit ? <button className="adm-btn primary" disabled={busy} onClick={save}>{busy ? "Đang lưu…" : "Lưu"}</button> : null}
+          {edit && !ended ? <button className="adm-btn primary" disabled={busy} onClick={save}>{busy ? "Đang lưu…" : "Lưu"}</button> : null}
         </>
       }>
         {a && d ? (
@@ -193,7 +211,7 @@ export default function EpcApplications() {
             {msg ? <div className="adm-alert" role="alert" style={{ marginBottom: 12 }}>{msg}</div> : null}
             {sent ? <div className="adm-alert ok" role="status">Đã đưa thư kích hoạt vào hàng đợi.</div> : null}
             <dl className="hv-dl">{rows.map(([k, x]) => <div key={k}><dt>{k}</dt><dd style={{ whiteSpace: "pre-line" }}>{x}</dd></div>)}</dl>
-            <fieldset disabled={!edit} className="adm-form" style={{ border: 0, padding: 0, margin: "18px 0 0" }}>
+            <fieldset disabled={!edit || ended} className="adm-form" style={{ border: 0, padding: 0, margin: "18px 0 0" }}>
               <Field label="Trạng thái" htmlFor="a-st"><select id="a-st" className="adm-input" disabled={a.status === "approved" && !canCancelTrial} value={v.status} onChange={(e) => setV({ ...v, status: e.target.value })}>{statuses.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Field>
               {a.kind === "member" && a.tier !== "international" && canSeats ? (
                 <Field label="Ghế phân ngành" htmlFor="a-seat"><select id="a-seat" className="adm-input" disabled={a.status === "approved"} value={v.seat_id} onChange={(e) => setV({ ...v, seat_id: e.target.value })}><option value="">Chưa gán ghế</option>{choices.map((s) => <option key={s.id} value={s.id}>{[s.chapter_name, s.vsic, s.name, s.segment].filter(Boolean).join(" · ")}</option>)}</select></Field>
@@ -213,6 +231,18 @@ export default function EpcApplications() {
               <Text full label="Ghi chú cho người nộp (hiện khi tra cứu đơn)" rows={3} value={v.public_note} max={2000} onChange={(public_note) => setV({ ...v, public_note })} />
               <Text full label="Ghi chú nội bộ" rows={3} value={v.admin_note} max={4000} onChange={(admin_note) => setV({ ...v, admin_note })} />
             </fieldset>
+            {user.role === "admin" && a.kind === "member" && a.status === "approved" ? <details>
+              <summary>Ghi nhận kết thúc tư cách hội viên</summary>
+              <form className="adm-form" onSubmit={endMembership}>
+                <Field label="Số hoặc căn cứ quyết định" htmlFor="a-decision">
+                  <input id="a-decision" name="decision_ref" className="adm-input" required minLength={3} maxLength={300} />
+                </Field>
+                <Field label="Thông báo hiển thị khi tra cứu" htmlFor="a-end-note">
+                  <input id="a-end-note" name="public_note" className="adm-input" required minLength={3} maxLength={800} />
+                </Field>
+                <button className="adm-btn danger" disabled={busy}>Xác nhận kết thúc tư cách hội viên</button>
+              </form>
+            </details> : null}
           </>
         ) : null}
       </Dialog>

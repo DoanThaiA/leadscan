@@ -89,6 +89,11 @@ def account_from_application(db: Session, application: EpcApplication) -> tuple[
     if existing:
         if existing.email != application.email:
             raise HTTPException(409, "Hội viên đã có tài khoản EPC sử dụng email khác. Hãy kiểm tra email đăng nhập trước khi duyệt.")
+        if not existing.is_active:
+            existing.is_active = True
+            existing.activated_at = None
+            existing.password_hash = None
+            return existing, True
         return existing, False
     if db.scalar(select(EpcAccount.id).where(EpcAccount.email == application.email)):
         raise HTTPException(409, "Email này đã được một hội viên EPC khác sử dụng.")

@@ -2,10 +2,7 @@
 
 from datetime import timedelta
 
-from sqlalchemy import select
-
-from app.db import new_session, utcnow
-from app.models_epc import EpcSeat
+from app.db import utcnow
 from app.routes import epc_governance
 from app.services.events import now_vn
 from tests.test_epc import ADM, PUB, apps, form, seat
@@ -101,6 +98,7 @@ def test_bieu_quyet_va_khieu_nai(client, epc_admin, monkeypatch):
 def test_co_hoi_an_danh_va_danh_sach_cho(client, epc_admin):
     cid, sid = seat(epc_admin)
     _, email = _account(client, epc_admin, sid)
+    incumbent = apps(epc_admin)["items"][0]
     login(client, email)
     need = client.post(f"{MEMBER}/needs", json={
         "chapter_id": cid, "kind": "buy", "title": "Nhu cầu nội bộ", "industry": "Nhựa", "description": "Thông tin nội bộ",
@@ -121,10 +119,11 @@ def test_co_hoi_an_danh_va_danh_sach_cho(client, epc_admin):
     url = f"{ADM}/applications/{record['id']}"
     assert epc_admin.patch(url, json={"status": "reviewing"}).status_code == 409
     assert epc_admin.get(f"{ADM}/overview").json()["applications"] == 0
-    with new_session() as db:
-        row = db.scalar(select(EpcSeat).where(EpcSeat.id == sid))
-        row.status, row.application_id = "open", None
-        db.commit()
+    closed = epc_admin.post(f"{ADM}/applications/{incumbent['id']}/end-membership", json={
+        "decision_ref": "EPC-QD-001", "public_note": "Hội viên đã xin thôi sinh hoạt.",
+    })
+    assert closed.status_code == 200 and closed.json()["status"] == "ended", closed.text
+    assert client.get(f"{MEMBER}/needs").status_code == 401
     advance = epc_admin.patch(url, json={"status": "reviewing"})
     assert advance.status_code == 200, advance.text
     assert advance.json()["due_at"] and not advance.json()["waiting_for_seat"]
