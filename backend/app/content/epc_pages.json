@@ -359,6 +359,30 @@
     ]
   },
   {
+    "path": "/mua-chung",
+    "title": "Mua chung EPC",
+    "lead": "So sánh ít nhất ba nhà cung cấp theo cùng đơn vị và điều kiện công bố trước khi đăng ký.",
+    "sections": []
+  },
+  {
+    "path": "/combo",
+    "title": "Combo tối ưu chi phí",
+    "lead": "Các gói giải pháp do EPC điều phối theo ngành và bài toán của nhà máy.",
+    "sections": []
+  },
+  {
+    "path": "/von-xanh",
+    "title": "Vốn và tín dụng xanh",
+    "lead": "Xem chương trình của Chi hội và đăng ký tư vấn. Đơn vị tài trợ thẩm định theo điều kiện từng chương trình.",
+    "sections": []
+  },
+  {
+    "path": "/minh-bach-hoa-hong",
+    "title": "Minh bạch hoa hồng",
+    "lead": "EPC công khai phí điều phối, hoa hồng và ưu đãi của từng đợt trước khi hội viên xác nhận.",
+    "sections": [{"kind":"text","text":"Hội viên xem bảng báo giá, điều kiện tham gia, các khoản hoa hồng và ưu đãi trên cổng hội viên trước khi xác nhận. Hội viên Đối tác giải pháp được tham gia chào giá theo Điều 16 của Dự thảo Điều lệ."}]
+  },
+  {
     "path": "/cau-chuyen-hoi-vien",
     "title": "Câu chuyện hội viên",
     "lead": "Kết quả đã kiểm chứng và được hội viên đồng ý chia sẻ.",

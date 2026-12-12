@@ -1375,6 +1375,7 @@ from app import models_epc_members  # noqa: E402, F401  — tài khoản và h�
 from app import models_epc_meetings  # noqa: E402, F401  — lịch sinh hoạt và điểm danh EPC
 from app import models_epc_connections  # noqa: E402, F401  — nhu cầu, cơ hội và gặp 1-1 EPC
 from app import models_epc_results  # noqa: E402, F401  — kết quả, bảng điểm và tài liệu EPC
+from app import models_epc_procurement  # noqa: E402, F401  — mua chung và giải pháp EPC
 from app import models_club  # noqa: E402, F401  — hội viên CLB của cổng sự kiện (c89)
 from app import models_training  # noqa: E402, F401  — đào tạo AI doanh nghiệp: đăng ký nhu cầu
 from app import models_auth  # noqa: E402, F401  — tài khoản đăng nhập dùng chung: User, phiên, Google, mã OTP

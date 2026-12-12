@@ -19,6 +19,7 @@ function connectionTitle(path: string) {
   if (referralDetail.test(path)) return "Chi tiết cơ hội EPC";
   if (path === "/thanh-vien/co-hoi/moi") return "Trao cơ hội";
   if (path === "/thanh-vien/nhu-cau/moi") return "Đăng nhu cầu";
+  if (/^\/thanh-vien\/mua-chung\/\d+$/.test(path)) return "Chi tiết chương trình EPC";
   return "";
 }
 

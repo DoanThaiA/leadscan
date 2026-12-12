@@ -9,6 +9,7 @@ import { type EpcProfile, dateLabel, memberApi } from "@/lib/epc-member-client";
 import { EpcMeetingContent } from "./EpcMeetings";
 import { EpcConnectionContent } from "./EpcConnections";
 import { EpcResultsContent } from "./EpcResults";
+import { EpcProgramContent } from "./EpcPrograms";
 import "./epc-member.css";
 
 export { dateLabel };
@@ -260,6 +261,7 @@ export function EpcPortalPage({ path, title }: { path: string; title: string }) 
         {profile ? <EpcMeetingContent path={path} profile={profile} /> : null}
         {profile ? <EpcConnectionContent path={path} profile={profile} /> : null}
         {profile ? <EpcResultsContent path={path} profile={profile} /> : null}
+        {profile ? <EpcProgramContent path={path} profile={profile} /> : null}
       </div></section>
     </>
   );

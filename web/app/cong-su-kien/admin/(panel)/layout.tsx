@@ -24,6 +24,7 @@ const NAV: { href: string; label: string; icon: string; sites?: string[] }[] = [
   { href: "/admin/ket-qua", label: "Kết quả", icon: "note", sites: ["epc"] },
   { href: "/admin/bang-diem", label: "Bảng điểm", icon: "chart", sites: ["epc"] },
   { href: "/admin/tai-lieu", label: "Tài liệu và NDA", icon: "lock", sites: ["epc"] },
+  { href: "/admin/mua-chung", label: "Mua chung và combo", icon: "wallet", sites: ["epc"] },
   { href: "/admin/nhan-vien", label: "Phân quyền Chi hội", icon: "users", sites: ["epc"] },
   { href: "/admin/noi-dung", label: "Nội dung website", icon: "edit", sites: ["epc"] },
   { href: "/admin/tai-khoan", label: "Tài khoản của tôi", icon: "key" },

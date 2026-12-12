@@ -49,6 +49,9 @@ MENU = _menu(
         ("Phiên họp định kỳ", "/phien-hop"), ("Phiên tại nhà máy", "/phien-hop/tai-nha-may"), ("Ngày hội kết nối 3/2027", "/ngay-hoi-ket-noi"), ("Tất cả sự kiện", "/su-kien")]),
     ("Hỏi đáp", "/hoi-dap", []),
     ("Tin tức", "/tin-tuc", []),
+    ("Chương trình", "/mua-chung", [
+        ("Mua chung", "/mua-chung"), ("Combo tối ưu chi phí", "/combo"), ("Vốn xanh", "/von-xanh"),
+        ("Minh bạch hoa hồng", "/minh-bach-hoa-hong")]),
 )
 FOOTER = _menu(
     ("Gia nhập", "", [("Quy trình gia nhập", "/gia-nhap"), ("Đăng ký dự thử", "/gia-nhap/khach-moi"), ("Nộp đơn hội viên", "/gia-nhap/nop-don"), ("Tra cứu đơn", "/gia-nhap/tra-cuu")]),
