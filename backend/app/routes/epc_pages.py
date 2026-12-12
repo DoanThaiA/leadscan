@@ -1,4 +1,4 @@
-"""CMS của website EPC: mọi trang công khai (kể cả trang chủ) là 1 EpcPage sửa được ở epc.leadscan.net/admin/noi-dung.
+"""CMS của website EPC: mọi trang công khai (kể cả trang chủ) là 1 EpcPage sửa được ở epcvn.com/admin/noi-dung.
 
 Nội dung mặc định: app/content/epc_pages.json. Trang đã sửa / trang thêm mới lưu ở site_pages, key = "epc:<đường dẫn>";
 bản trước mỗi lần lưu nằm ở site_page_revisions.

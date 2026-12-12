@@ -329,7 +329,7 @@ def test_thu_vien_chi_co_anh_nho_va_xem_truoc_khong_lo_anh_goc(admin, client, r2
 
 
 def test_su_kien_cong_epc_xem_tim_tai_tren_chinh_cong_epc(admin, client, r2, face):
-    # sự kiện trang nào xem ảnh ở trang đó: sự kiện của cổng epc chỉ có thư viện trên epc.leadscan.net
+    # sự kiện trang nào xem ảnh ở trang đó: sự kiện của cổng epc chỉ có thư viện trên epcvn.com
     e = make_event(admin, site="epc")
     assert e["site"] == "epc"
     _enable(admin, e["id"])

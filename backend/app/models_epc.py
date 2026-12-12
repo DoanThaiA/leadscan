@@ -1,4 +1,4 @@
-"""Website CLB EPC (epc.leadscan.net): Chi hội, ghế phân ngành, đơn gia nhập / đăng ký dự thử.
+"""Website CLB EPC (epcvn.com): Chi hội, ghế phân ngành, đơn gia nhập / đăng ký dự thử.
 
 Nội dung chữ và biểu phí (EpcContent trong schemas_epc) lưu ở site_pages, key = EPC_PAGE_KEY.
 """

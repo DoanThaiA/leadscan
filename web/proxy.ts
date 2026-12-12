@@ -1,10 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 /**
- * Một bản web chạy cho cả 3 trang: leadscan.net và 2 cổng sự kiện c89.leadscan.net / epc.leadscan.net.
+ * Một bản web chạy cho cả 3 trang: leadscan.net và 2 cổng sự kiện c89.leadscan.net / epcvn.com.
  *
  * Trang của request: biến môi trường SITE của container (docker-compose: web-c89, web-epc) → nếu không có thì
- * theo tên miền (c89.* / epc.*, kể cả c89.localhost khi chạy thử). Proxy luôn GHI ĐÈ header x-leadscan-site
+ * theo tên miền (c89.* / epc.* / epcvn.com, kể cả c89.localhost khi chạy thử). Proxy luôn GHI ĐÈ header x-leadscan-site
  * (khách tự gửi cũng không có tác dụng) để trang render phía máy chủ và /api khi chạy dev biết đang ở trang nào.
  *
  * Ở cổng sự kiện, mọi đường dẫn được chuyển vào thư mục app/cong-su-kien:
@@ -12,7 +12,7 @@ import { type NextRequest, NextResponse } from "next/server";
  *   /su-kien/<slug>     → chi tiết + đăng ký
  *   /admin/...          → trang quản trị sự kiện của cổng
  *   đường dẫn khác      → app/cong-su-kien/<đường dẫn>; không có trang thì 404
- * Riêng epc.leadscan.net là website của CLB EPC: mọi trang (kể cả / và /su-kien) lấy nội dung từ CMS qua
+ * Riêng epcvn.com là website của CLB EPC: mọi trang (kể cả / và /su-kien) lấy nội dung từ CMS qua
  * app/cong-su-kien/(cong)/[...path] (cổng c89 mở các trang này thì 404).
  * /sitemap.xml và /robots.txt dùng chung 1 tệp, nội dung theo tên miền (app/sitemap.ts, app/robots.ts đọc header).
  * Trên production, Nginx chuyển /api thẳng vào FastAPI (không qua đây) và tự đặt header x-leadscan-site.
@@ -31,7 +31,9 @@ function siteOf(req: NextRequest): string {
   const env = (process.env.SITE ?? "").trim().toLowerCase();
   if (PORTALS.includes(env)) return env;
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
-  const sub = host.split(":")[0].split(".")[0];
+  const name = host.split(":")[0];
+  if (name === "epcvn.com") return "epc"; // tên miền chính của CLB EPC
+  const sub = name.split(".")[0];
   return PORTALS.includes(sub) ? sub : "leadscan";
 }
 

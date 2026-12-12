@@ -25,7 +25,7 @@ web/                Next.js 16
   app/admin/          trang quản trị (/admin/...)
   app/thanh-vien/     cổng thành viên (/thanh-vien/...)
   app/su-kien/        trang sự kiện công khai (/su-kien/...)
-  app/cong-su-kien/   2 cổng sự kiện c89.leadscan.net / epc.leadscan.net (web/proxy.ts chuyển vào đây)
+  app/cong-su-kien/   2 cổng sự kiện c89.leadscan.net / epcvn.com (web/proxy.ts chuyển vào đây)
 deploy/nginx.conf   Nginx trên VPS: /api → FastAPI, còn lại → Next.js (HTTPS bằng certbot)
 docker-compose.yml  db (pgvector) · redis · migrate · api · worker · beat · web
 ```
@@ -268,7 +268,7 @@ Chưa làm: tự dò đường dẫn tài liệu trên trang công bố HOSE / H
 - Nginx: `/api/events/<slug>/register` và `/api/events/registrations/<mã>/proof` nới `client_max_body_size 30m` + `proxy_read_timeout 180s`, `/api/admin/event-registrations/<id>/recheck` 120s. Nginx cài thẳng trên VPS nên **deploy code không tự cập nhật** — chạy `sudo bash deploy/nginx-su-kien.sh` (giữ nguyên phần HTTPS của certbot). Chưa cập nhật thì tải tệp bị lỗi 413.
 - Migration `e1a7c4d9b63f` tạo bảng `events` / `event_registrations` và **tạo sẵn sự kiện “Business Matching CLB CEO1989 × Coolmate”** (02/12/2026, văn phòng Coolmate Hà Đông; phí 500.000đ / 600.000đ). Ảnh ở `web/public/su-kien/`. Nhớ điền tài khoản nhận phí trong trang quản trị trước khi mời khách đăng ký.
 
-## Cổng sự kiện c89.leadscan.net (CLB CEO 1989) và epc.leadscan.net (EPC)
+## Cổng sự kiện c89.leadscan.net (CLB CEO 1989) và epcvn.com (EPC)
 
 CEO 1989 dùng trang chủ để liệt kê sự kiện. Trang chủ EPC giới thiệu câu lạc bộ, quyền lợi, biểu phí đề xuất và quy trình gia nhập. Cả hai cổng dùng `/su-kien/<slug>` để xem chi tiết và đăng ký sự kiện, với luồng form → QR → ảnh biên lai → OCR.
 
@@ -296,7 +296,7 @@ Quản trị viên khai báo ngân hàng thu hội phí trong Cài đặt chung 
   ```
   Mặc định từ sự kiện CEO1989 × Coolmate sang bản `-c89`; đổi bằng `--to-site epc`, `--from-event <slug>`, `--to-event <slug>`. `--all` = chuyển hết. Sự kiện đích đã có đăng ký cùng email → bỏ qua (trừ khi `--allow-duplicate`).
 - **Email** đăng ký của cổng dùng link theo tên miền cổng (`LEADSCAN_C89_URL`, `LEADSCAN_EPC_URL`) và dòng "Trang".
-- **Triển khai lần đầu**: trỏ DNS `c89.leadscan.net`, `epc.leadscan.net` về IP VPS → `git pull && docker compose up -d --build` → cài `deploy/nginx-cong-su-kien.conf` (hướng dẫn ở đầu file) → `sudo certbot --nginx -d c89.leadscan.net -d epc.leadscan.net` → chạy lại `sudo bash deploy/nginx-su-kien.sh` để leadscan.net xoá header `X-LeadScan-Site` khách tự gửi.
+- **Triển khai lần đầu**: trỏ DNS `c89.leadscan.net`, `epcvn.com` về IP VPS → `git pull && docker compose up -d --build` → cài `deploy/nginx-cong-su-kien.conf` (hướng dẫn ở đầu file) → `sudo certbot --nginx -d c89.leadscan.net -d epcvn.com` → chạy lại `sudo bash deploy/nginx-su-kien.sh` để leadscan.net xoá header `X-LeadScan-Site` khách tự gửi.
 
 ## Tích hợp InfoCMS — cần hoàn tất khi có tài liệu
 

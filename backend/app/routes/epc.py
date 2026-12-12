@@ -1,4 +1,4 @@
-"""Website CLB EPC (epc.leadscan.net).
+"""Website CLB EPC (epcvn.com).
 
 Công khai:  GET  /api/epc                 nội dung & biểu phí + Chi hội + ghế phân ngành
             POST /api/epc/applications    nộp đơn hội viên

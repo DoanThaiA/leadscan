@@ -79,7 +79,7 @@ export default function EventPhotosAdminPage() {
 
   const st = data.stats;
   const faceFailed = st.by_face.failed ?? 0;
-  // thư viện mở trên đúng trang của sự kiện (sự kiện EPC → epc.leadscan.net)
+  // thư viện mở trên đúng trang của sự kiện (sự kiện EPC → epcvn.com)
   const evSite = (data.event.site in SITES ? data.event.site : "leadscan") as SiteKey;
   const galleryUrl = `${evSite === here ? "" : SITES[evSite].url}/su-kien/${data.event.slug}/anh`;
   const toggle = (pid: number) =>
