@@ -102,14 +102,91 @@ body { margin: 0; }
 
 .tlc-err { max-width: 560px; margin: 80px auto; padding: 0 20px; font: 16px/1.6 system-ui, sans-serif; color: #28323B; }
 
+html:has(.tlc) { scroll-behavior: smooth; }
+#ghi-danh { scroll-margin-top: 84px; }
+.tlc-bar-m { display: none; }
+
+/* ------------------------------------------------------------------ điện thoại */
 @media (max-width: 760px) {
-  .tlc-wrap { padding: 0 16px; }
+  .tlc { font-size: 15px; }
+  .tlc-wrap { padding-left: 16px; padding-right: 16px; }
   .tlc-pat { display: none; }
+
+  /* đầu trang: logo + dòng chương trình nhỏ gọn */
+  .tlc-top-in { min-height: 0; padding-top: 10px; padding-bottom: 10px; gap: 6px 12px; }
   .tlc-brand { gap: 10px; }
   .tlc-top img { height: 20px; }
   .tlc-top img.tlc-partner { height: 28px; }
-  .tlc-hero h1 { font-size: 40px; }
-  .tlc-panel { padding: 24px 20px; }
-  .tlc-agenda li { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .tlc-x { font-size: 16px; }
+  .tlc-prog { font-size: 12px; line-height: 1.4; width: 100%; }
+
+  /* thanh chuyển lớp: 2 nút chia đều */
+  .tlc-switch-in { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
+  .tlc .tlc-switch a { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 6px 12px; }
+  .tlc .tlc-switch a span { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+  .tlc .tlc-switch a small { font-size: 10px; }
+
+  /* phần đầu xanh + form */
+  .tlc-hero-in { padding-top: 28px; padding-bottom: 28px; gap: 24px; }
+  .tlc-hero-main { gap: 12px; flex-basis: 100%; }
+  .tlc-eyebrow { font-size: 11px; }
+  .tlc-hero h1 { font-size: 36px; line-height: 1.1; }
+  .tlc-intro { font-size: 16px; line-height: 1.55; }
+  .tlc-facts { margin-top: 4px; column-gap: 16px; }
+  .tlc-facts > div { padding: 10px 0; }
+  .tlc-facts dt { font-size: 12px; }
+  .tlc-facts dd { font-size: 15px; line-height: 1.4; }
+  .tlc-panel { flex-basis: 100%; max-width: none; padding: 22px 18px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 30, 60, .18); }
+  .tlc-form { gap: 16px; }
+  .tlc-form .tlc-h { font-size: 21px; }
+  .tlc-seat { padding: 12px 14px; }
+  .tlc-fld input, .tlc-fld select { font-size: 16px; min-height: 50px; } /* 16px: iPhone không tự phóng to khi chạm ô */
+  .tlc-form .tlc-btn { width: 100%; min-height: 52px; }
+  .tlc-contact { font-size: 13px; }
+
+  /* các mục nội dung */
+  .tlc-sec { padding: 40px 0; }
+  .tlc-sec-in { gap: 18px; }
+  .tlc-sec-head h2 { font-size: 25px; }
+  .tlc-lead { margin-top: 6px; font-size: 14px; }
+  .tlc-grid { gap: 10px; }
+  .tlc-card { padding: 16px 18px; border-radius: 12px; }
+  .tlc-card h3 { font-size: 16px; }
+  .tlc-card p { font-size: 14px; line-height: 1.55; }
+  .tlc-card:has(.tlc-num) { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+  .tlc-card:has(.tlc-num) > :not(.tlc-num) { grid-column: 2; }
+  .tlc-num { grid-row: 1 / span 2; width: 32px; height: 32px; font-size: 14px; margin: 0; }
+
+  /* lịch học: giờ nằm trên tiêu đề, không chiếm cột riêng */
+  .tlc-agenda { border-radius: 12px; }
+  .tlc-agenda li { grid-template-columns: 1fr; gap: 4px; padding: 14px 16px; }
+  .tlc-agenda .when { display: flex; align-items: baseline; gap: 8px; }
+  .tlc-agenda .tm { font-size: 14px; }
+  .tlc-agenda .du { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #EEF4FA; color: #004B87; font-weight: 600; }
+  .tlc-agenda .tt { font-size: 16px; line-height: 1.35; }
+  .tlc-agenda .tx { font-size: 14px; line-height: 1.55; }
+  .tlc-agenda li.brk { grid-template-columns: auto 1fr; gap: 10px; padding: 10px 16px; font-size: 13px; }
+
+  /* dải kêu gọi + chân trang */
+  .tlc-cta-in { padding-top: 32px; padding-bottom: 32px; gap: 16px; }
+  .tlc-cta-in > div { width: 100%; }
+  .tlc-cta-title { font-size: 21px; line-height: 1.3; }
+  .tlc-cta-text { font-size: 14px; }
+  .tlc-cta .tlc-btn { width: 100%; min-height: 50px; font-size: 16px; }
+  .tlc-foot { padding: 24px 0 96px; font-size: 13px; }
+  .tlc-foot-in { flex-direction: column; align-items: flex-start; gap: 12px; }
   .tlc-foot-links { align-items: flex-start; }
+
+  /* thanh "Ghi danh" dính đáy màn hình khi đã cuộn qua form */
+  .tlc-bar-m { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; align-items: center; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #E6E9EC; box-shadow: 0 -4px 16px rgba(0, 0, 0, .08); transform: translateY(110%); transition: transform .25s ease; }
+  .tlc-bar-m.on { transform: none; }
+  .tlc-bar-m > div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  .tlc-bar-m b { font-size: 14px; color: #1D262E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tlc-bar-m span { font-size: 12px; color: #4C555E; }
+  .tlc-bar-m .tlc-btn { flex: none; min-height: 44px; padding: 10px 18px; font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.tlc) { scroll-behavior: auto; }
+  .tlc-bar-m, .tlc-bar > div { transition: none; }
 }

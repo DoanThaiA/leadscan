@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { fill, type TlcCardSection, type TlcLabels, type TlcPublicClass } from "@/lib/tlc";
 
@@ -15,6 +15,25 @@ export default function TlcLanding({ data }: { data: TlcPublicClass }) {
   const closed = !data.is_open && !sent;
   const L = c.labels;
   const seats = fill(L.seats_text, { left, cap, taken });
+  const canEnroll = !sent && !closed && !full;
+
+  // Điện thoại: đã cuộn qua form mà chưa tới dải kêu gọi cuối trang → hiện thanh "Ghi danh" dính đáy màn hình
+  const panelRef = useRef<HTMLDivElement>(null);
+  const ctaRef = useRef<HTMLElement>(null);
+  const [barOn, setBarOn] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      const p = panelRef.current?.getBoundingClientRect();
+      const cta = ctaRef.current?.getBoundingClientRect();
+      if (!p || !cta) return;
+      setBarOn(p.bottom < 0 && cta.top > window.innerHeight);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => { window.removeEventListener("scroll", check); window.removeEventListener("resize", check); };
+  }, []);
+  const showBar = canEnroll && barOn;
 
   return (
     <div className="tlc">
@@ -47,7 +66,7 @@ export default function TlcLanding({ data }: { data: TlcPublicClass }) {
       ) : null}
 
       <main>
-        <section id="ghi-danh" className="tlc-hero">
+        <section className="tlc-hero">
           <div className="tlc-wrap tlc-hero-in">
             <div className="tlc-hero-main">
               {c.eyebrow ? <div className="tlc-eyebrow">{c.eyebrow}</div> : null}
@@ -60,7 +79,7 @@ export default function TlcLanding({ data }: { data: TlcPublicClass }) {
                 {c.location ? <div><dt>{L.location}</dt><dd>{c.location}</dd></div> : null}
               </dl>
             </div>
-            <div className="tlc-panel">
+            <div className="tlc-panel" id="ghi-danh" ref={panelRef}>
               {sent ? (
                 <div className="tlc-done">
                   <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#004B87" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M8 12l3 3 5-6" /></svg>
@@ -93,7 +112,7 @@ export default function TlcLanding({ data }: { data: TlcPublicClass }) {
                     <li key={i} className="brk"><span>{[it.time, it.duration].filter(Boolean).join(" · ")}</span><span>{it.title}</span></li>
                   ) : (
                     <li key={i}>
-                      <div><div className="tm">{it.time}</div><div className="du">{it.duration}</div></div>
+                      <div className="when"><div className="tm">{it.time}</div><div className="du">{it.duration}</div></div>
                       <div><div className="tt">{it.title}</div>{it.text ? <div className="tx">{it.text}</div> : null}</div>
                     </li>
                   ))}
@@ -106,7 +125,7 @@ export default function TlcLanding({ data }: { data: TlcPublicClass }) {
         <CardsSection s={c.outcomes} numbered />
         <CardsSection s={c.faq} alt />
 
-        <section className="tlc-cta">
+        <section className="tlc-cta" ref={ctaRef}>
           <img className="tlc-pat" src="/tlc/pattern.svg" alt="" aria-hidden="true" />
           <div className="tlc-wrap tlc-cta-in">
             <div>
@@ -117,6 +136,14 @@ export default function TlcLanding({ data }: { data: TlcPublicClass }) {
           </div>
         </section>
       </main>
+
+      <div className={showBar ? "tlc-bar-m on" : "tlc-bar-m"} aria-hidden={!showBar}>
+        <div>
+          <b>{c.title}</b>
+          <span>{seats}</span>
+        </div>
+        <a className="tlc-btn" href="#ghi-danh" tabIndex={showBar ? 0 : -1}>{c.cta_button || "Ghi danh ngay"}</a>
+      </div>
 
       <footer className="tlc-foot">
         <div className="tlc-wrap tlc-foot-in">
