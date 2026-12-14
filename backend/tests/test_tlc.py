@@ -86,3 +86,6 @@ def test_nhan_sua_duoc(admin, client):
     body["content"]["labels"]["name"] = "Tên học viên"
     assert admin.put(f"{ADM}/classes/{c['id']}", json=body).status_code == 200
     assert client.get("/api/tlc/classes/van-hanh").json()["content"]["labels"]["name"] == "Tên học viên"
+    assert client.get("/api/tlc/classes/van-hanh").json()["content"]["partner_logo"] == "/tlc/tlc-logo.png"
+    body["content"]["partner_logo"] = "javascript:alert(1)"
+    assert admin.put(f"{ADM}/classes/{c['id']}", json=body).status_code == 422

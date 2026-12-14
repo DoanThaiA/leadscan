@@ -9,8 +9,11 @@ body { margin: 0; }
 
 .tlc-top { background: #fff; border-bottom: 1px solid #E6E9EC; }
 .tlc-top-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 64px; }
+.tlc-brand { display: flex; align-items: center; gap: 14px; }
 .tlc-top img { height: 24px; width: auto; display: block; }
-.tlc-top span { font-size: 13px; font-weight: 500; color: #4C555E; }
+.tlc-top img.tlc-partner { height: 34px; }
+.tlc-x { font-size: 20px; font-weight: 300; line-height: 1; color: #8A939C; }
+.tlc-prog { font-size: 13px; font-weight: 500; color: #4C555E; }
 
 .tlc-switch { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #E6E9EC; box-shadow: 0 2px 8px rgba(0, 0, 0, .04); }
 .tlc-switch-in { display: flex; gap: 8px; padding-top: 10px; padding-bottom: 10px; overflow-x: auto; }
@@ -102,6 +105,9 @@ body { margin: 0; }
 @media (max-width: 760px) {
   .tlc-wrap { padding: 0 16px; }
   .tlc-pat { display: none; }
+  .tlc-brand { gap: 10px; }
+  .tlc-top img { height: 20px; }
+  .tlc-top img.tlc-partner { height: 28px; }
   .tlc-hero h1 { font-size: 40px; }
   .tlc-panel { padding: 24px 20px; }
   .tlc-agenda li { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 16px; }

@@ -100,6 +100,8 @@ class Labels(_C):
 
 
 class ClassContent(_C):
+    partner_logo: S = "/tlc/tlc-logo.png"  # logo đối tác đặt trước logo LeadScan ở đầu trang ("TLC × LeadScan"); trống = chỉ LeadScan
+    partner_name: S = "TLC"  # chữ thay thế cho logo đối tác
     program: S = ""  # dòng chữ trên thanh đầu trang
     eyebrow: S = ""
     title: Annotated[str, Field(min_length=1, max_length=200)]
@@ -124,6 +126,13 @@ class ClassContent(_C):
     cta_button: S = ""
     footer_text: S = ""
     labels: Labels = Field(default_factory=Labels)
+
+    @field_validator("partner_logo")
+    @classmethod
+    def _logo(cls, v: str) -> str:
+        if v and not (v.startswith("/") or v.startswith("https://")):
+            raise ValueError("Logo phải là đường dẫn /… hoặc https://…")
+        return v
 
     @field_validator("departments")
     @classmethod

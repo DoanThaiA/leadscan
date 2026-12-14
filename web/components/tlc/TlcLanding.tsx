@@ -20,8 +20,16 @@ export default function TlcLanding({ data }: { data: TlcPublicClass }) {
     <div className="tlc">
       <header className="tlc-top">
         <div className="tlc-wrap tlc-top-in">
-          <img src="/tlc/leadscan-logo.svg" alt="LeadScan" width={125} height={24} />
-          {c.program ? <span>{c.program}</span> : null}
+          <div className="tlc-brand">
+            {c.partner_logo ? (
+              <>
+                <img className="tlc-partner" src={c.partner_logo} alt={c.partner_name || "Đối tác"} height={34} />
+                <span className="tlc-x" aria-hidden="true">×</span>
+              </>
+            ) : null}
+            <img src="/tlc/leadscan-logo.svg" alt="LeadScan" width={125} height={24} />
+          </div>
+          {c.program ? <span className="tlc-prog">{c.program}</span> : null}
         </div>
       </header>
 

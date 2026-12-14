@@ -79,6 +79,8 @@ export function fill(t: string, v: Record<string, string | number>): string {
 }
 
 export interface TlcContent {
+  partner_logo: string;
+  partner_name: string;
   program: string;
   eyebrow: string;
   title: string;

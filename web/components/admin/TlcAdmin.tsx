@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { CoverImageField } from "@/components/admin/CoverImageField";
 import { Dialog, Field, Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
 import { fmtDateTime, fmtNum, fromNow } from "@/lib/admin/format";
@@ -373,7 +374,19 @@ function ClassEditor({
 
       <h3 style={H3}>Phần đầu trang và form</h3>
       <div className="adm-form">
-        <Field label="Dòng chữ trên thanh đầu trang" full htmlFor="tc-program"><input id="tc-program" className="adm-input" {...txt("program")} /></Field>
+        <div className="full">
+          <CoverImageField
+            value={c.partner_logo}
+            onChange={(url) => setC({ partner_logo: url })}
+            endpoint="/articles/covers"
+            id="tc-logo"
+            label="Logo đối tác đầu trang (hiện: Logo × LeadScan)"
+            hint="PNG / WebP nền trắng hoặc trong suốt, ảnh ngang. Để trống = chỉ hiện logo LeadScan."
+            placeholder="Hoặc dán đường dẫn: /tlc/tlc-logo.png hoặc https://…"
+          />
+        </div>
+        <Field label="Tên đối tác (chữ thay cho logo)" htmlFor="tc-pname"><input id="tc-pname" className="adm-input" {...txt("partner_name")} /></Field>
+        <Field label="Dòng chữ trên thanh đầu trang" htmlFor="tc-program"><input id="tc-program" className="adm-input" {...txt("program")} /></Field>
         <Field label="Nhãn nhỏ (vd Lớp 1 · Khối…)" htmlFor="tc-eyebrow"><input id="tc-eyebrow" className="adm-input" {...txt("eyebrow")} /></Field>
         <Field label="Tên lớp" htmlFor="tc-title"><input id="tc-title" className="adm-input" {...txt("title")} /></Field>
         <Field label="Giới thiệu" full htmlFor="tc-intro"><textarea id="tc-intro" className="adm-input" {...txt("intro")} /></Field>
