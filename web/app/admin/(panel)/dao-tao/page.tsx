@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminContext";
+import TlcAdmin from "@/components/admin/TlcAdmin";
 import TrainingSurveys from "@/components/admin/TrainingSurveys";
 import { Dialog, Field, Icon, Skeleton } from "@/components/admin/ui";
 import { api, errMsg, qs } from "@/lib/admin/api";
@@ -18,9 +19,9 @@ interface Resp {
 
 const PAGE_SIZE = 20;
 
-type View = "dang-ky" | "khao-sat";
+type View = "dang-ky" | "khao-sat" | "tlc";
 
-/** Đào tạo: đăng ký nhu cầu (form /dao-tao-ai-doanh-nghiep) + khảo sát nhu cầu (/khao-sat-dao-tao-ai) */
+/** Đào tạo: đăng ký nhu cầu (form /dao-tao-ai-doanh-nghiep) + khảo sát nhu cầu (/khao-sat-dao-tao-ai) + ghi danh lớp TLC (tlc.leadscan.net) */
 export default function TrainingAdminPage() {
   const { can } = useAdmin();
   const [meta, setMeta] = useState<TrainingMeta | null>(null);
@@ -28,7 +29,8 @@ export default function TrainingAdminPage() {
 
   useEffect(() => {
     document.title = "Đào tạo · Quản trị LeadScan";
-    setView(new URLSearchParams(location.search).get("tab") === "khao-sat" ? "khao-sat" : "dang-ky");
+    const tab = new URLSearchParams(location.search).get("tab");
+    setView(tab === "khao-sat" || tab === "tlc" ? tab : "dang-ky");
     api.get<TrainingMeta>("/training-requests/meta").then(setMeta, () => {});
   }, []);
 
@@ -36,7 +38,7 @@ export default function TrainingAdminPage() {
     setView(v);
     const u = new URL(location.href);
     u.searchParams.delete("id");
-    if (v === "khao-sat") u.searchParams.set("tab", "khao-sat");
+    if (v !== "dang-ky") u.searchParams.set("tab", v);
     else u.searchParams.delete("tab");
     history.replaceState(null, "", u);
   }
@@ -65,9 +67,11 @@ export default function TrainingAdminPage() {
       <div className="adm-tabs" role="tablist" style={{ padding: 0, marginBottom: 16 }}>
         <button role="tab" aria-selected={view === "dang-ky"} className={view === "dang-ky" ? "on" : undefined} onClick={() => switchTo("dang-ky")}>Đăng ký đào tạo</button>
         <button role="tab" aria-selected={view === "khao-sat"} className={view === "khao-sat" ? "on" : undefined} onClick={() => switchTo("khao-sat")}>Khảo sát nhu cầu</button>
+        <button role="tab" aria-selected={view === "tlc"} className={view === "tlc" ? "on" : undefined} onClick={() => switchTo("tlc")}>Lớp AI TLC</button>
       </div>
       {view === "dang-ky" ? <RequestsView statuses={meta?.statuses ?? {}} can={can} /> : null}
       {view === "khao-sat" ? <TrainingSurveys statuses={meta?.statuses ?? {}} can={can} /> : null}
+      {view === "tlc" ? <TlcAdmin can={can} /> : null}
     </>
   );
 }

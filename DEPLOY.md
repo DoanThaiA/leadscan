@@ -748,3 +748,22 @@ Chưa cấu hình cách nào thì thẻ Drive hiện cảnh báo, các phần kh
 - "Chủ thư mục đã tắt quyền tải xuống" → trên Drive: Chia sẻ → ⚙ → cho người xem tải xuống, rồi Đồng bộ lại;
 - "API key không hợp lệ / chưa bật Google Drive API" (kiểm tra bước 2 và 4);
 - ảnh > `LEADSCAN_PHOTO_MAX_MB` (40 MB) bị bỏ qua và liệt kê trong "ảnh lỗi".
+
+## Phần 16 — Trang ghi danh lớp AI cho TLC (tlc.leadscan.net)
+
+Trang `tlc.leadscan.net` chạy chung container `web` + `api` của leadscan.net (không cần container mới):
+`/` = lớp đầu tiên, `/van-hanh` = Lớp 1 – AI cho vận hành, `/kinh-doanh` = Lớp 2 – AI cho kinh doanh.
+Danh sách ghi danh, số ghế, mở/đóng ghi danh và **toàn bộ chữ trên trang** (ngày học, địa điểm, hạn ghi danh, đầu mối,
+lịch học, phòng ban…) sửa ở **leadscan.net/admin → Đào tạo → tab "Lớp AI TLC"** (quyền `training.*`).
+
+1. DNS: thêm bản ghi A `tlc` → IP VPS.
+2. Cập nhật code + chạy migration như Phần 12 (tạo bảng `tlc_classes`, `tlc_enrollments`; 2 lớp mặc định tự tạo lần đầu mở trang).
+3. Nginx + HTTPS:
+   ```bash
+   sudo cp deploy/nginx-tlc.conf /etc/nginx/sites-available/leadscan-tlc.conf
+   sudo ln -s /etc/nginx/sites-available/leadscan-tlc.conf /etc/nginx/sites-enabled/leadscan-tlc.conf
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot --nginx -d tlc.leadscan.net
+   ```
+4. (Tuỳ chọn) thêm `tlc.leadscan.net` vào `LEADSCAN_ALLOWED_HOSTS` trong `.env` cho đồng bộ với `.env.example`. Form ghi danh
+   gửi cùng tên miền nên không bắt buộc.

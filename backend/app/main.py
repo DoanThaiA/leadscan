@@ -16,6 +16,7 @@ from app.routes import admin_mcp
 from app.routes import epc, epc_activities, epc_connections, epc_governance, epc_meetings, epc_members, epc_pages, epc_programs, epc_results
 from app.routes import assistant
 from app.routes import training
+from app.routes import tlc
 from app.routes import site_pages
 from app.routes import newsletter, resource_ai, resource_stats, resources, tools
 from app.routes import auth as auth_routes
@@ -53,6 +54,8 @@ app.include_router(articles.sections_admin)
 app.include_router(training.public)
 app.include_router(training.admin)
 app.include_router(training.survey_admin)
+app.include_router(tlc.public)
+app.include_router(tlc.admin)
 app.include_router(site_pages.public)  # trang nội dung sửa trên quản trị: /api/pages/mo-hinh
 app.include_router(site_pages.admin)
 app.include_router(resources.public)  # thư viện tài nguyên /tai-nguyen

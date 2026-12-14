@@ -1,0 +1,100 @@
+/* Trang ghi danh lớp AI cho Tập đoàn TLC (tlc.leadscan.net) — theo thiết kế "Landing page đăng ký lớp AI – TLC". */
+body { margin: 0; }
+.tlc { font-family: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; line-height: 1.6; color: #28323B; background: #fff; }
+.tlc *, .tlc *::before, .tlc *::after { box-sizing: border-box; }
+.tlc a { color: #004B87; }
+.tlc a:hover { color: #00355F; }
+.tlc h1, .tlc h2, .tlc h3, .tlc .tlc-h, .tlc .tt, .tlc-cta-title { font-family: var(--font-head), "Be Vietnam Pro", Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -0.02em; }
+.tlc-wrap { max-width: 1120px; margin: 0 auto; padding: 0 40px; }
+
+.tlc-top { background: #fff; border-bottom: 1px solid #E6E9EC; }
+.tlc-top-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 64px; }
+.tlc-top img { height: 24px; width: auto; display: block; }
+.tlc-top span { font-size: 13px; font-weight: 500; color: #4C555E; }
+
+.tlc-hero { background: #004B87; color: #fff; }
+.tlc-hero-in { display: flex; flex-wrap: wrap; gap: 40px 64px; align-items: flex-start; padding-top: 56px; padding-bottom: 64px; }
+.tlc-hero-main { flex: 1 1 460px; display: flex; flex-direction: column; gap: 16px; }
+.tlc-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #FFCD00; }
+.tlc-hero h1 { margin: 0; font-size: 56px; line-height: 1.05; }
+.tlc-intro { margin: 0; font-size: 17px; color: #DCE8F4; max-width: 540px; }
+.tlc-facts { margin: 12px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; max-width: 540px; }
+.tlc-facts > div { padding: 14px 0; border-top: 1px solid #2A6299; }
+.tlc-facts dt { font-size: 13px; color: #DCE8F4; }
+.tlc-facts dd { margin: 2px 0 0; font-weight: 600; font-size: 16px; color: #fff; }
+
+.tlc-panel { flex: 1 1 380px; max-width: 460px; background: #fff; color: #28323B; border-radius: 10px; padding: 32px; }
+.tlc-h { margin: 0; color: #1D262E; font-size: 22px; }
+.tlc-form .tlc-h { font-size: 24px; }
+.tlc-done { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.tlc-done p { margin: 0; color: #4C555E; }
+.tlc-form { display: flex; flex-direction: column; gap: 18px; }
+.tlc-seat { background: #EEF4FA; border-radius: 6px; padding: 14px 16px; }
+.tlc-seat-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 14px; color: #1D262E; }
+.tlc-seat-row strong { font-family: var(--font-head), "Be Vietnam Pro", sans-serif; font-size: 22px; color: #004B87; }
+.tlc-seat-n { font-size: 13px; color: #4C555E; font-variant-numeric: tabular-nums; }
+.tlc-seat-n b { color: #1D262E; }
+.tlc-bar { height: 8px; background: #DCE8F4; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+.tlc-bar > div { height: 100%; background: #004B87; border-radius: 4px; transition: width .3s; }
+.tlc-fld { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #1D262E; }
+.tlc-fld input, .tlc-fld select { font: inherit; font-weight: 400; font-size: 15px; padding: 11px 14px; border: 1px solid #C9D1D9; border-radius: 4px; background: #fff; color: #1D262E; min-height: 46px; width: 100%; }
+.tlc-fld [aria-invalid="true"] { border-color: #B42318; }
+.tlc-fld input:focus, .tlc-fld select:focus, .tlc-btn:focus-visible, .tlc-btn-dark:focus-visible { outline: 2px solid #004B87; outline-offset: 2px; }
+.tlc-ferr { font-size: 13px; font-weight: 500; color: #B42318; }
+.tlc-alert { background: #FEF3F2; border: 1px solid #FECDCA; color: #B42318; border-radius: 6px; padding: 10px 14px; font-size: 14px; }
+.tlc-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.tlc-btn { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 600; font-size: 16px; background: #FFCD00; color: #004B87 !important; border: 0; border-radius: 4px; padding: 14px 24px; min-height: 50px; cursor: pointer; text-decoration: none; }
+.tlc-btn:hover { background: #E6B800; }
+.tlc-btn:disabled { opacity: .7; cursor: wait; }
+.tlc-btn-dark { font: inherit; font-weight: 600; font-size: 14px; background: #004B87; color: #fff; border: 0; border-radius: 4px; padding: 11px 18px; min-height: 44px; cursor: pointer; margin-top: 6px; }
+.tlc-contact { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 13px; padding-top: 16px; border-top: 1px solid #E6E9EC; width: 100%; }
+.tlc-contact span { color: #4C555E; }
+.tlc-contact b { font-weight: 600; color: #1D262E; }
+
+.tlc-sec { padding: 64px 0; border-bottom: 1px solid #E6E9EC; }
+.tlc-sec.alt { background: #F7F9FA; }
+.tlc-sec-in { display: flex; flex-wrap: wrap; gap: 24px 48px; }
+.tlc-sec-head { flex: 1 1 240px; }
+.tlc-sec-body { flex: 999 1 600px; min-width: 0; }
+.tlc-label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #004B87; margin: 0 0 8px; }
+.tlc-sec-head h2 { margin: 0; color: #1D262E; font-size: 30px; line-height: 1.15; }
+.tlc-lead { margin: 10px 0 0; color: #4C555E; }
+.tlc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
+.tlc-card { background: #fff; border: 1px solid #E6E9EC; border-radius: 10px; padding: 22px 24px; }
+.tlc-card h3 { margin: 0; color: #1D262E; font-size: 17px; line-height: 1.35; }
+.tlc-card p { margin: 6px 0 0; color: #4C555E; }
+.tlc-num { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-head), "Be Vietnam Pro", sans-serif; font-weight: 700; font-size: 15px; color: #004B87; background: #FFF8DB; border: 1px solid #FFF0B3; margin-bottom: 14px; }
+
+.tlc-agenda { margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #E6E9EC; border-radius: 10px; overflow: hidden; }
+.tlc-agenda li { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid #E6E9EC; }
+.tlc-agenda li:last-child { border-bottom: 0; }
+.tlc-agenda li.brk { padding: 12px 20px; background: #F7F9FA; font-size: 14px; color: #4C555E; font-variant-numeric: tabular-nums; }
+.tlc-agenda .tm { font-weight: 600; color: #004B87; font-variant-numeric: tabular-nums; }
+.tlc-agenda .du { font-size: 13px; color: #4C555E; }
+.tlc-agenda .tt { color: #1D262E; font-size: 17px; }
+.tlc-agenda .tx { color: #4C555E; margin-top: 2px; }
+
+.tlc-cta { background: #00355F; color: #fff; position: relative; overflow: hidden; }
+.tlc-pat { position: absolute; right: -40px; top: -20px; width: 300px; height: auto; pointer-events: none; opacity: 0.35; }
+.tlc-cta-in { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding-top: 40px; padding-bottom: 40px; }
+.tlc-cta-title { font-size: 24px; }
+.tlc-cta-text { color: #DCE8F4; margin-top: 4px; }
+.tlc-cta .tlc-btn { font-size: 15px; padding: 12px 22px; min-height: 46px; }
+
+.tlc-foot { background: #fff; color: #4C555E; font-size: 14px; padding: 24px 0; border-top: 1px solid #E6E9EC; }
+.tlc-foot-in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+.tlc-foot-brand { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.tlc-foot-brand img { height: 20px; width: auto; display: block; }
+.tlc-foot-links { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+.tlc-foot-links a { font-weight: 600; text-decoration: none; }
+
+.tlc-err { max-width: 560px; margin: 80px auto; padding: 0 20px; font: 16px/1.6 system-ui, sans-serif; color: #28323B; }
+
+@media (max-width: 760px) {
+  .tlc-wrap { padding: 0 16px; }
+  .tlc-pat { display: none; }
+  .tlc-hero h1 { font-size: 40px; }
+  .tlc-panel { padding: 24px 20px; }
+  .tlc-agenda li { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .tlc-foot-links { align-items: flex-start; }
+}

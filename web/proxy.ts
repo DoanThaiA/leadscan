@@ -16,11 +16,17 @@ import { type NextRequest, NextResponse } from "next/server";
  * app/cong-su-kien/(cong)/[...path] (cổng c89 mở các trang này thì 404).
  * /sitemap.xml và /robots.txt dùng chung 1 tệp, nội dung theo tên miền (app/sitemap.ts, app/robots.ts đọc header).
  * Trên production, Nginx chuyển /api thẳng vào FastAPI (không qua đây) và tự đặt header x-leadscan-site.
+ *
+ * tlc.leadscan.net (kể cả tlc.localhost) = trang ghi danh lớp AI cho Tập đoàn TLC, chạy chung container web của
+ * leadscan.net (header vẫn là "leadscan"): /  → lớp đầu tiên, /<slug> → lớp đó (app/lop-ai-tlc), /admin → quản trị ở
+ * leadscan.net. Thư mục app/lop-ai-tlc không mở trực tiếp trên leadscan.net.
  */
 const PORTALS = ["c89", "epc"];
 const HEADER = "x-leadscan-site";
 const PORTAL_DIR = "/cong-su-kien";
 const SEO_FILES = ["/sitemap.xml", "/robots.txt"];
+const TLC_DIR = "/lop-ai-tlc";
+const TLC_ADMIN = "/admin/dao-tao?tab=tlc";
 const EPC_ADMIN_ALIASES = new Map([
   ["/admin/trang", "/admin/noi-dung"], ["/admin/chi-hoi", "/admin/phan-nganh"], ["/admin/vai-tro", "/admin/nhan-vien"],
   ["/admin/bai-viet", "/admin/noi-dung"],
@@ -37,17 +43,32 @@ function siteOf(req: NextRequest): string {
   return PORTALS.includes(sub) ? sub : "leadscan";
 }
 
+function isTlc(req: NextRequest): boolean {
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
+  return host.split(":")[0].split(".")[0] === "tlc";
+}
+
 export function proxy(req: NextRequest) {
   const site = siteOf(req);
   const headers = new Headers(req.headers);
   headers.set(HEADER, site);
   const { pathname } = req.nextUrl;
 
+  if (site === "leadscan" && isTlc(req)) {
+    if (pathname.startsWith("/api/")) return NextResponse.next({ request: { headers } });
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+      return NextResponse.redirect(new URL(TLC_ADMIN, process.env.NEXT_PUBLIC_SITE_URL ?? "https://leadscan.net"));
+    }
+    const url = req.nextUrl.clone();
+    url.pathname = pathname === "/" ? TLC_DIR : TLC_DIR + pathname;
+    return NextResponse.rewrite(url, { request: { headers } });
+  }
+
   if (pathname.startsWith("/api/") || SEO_FILES.includes(pathname)) return NextResponse.next({ request: { headers } });
 
   if (site === "leadscan") {
     // thư mục nội bộ của cổng không mở trên leadscan.net
-    if (pathname === PORTAL_DIR || pathname.startsWith(`${PORTAL_DIR}/`)) {
+    if ([PORTAL_DIR, TLC_DIR].some((d) => pathname === d || pathname.startsWith(`${d}/`))) {
       return NextResponse.rewrite(new URL("/khong-tim-thay", req.url), { request: { headers } });
     }
     return NextResponse.next({ request: { headers } });

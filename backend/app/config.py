@@ -32,12 +32,15 @@ class Settings(BaseSettings):
             "c89.leadscan.net",
             "epcvn.net",
             "epc.leadscan.net",  # địa chỉ cũ, vẫn chấp nhận trong thời gian chuyển hướng
+            "tlc.leadscan.net",  # trang ghi danh lớp AI cho Tập đoàn TLC (routes/tlc.py)
         ]
     )
 
     # 2 cổng chỉ đăng sự kiện (app/sites.py) — dùng cho link trong email và trang quản trị của từng cổng
     c89_url: str = "https://c89.leadscan.net"
     epc_url: str = "https://epcvn.net"
+    # Trang ghi danh lớp AI cho Tập đoàn TLC (chạy chung container web của leadscan.net, web/proxy.ts)
+    tlc_url: str = "https://tlc.leadscan.net"
 
     # Header chứa IP thật khi chạy sau proxy (Nginx ghi đè X-Real-IP). Để trống = IP kết nối trực tiếp.
     # CHỈ đặt khi proxy phía trước luôn ghi đè header này.
@@ -178,6 +181,7 @@ class Settings(BaseSettings):
     # Đào tạo AI doanh nghiệp (/dao-tao-ai-doanh-nghiep): đăng ký nhu cầu gửi về email này. Trống = dùng notify_email.
     training_email: str = ""
     training_rate_limit_per_hour: int = 5  # số lượt đăng ký tối đa mỗi IP / giờ
+    tlc_rate_limit_per_hour: int = 120  # ghi danh lớp TLC: cả nhà máy thường dùng chung 1 IP nên để cao
 
     # Sự kiện (/su-kien): đăng ký tham dự, đính kèm profile PDF, nộp ảnh chuyển khoản
     event_email: str = ""  # email ban tổ chức nhận báo đăng ký mới (trống = email riêng của sự kiện → notify_email)

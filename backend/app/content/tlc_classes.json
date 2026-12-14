@@ -1,0 +1,345 @@
+{
+ "classes": [
+  {
+   "slug": "van-hanh",
+   "sort": 1,
+   "capacity": 30,
+   "is_open": true,
+   "content": {
+    "program": "Chương trình đào tạo AI · Tập đoàn TLC Việt Nam",
+    "eyebrow": "Lớp 1 · Khối sản xuất – vận hành",
+    "title": "AI cho vận hành",
+    "intro": "Một buổi 4 giờ để dùng AI an toàn với báo cáo năng suất, kế hoạch sản xuất – vật tư và dữ liệu lỗi, bảo hành. Làm trên bài toán thật của nhà máy, về là dùng được ngay.",
+    "duration": "4 giờ · 1 buổi",
+    "schedule": "[NGÀY HỌC] · 08:30–12:30",
+    "location": "[ĐỊA ĐIỂM]",
+    "deadline": "[HẠN GHI DANH]",
+    "contact": "[TÊN ĐẦU MỐI] · [SĐT/ZALO]",
+    "departments": [
+     "Kế hoạch sản xuất",
+     "Kho – vật tư – mua hàng",
+     "Kiểm soát chất lượng – bảo hành",
+     "Quản lý xưởng / nhà máy",
+     "Kế toán – tài chính",
+     "Công nghệ / IT",
+     "Khác"
+    ],
+    "form_title": "Đăng ký ghi danh",
+    "submit_label": "Gửi ghi danh",
+    "success_title": "Đã ghi danh thành công",
+    "success_text": "Đầu mối TLC sẽ xác nhận chỗ học và thông báo lịch qua phòng ban.",
+    "full_text": "Liên hệ đầu mối TLC để vào danh sách chờ hoặc ghi danh lớp tiếp theo.",
+    "audience": {
+     "label": "Đối tượng",
+     "title": "Lớp này dành cho bạn nếu…",
+     "lead": "Kế hoạch sản xuất, kho – vật tư, QC – bảo hành, quản lý xưởng, kế toán quản trị.",
+     "items": [
+      {
+       "title": "Báo cáo tuần nào cũng làm lại từ đầu",
+       "text": "Năng suất nhà máy, tồn kho – vật tư, tiến độ bảo hành: tổng hợp thủ công, mất nhiều giờ."
+      },
+      {
+       "title": "Kế hoạch phải chỉnh liên tục",
+       "text": "Thiếu vật tư, đơn gấp, máy dừng… kế hoạch sản xuất và vật tư tuần/tháng phải tính lại."
+      },
+      {
+       "title": "Dữ liệu lỗi rời rạc",
+       "text": "Thông tin lỗi đến từ nhiều nguồn, ảnh, ghi chú, không cùng một form nên khó phân tích."
+      },
+      {
+       "title": "Muốn dùng AI nhưng còn ngại",
+       "text": "Sợ AI trả lời sai, sợ lộ dữ liệu công ty, chưa biết bắt đầu từ việc gì."
+      }
+     ]
+    },
+    "agenda": {
+     "label": "Chương trình",
+     "title": "Nội dung 4 giờ",
+     "lead": "70% thời gian là thực hành trên bài toán thật của TLC.",
+     "items": [
+      {
+       "time": "08:30",
+       "duration": "15'",
+       "title": "Khởi động",
+       "text": "Mỗi người ghi một việc tốn thời gian nhất — đó là đề bài cho cả buổi.",
+       "is_break": false
+      },
+      {
+       "time": "08:45",
+       "duration": "35'",
+       "title": "AI hiểu đúng và dùng an toàn",
+       "text": "AI làm tốt gì, sai ở đâu. Quy tắc dữ liệu Xanh – Vàng – Đỏ cho TLC; ẩn danh file trước khi đưa vào AI.",
+       "is_break": false
+      },
+      {
+       "time": "09:20",
+       "duration": "35'",
+       "title": "Ra lệnh và kiểm chứng kết quả",
+       "text": "Công thức lệnh 5 phần; checklist kiểm chứng 5 bước; bắt lỗi trong một báo cáo do AI làm sai.",
+       "is_break": false
+      },
+      {
+       "time": "09:55",
+       "duration": "15'",
+       "title": "Nghỉ giải lao",
+       "text": "",
+       "is_break": true
+      },
+      {
+       "time": "10:10",
+       "duration": "45'",
+       "title": "Phân tích số liệu, báo cáo quản trị",
+       "text": "Thực hành: báo cáo năng suất nhà máy và tồn kho – vật tư từ file Excel, có biểu đồ và nhận xét.",
+       "is_break": false
+      },
+      {
+       "time": "10:55",
+       "duration": "40'",
+       "title": "Kế hoạch sản xuất và chất lượng",
+       "text": "Điều chỉnh kế hoạch khi thiếu vật tư; chuẩn hoá dữ liệu lỗi về một form, Pareto lỗi, 5 Why, báo cáo bảo hành.",
+       "is_break": false
+      },
+      {
+       "time": "11:35",
+       "duration": "35'",
+       "title": "Tự động hoá việc lặp lại",
+       "text": "Mỗi người tạo một trợ lý AI cho báo cáo hằng tuần của mình; xem demo bước tiếp theo với AI agent.",
+       "is_break": false
+      },
+      {
+       "time": "12:10",
+       "duration": "20'",
+       "title": "Kế hoạch 30 ngày và hỏi đáp",
+       "text": "Chọn một việc áp dụng ngay sau lớp và cách đo thời gian tiết kiệm được.",
+       "is_break": false
+      }
+     ]
+    },
+    "outcomes": {
+     "label": "Kết quả",
+     "title": "Bạn mang về",
+     "lead": "Dùng được ngay từ ngày làm việc tiếp theo.",
+     "items": [
+      {
+       "title": "20 mẫu lệnh cho vận hành",
+       "text": "Báo cáo, kế hoạch, vật tư, lỗi – bảo hành: sao chép và dùng ngay."
+      },
+      {
+       "title": "Checklist kiểm chứng 5 bước",
+       "text": "Để tin được con số AI đưa ra trước khi gửi lên cấp trên."
+      },
+      {
+       "title": "Quy tắc dữ liệu Xanh – Vàng – Đỏ",
+       "text": "Biết rõ dữ liệu nào của TLC được và không được đưa vào AI."
+      },
+      {
+       "title": "Một trợ lý AI của riêng bạn",
+       "text": "Tạo ngay trong lớp, cho một việc bạn làm mỗi tuần."
+      }
+     ]
+    },
+    "faq": {
+     "label": "Hỏi đáp",
+     "title": "Băn khoăn thường gặp",
+     "lead": "Chuẩn bị: mang laptop đã sạc đầy.",
+     "items": [
+      {
+       "title": "AI trả lời sai thì sao?",
+       "text": "Lớp dành riêng một phần để học cách kiểm chứng, và áp dụng checklist trong mọi bài thực hành."
+      },
+      {
+       "title": "Có lộ dữ liệu công ty không?",
+       "text": "Thực hành trên dữ liệu mẫu đã ẩn danh. Bạn học cách phân loại và che dữ liệu trước khi dùng AI."
+      },
+      {
+       "title": "Có cần mua phần mềm không?",
+       "text": "Không. Lớp dùng công cụ AI bản miễn phí; hướng dẫn tạo tài khoản được gửi trước buổi học."
+      },
+      {
+       "title": "Chưa dùng AI bao giờ có theo kịp?",
+       "text": "Có. Lớp bắt đầu từ nền tảng, học theo nhóm, giảng viên hỗ trợ từng người khi thực hành."
+      }
+     ]
+    },
+    "cta_title": "Giữ chỗ cho bạn trong AI cho vận hành",
+    "cta_text": "chỉ cần họ tên và phòng ban.",
+    "cta_button": "Ghi danh ngay",
+    "footer_text": "Chương trình đào tạo AI cho Tập đoàn TLC Việt Nam"
+   }
+  },
+  {
+   "slug": "kinh-doanh",
+   "sort": 2,
+   "capacity": 30,
+   "is_open": true,
+   "content": {
+    "program": "Chương trình đào tạo AI · Tập đoàn TLC Việt Nam",
+    "eyebrow": "Lớp 2 · Khối kinh doanh – marketing – CSKH",
+    "title": "AI cho kinh doanh",
+    "intro": "Một buổi 4 giờ để dùng AI tìm và hiểu khách hàng dự án, soạn thư chào – đề xuất, trả lời khách nhanh và đọc số liệu bán hàng. Làm trên tình huống bán hàng thật của TLC.",
+    "duration": "4 giờ · 1 buổi",
+    "schedule": "[NGÀY HỌC] · 08:30–12:30",
+    "location": "[ĐỊA ĐIỂM]",
+    "deadline": "[HẠN GHI DANH]",
+    "contact": "[TÊN ĐẦU MỐI] · [SĐT/ZALO]",
+    "departments": [
+     "Kinh doanh dự án",
+     "Kinh doanh đại lý – nhà phân phối",
+     "Marketing",
+     "Chăm sóc khách hàng",
+     "Đơn hàng – điều phối",
+     "Quản lý bán hàng",
+     "Khác"
+    ],
+    "form_title": "Đăng ký ghi danh",
+    "submit_label": "Gửi ghi danh",
+    "success_title": "Đã ghi danh thành công",
+    "success_text": "Đầu mối TLC sẽ xác nhận chỗ học và thông báo lịch qua phòng ban.",
+    "full_text": "Liên hệ đầu mối TLC để vào danh sách chờ hoặc ghi danh lớp tiếp theo.",
+    "audience": {
+     "label": "Đối tượng",
+     "title": "Lớp này dành cho bạn nếu…",
+     "lead": "Kinh doanh dự án, đại lý – nhà phân phối, marketing, CSKH, đơn hàng.",
+     "items": [
+      {
+       "title": "Tìm khách hàng dự án tốn nhiều công",
+       "text": "Nghiên cứu chủ đầu tư, nhà thầu, đơn vị thiết kế và đối thủ mất nhiều ngày cho mỗi dự án."
+      },
+      {
+       "title": "Thư chào, báo giá, đề xuất viết đi viết lại",
+       "text": "Mỗi công trình một bản, mỗi khách một cách hỏi, khó giữ chất lượng đồng đều."
+      },
+      {
+       "title": "Đơn hàng và khách hàng cần phản hồi nhanh",
+       "text": "Lên đơn, theo dõi tiến độ, trả lời khiếu nại – bảo hành chiếm phần lớn thời gian trong ngày."
+      },
+      {
+       "title": "Muốn dùng AI nhưng còn ngại",
+       "text": "Sợ AI bịa thông số sản phẩm, sợ lộ bảng giá – dữ liệu khách hàng, chưa biết bắt đầu từ đâu."
+      }
+     ]
+    },
+    "agenda": {
+     "label": "Chương trình",
+     "title": "Nội dung 4 giờ",
+     "lead": "70% thời gian là thực hành trên bài toán thật của TLC.",
+     "items": [
+      {
+       "time": "08:30",
+       "duration": "10'",
+       "title": "Khởi động",
+       "text": "Mỗi người ghi một việc bán hàng tốn thời gian nhất — đó là đề bài cho cả buổi.",
+       "is_break": false
+      },
+      {
+       "time": "08:40",
+       "duration": "30'",
+       "title": "AI an toàn cho người bán hàng",
+       "text": "Bảng giá, chiết khấu đại lý, dữ liệu khách hàng: được và không được đưa vào AI. Cách phát hiện AI bịa thông số, tiêu chuẩn chiếu sáng.",
+       "is_break": false
+      },
+      {
+       "time": "09:10",
+       "duration": "30'",
+       "title": "Ra lệnh và kiểm chứng",
+       "text": "Công thức lệnh 5 phần, giọng văn thương hiệu, checklist kiểm tra trước khi gửi khách.",
+       "is_break": false
+      },
+      {
+       "time": "09:40",
+       "duration": "40'",
+       "title": "Tìm và hiểu khách hàng kênh dự án",
+       "text": "Nghiên cứu chủ đầu tư, nhà thầu, đối thủ; chân dung khách hàng; tin nhắn tiếp cận qua email, Zalo.",
+       "is_break": false
+      },
+      {
+       "time": "10:20",
+       "duration": "15'",
+       "title": "Nghỉ giải lao",
+       "text": "",
+       "is_break": true
+      },
+      {
+       "time": "10:35",
+       "duration": "40'",
+       "title": "Báo giá, đề xuất và chăm sóc khách hàng",
+       "text": "Thư chào kèm báo giá, đề xuất giải pháp chiếu sáng theo công trình, nhập vai xử lý từ chối, mẫu trả lời khiếu nại.",
+       "is_break": false
+      },
+      {
+       "time": "11:15",
+       "duration": "30'",
+       "title": "Marketing và đào tạo bán hàng",
+       "text": "Bài đăng mạng xã hội, mô tả sản phẩm cho sàn TMĐT, dàn ý một buổi đào tạo kỹ năng bán hàng.",
+       "is_break": false
+      },
+      {
+       "time": "11:45",
+       "duration": "30'",
+       "title": "Số liệu bán hàng và đơn hàng",
+       "text": "Doanh số theo kênh, dòng hàng, đại lý; theo dõi đơn hàng; dự báo nhu cầu đơn giản từ lịch sử bán.",
+       "is_break": false
+      },
+      {
+       "time": "12:15",
+       "duration": "15'",
+       "title": "Kế hoạch 30 ngày và hỏi đáp",
+       "text": "Chọn một việc áp dụng ngay và tạo trợ lý AI soạn báo giá – thư chào của riêng bạn.",
+       "is_break": false
+      }
+     ]
+    },
+    "outcomes": {
+     "label": "Kết quả",
+     "title": "Bạn mang về",
+     "lead": "Dùng được ngay từ ngày làm việc tiếp theo.",
+     "items": [
+      {
+       "title": "20 mẫu lệnh cho bán hàng",
+       "text": "Tìm khách, thư chào, báo giá, CSKH, marketing: sao chép và dùng ngay."
+      },
+      {
+       "title": "Kịch bản trả lời khách",
+       "text": "Xử lý từ chối, khiếu nại, bảo hành — kèm checklist kiểm tra trước khi gửi."
+      },
+      {
+       "title": "Quy tắc dữ liệu Xanh – Vàng – Đỏ",
+       "text": "Biết rõ bảng giá, chiết khấu, thông tin khách hàng nào được đưa vào AI."
+      },
+      {
+       "title": "Một trợ lý AI của riêng bạn",
+       "text": "Soạn báo giá và thư chào theo giọng văn TLC, tạo ngay trong lớp."
+      }
+     ]
+    },
+    "faq": {
+     "label": "Hỏi đáp",
+     "title": "Băn khoăn thường gặp",
+     "lead": "Chuẩn bị: mang laptop đã sạc đầy.",
+     "items": [
+      {
+       "title": "AI bịa thông số sản phẩm thì sao?",
+       "text": "Lớp dạy cách kiểm chứng và luôn đối chiếu với catalogue, bảng giá của TLC trước khi gửi khách."
+      },
+      {
+       "title": "Có lộ bảng giá, dữ liệu khách hàng không?",
+       "text": "Thực hành trên dữ liệu mẫu đã ẩn danh. Bạn học cách phân loại và che dữ liệu trước khi dùng AI."
+      },
+      {
+       "title": "Có cần mua phần mềm không?",
+       "text": "Không. Lớp dùng công cụ AI bản miễn phí; hướng dẫn tạo tài khoản được gửi trước buổi học."
+      },
+      {
+       "title": "Chưa dùng AI bao giờ có theo kịp?",
+       "text": "Có. Lớp bắt đầu từ nền tảng, học theo nhóm, giảng viên hỗ trợ từng người khi thực hành."
+      }
+     ]
+    },
+    "cta_title": "Giữ chỗ cho bạn trong AI cho kinh doanh",
+    "cta_text": "chỉ cần họ tên và phòng ban.",
+    "cta_button": "Ghi danh ngay",
+    "footer_text": "Chương trình đào tạo AI cho Tập đoàn TLC Việt Nam"
+   }
+  }
+ ]
+}
