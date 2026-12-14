@@ -15,6 +15,7 @@ def test_lop_mac_dinh_va_ghi_danh(client):
     d = client.get("/api/tlc/classes/van-hanh").json()
     assert d["content"]["title"] == "AI cho vận hành" and d["capacity"] == 30 and d["left"] == 30
     assert d["others"] == [{"slug": "kinh-doanh", "title": "AI cho kinh doanh"}]
+    assert [x["slug"] for x in d["classes"]] == ["van-hanh", "kinh-doanh"]
     assert len(d["content"]["agenda"]["items"]) == 8
     assert client.get("/api/tlc/classes/khong-co").status_code == 404
 

@@ -12,6 +12,15 @@ body { margin: 0; }
 .tlc-top img { height: 24px; width: auto; display: block; }
 .tlc-top span { font-size: 13px; font-weight: 500; color: #4C555E; }
 
+.tlc-switch { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #E6E9EC; box-shadow: 0 2px 8px rgba(0, 0, 0, .04); }
+.tlc-switch-in { display: flex; gap: 8px; padding-top: 10px; padding-bottom: 10px; overflow-x: auto; }
+.tlc .tlc-switch a { display: flex; flex-direction: column; justify-content: center; min-height: 48px; padding: 6px 18px; border: 1px solid #C9D1D9; border-radius: 6px; text-decoration: none; color: #1D262E; background: #fff; white-space: nowrap; line-height: 1.25; }
+.tlc .tlc-switch a small { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #4C555E; }
+.tlc .tlc-switch a span { font-weight: 600; font-size: 15px; }
+.tlc .tlc-switch a:hover { border-color: #004B87; color: #004B87; }
+.tlc .tlc-switch a.on { background: #004B87; border-color: #004B87; color: #fff; }
+.tlc .tlc-switch a.on small { color: #FFCD00; }
+.tlc .tlc-switch a:focus-visible { outline: 2px solid #004B87; outline-offset: 2px; }
 .tlc-hero { background: #004B87; color: #fff; }
 .tlc-hero-in { display: flex; flex-wrap: wrap; gap: 40px 64px; align-items: flex-start; padding-top: 56px; padding-bottom: 64px; }
 .tlc-hero-main { flex: 1 1 460px; display: flex; flex-direction: column; gap: 16px; }

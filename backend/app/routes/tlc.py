@@ -77,7 +77,7 @@ class AgendaSection(_C):
 
 
 class Labels(_C):
-    """Nhãn / chữ nhỏ cố định trên trang. {left} {cap} {taken} {title} được thay bằng số ghế / tên lớp."""
+    """Nhãn / chữ nhỏ cố định trên trang. {left} {cap} {taken} {title} {n} được thay bằng số ghế / tên lớp / số thứ tự lớp."""
     duration: S = "Thời lượng"
     seats: S = "Số chỗ"
     schedule: S = "Thời gian"
@@ -96,6 +96,7 @@ class Labels(_C):
     full_title: S = "Lớp đã đủ {cap} ghế"
     closed_title: S = "Lớp đã đóng ghi danh"
     other_class: S = "Xem lớp {title} →"
+    switch_item: S = "Lớp {n}"  # chữ nhỏ trên nút chuyển lớp đầu trang
 
 
 class ClassContent(_C):
@@ -169,6 +170,8 @@ def _public_class(db: Session, c: TlcClass, others: list[TlcClass]) -> dict:
         "slug": c.slug, "is_open": c.is_open, "capacity": c.capacity, "taken": taken, "left": max(0, c.capacity - taken),
         "content": full_content(c),
         "others": [{"slug": o.slug, "title": (o.content or {}).get("title", o.slug)} for o in others if o.id != c.id],
+        # tất cả lớp theo thứ tự — thanh chuyển lớp đầu trang
+        "classes": [{"slug": o.slug, "title": (o.content or {}).get("title", o.slug)} for o in others],
     }
 
 

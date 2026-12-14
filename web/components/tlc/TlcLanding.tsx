@@ -25,6 +25,19 @@ export default function TlcLanding({ data }: { data: TlcPublicClass }) {
         </div>
       </header>
 
+      {data.classes?.length > 1 ? (
+        <nav className="tlc-switch" aria-label="Chọn lớp">
+          <div className="tlc-wrap tlc-switch-in">
+            {data.classes.map((k, i) => (
+              <a key={k.slug} href={`/${k.slug}`} className={k.slug === data.slug ? "on" : undefined} aria-current={k.slug === data.slug ? "page" : undefined}>
+                {L.switch_item ? <small>{fill(L.switch_item, { n: i + 1 })}</small> : null}
+                <span>{k.title}</span>
+              </a>
+            ))}
+          </div>
+        </nav>
+      ) : null}
+
       <main>
         <section id="ghi-danh" className="tlc-hero">
           <div className="tlc-wrap tlc-hero-in">

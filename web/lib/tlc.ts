@@ -48,6 +48,7 @@ export interface TlcLabels {
   full_title: string;
   closed_title: string;
   other_class: string;
+  switch_item: string;
 }
 
 export const TLC_LABEL_FIELDS: { key: keyof TlcLabels; label: string; hint?: string }[] = [
@@ -69,6 +70,7 @@ export const TLC_LABEL_FIELDS: { key: keyof TlcLabels; label: string; hint?: str
   { key: "full_title", label: "Tiêu đề khi lớp đủ ghế", hint: "{cap}" },
   { key: "closed_title", label: "Tiêu đề khi lớp đóng ghi danh" },
   { key: "other_class", label: "Link sang lớp khác (chân trang)", hint: "{title}" },
+  { key: "switch_item", label: "Chữ nhỏ trên nút chuyển lớp (đầu trang)", hint: "{n} = số thứ tự lớp" },
 ];
 
 /** Thay {left} {cap} {taken} {title} trong nhãn */
@@ -111,6 +113,7 @@ export interface TlcPublicClass {
   left: number;
   content: TlcContent;
   others: { slug: string; title: string }[];
+  classes: { slug: string; title: string }[];
 }
 
 export interface TlcAdminClass {
