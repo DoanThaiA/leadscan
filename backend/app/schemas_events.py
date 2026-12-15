@@ -8,7 +8,14 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, GENDERS
+from app.models_events import (
+    COURSE_CLAUDE_PRO,
+    COURSE_FIELDS_OF_WORK,
+    EVENT_REG_STATUSES,
+    EVENT_STATUSES,
+    EVENT_TYPES,
+    GENDERS,
+)
 from app.schemas import Email, Line, Out, Phone, UtcDatetime
 from app.schemas_jobs import clean_cover, slugify
 from app.services.rich_html import clean_rich
@@ -34,6 +41,7 @@ class TicketType(BaseModel):
     name: Line = Field(max_length=100)
     price: int = Field(0, ge=0, le=1_000_000_000)
     note: Line = Field("", max_length=200)  # vd "Chỉ dự phiên chiều, 14:00 – 17:00"
+    hidden: bool = False  # hạng vé ẩn: khách không thấy, admin thử đăng ký qua link ?ve=<id>
 
     @field_validator("name")
     @classmethod
@@ -62,12 +70,18 @@ class OrderItem(BaseModel):
 # ------------------------------------------------------------------ sự kiện (admin)
 
 
+# Các mục văn bản (HTML) chỉ của loại Khóa học
+COURSE_TEXT = ("instructor_bio", "fee_includes", "audience", "curriculum", "preparation", "benefits", "refund_policy")
+
+
 class EventIn(BaseModel):
     title: Line = Field(min_length=3, max_length=200)
     # Trang đăng (leadscan / c89 / epc). Chỉ nhân viên LeadScan ở trang tổng hợp chọn được; cổng thì cố định.
     site: str | None = None
     slug: str = Field("", max_length=160)  # trống = tự sinh từ tiêu đề
     status: str = "draft"
+    # EVENT_TYPES. None (trang quản trị bản cũ không gửi) = giữ nguyên; tạo mới mà không gửi = trade
+    event_type: str | None = None
     subtitle: Line = Field("", max_length=300)
     summary: str = Field("", max_length=1000)
     host: Line = Field("", max_length=200)
@@ -87,6 +101,19 @@ class EventIn(BaseModel):
     content: str = Field("", max_length=100000)
     matching: str = Field("", max_length=100000)
     notes: str = Field("", max_length=100000)
+    # Loại Khóa học
+    area: Line = Field("", max_length=120)
+    duration: Line = Field("", max_length=120)
+    instructor_name: Line = Field("", max_length=120)
+    instructor_photo: str = Field("", max_length=500)
+    instructor_bio: str = Field("", max_length=100000)
+    fee_includes: str = Field("", max_length=100000)
+    audience: str = Field("", max_length=100000)
+    curriculum: str = Field("", max_length=100000)
+    preparation: str = Field("", max_length=100000)
+    benefits: str = Field("", max_length=100000)
+    refund_policy: str = Field("", max_length=100000)
+    prereq_confirm: Line = Field("", max_length=300)
     # Bắt buộc gửi (không có mặc định) → trang quản trị bản cũ còn mở không lỡ tay xoá hạng vé
     ticket_types: list[TicketType]
     fee_note: Line = Field("", max_length=300)
@@ -117,10 +144,18 @@ class EventIn(BaseModel):
             used.add(t.id)
         return v
 
-    @field_validator("cover_image", "banner_image")
+    @field_validator("cover_image", "banner_image", "instructor_photo")
     @classmethod
     def _cover(cls, v: str) -> str:
         return clean_cover(v)
+
+    @field_validator("event_type")
+    @classmethod
+    def _type(cls, v: str | None) -> str | None:
+        v = (v or "").strip() or None
+        if v and v not in EVENT_TYPES:
+            raise ValueError("Loại sự kiện không hợp lệ.")
+        return v
 
     @field_validator("slug")
     @classmethod
@@ -156,7 +191,7 @@ class EventIn(BaseModel):
     def _text(cls, v: str) -> str:
         return v.replace("\r\n", "\n").strip()
 
-    @field_validator("intro", "agenda", "content", "matching", "notes")
+    @field_validator("intro", "agenda", "content", "matching", "notes", *COURSE_TEXT)
     @classmethod
     def _rich(cls, v: str) -> str:
         return clean_rich(v)
@@ -167,6 +202,7 @@ class EventPublic(Out):
 
     slug: str
     status: str
+    event_type: str = "trade"
     title: str
     subtitle: str
     summary: str
@@ -185,6 +221,18 @@ class EventPublic(Out):
     content: str
     matching: str
     notes: str
+    area: str = ""
+    duration: str = ""
+    instructor_name: str = ""
+    instructor_photo: str = ""
+    instructor_bio: str = ""
+    fee_includes: str = ""
+    audience: str = ""
+    curriculum: str = ""
+    preparation: str = ""
+    benefits: str = ""
+    refund_policy: str = ""
+    prereq_confirm: str = ""
     ticket_types: list[TicketType]
     fee_note: str
     contact_name: str
@@ -194,7 +242,7 @@ class EventPublic(Out):
     published_at: UtcDatetime | None
     updated_at: UtcDatetime
 
-    @field_validator("intro", "agenda", "content", "matching", "notes")
+    @field_validator("intro", "agenda", "content", "matching", "notes", *COURSE_TEXT)
     @classmethod
     def _rich(cls, v: str) -> str:
         # trang công khai hiển thị thẳng HTML → lọc cả khi trả ra (dữ liệu lưu trước khi có bộ lọc)
@@ -203,6 +251,8 @@ class EventPublic(Out):
 
 class EventCard(Out):
     slug: str
+    event_type: str = "trade"
+    area: str = ""
     title: str
     subtitle: str
     summary: str
@@ -296,8 +346,15 @@ class RegisterIn(BaseModel):
     gender: str = ""
     # vé khách tích chọn; hạng vé còn hay không thì kiểm tra theo sự kiện khi lưu
     items: list[OrderLine] = Field(default_factory=list, validate_default=True)
-    needs: str = Field("", max_length=5000)
+    needs: str = Field("", max_length=5000)  # bắt buộc ≥ 10 ký tự với sự kiện xúc tiến thương mại (kiểm tra khi lưu)
     profile_file: UploadFile | None = None
+    # Form khóa học
+    sector: str = ""  # lĩnh vực, COURSE_FIELDS_OF_WORK
+    claude_pro: str = ""  # COURSE_CLAUDE_PRO
+    wish: str = Field("", max_length=2000)  # mong muốn trợ lý Zalo làm được gì
+    source: Line = Field("", max_length=200)  # biết khóa học qua đâu
+    prereq: bool = False  # tích xác nhận điều kiện tham gia
+    agree: bool = False  # đồng ý cho ban tổ chức lưu trữ, sử dụng thông tin
 
     @field_validator("full_name", mode="before")
     @classmethod
@@ -346,13 +403,38 @@ class RegisterIn(BaseModel):
             raise ValueError(f"Mỗi lần đăng ký tối đa {MAX_ORDER_QTY} vé. Cần nhiều hơn, vui lòng liên hệ ban tổ chức.")
         return v
 
-    @field_validator("needs")
+    @field_validator("needs", "wish")
     @classmethod
     def _needs(cls, v: str) -> str:
-        v = v.replace("\r\n", "\n").strip()
-        if len(v) < 10:
-            raise ValueError("Vui lòng mô tả nhu cầu xúc tiến hợp tác (ít nhất 10 ký tự).")
+        return v.replace("\r\n", "\n").strip()
+
+    @field_validator("sector", mode="before")
+    @classmethod
+    def _sector(cls, v):
+        v = str(v or "").strip()
+        if v and v not in COURSE_FIELDS_OF_WORK:
+            raise ValueError("Lĩnh vực không hợp lệ.")
         return v
+
+    @field_validator("claude_pro", mode="before")
+    @classmethod
+    def _claude_pro(cls, v):
+        v = str(v or "").strip()
+        if v and v not in COURSE_CLAUDE_PRO:
+            raise ValueError("Lựa chọn không hợp lệ.")
+        return v
+
+    def type_errors(self, event_type: str) -> dict[str, str]:
+        """Lỗi theo loại sự kiện (form khác nhau): {tên trường: thông báo}."""
+        er: dict[str, str] = {}
+        if event_type == "course":
+            if not self.prereq:
+                er["prereq"] = "Vui lòng xác nhận điều kiện tham gia."
+            if not self.agree:
+                er["agree"] = "Bạn cần đồng ý để ban tổ chức lưu trữ và sử dụng thông tin."
+        elif len(self.needs) < 10:
+            er["needs"] = "Vui lòng mô tả nhu cầu xúc tiến hợp tác (ít nhất 10 ký tự)."
+        return er
 
 
 class ProofIn(BaseModel):
@@ -397,6 +479,7 @@ class RegistrationOut(Out):
     quantity: int
     ticket_summary: str
     needs: str
+    extra: dict | None = None
     amount: int
     profile_filename: str
     profile_size: int

@@ -3,7 +3,18 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 
 import { errFields, errMsg } from "@/lib/admin/api";
-import { EVENT_SECTIONS, EVENT_STATUS, type EventAdmin, type EventSectionKey, type EventsMeta } from "@/lib/events";
+import {
+  COURSE_PREREQ_DEFAULT,
+  COURSE_SECTIONS,
+  EVENT_SECTIONS,
+  EVENT_STATUS,
+  EVENT_TYPES,
+  eventPublicUrl,
+  type CourseSectionKey,
+  type EventAdmin,
+  type EventSectionKey,
+  type EventsMeta,
+} from "@/lib/events";
 
 import { CoverImageField } from "./CoverImageField";
 import { RichEditor } from "./RichEditor";
@@ -16,8 +27,20 @@ const TEXT_KEYS = [
   "site", "title", "slug", "status", "subtitle", "summary", "host", "partner", "starts_at", "ends_at", "venue", "address",
   "deadline", "ticket_total", "tickets_sold", "cover_image", "banner_image", "fee_note",
   "bank_bin", "bank_name", "account_no", "account_name", "contact_name", "contact_phone", "notify_email",
+  "event_type", "area", "duration", "instructor_name", "instructor_photo", "instructor_bio", "prereq_confirm",
   ...EVENT_SECTIONS.map(([k]) => k),
+  ...COURSE_SECTIONS.map(([k]) => k),
 ] as const;
+
+const COURSE_PLACEHOLDER: Record<CourseSectionKey | "instructor_bio", string> = {
+  instructor_bio: "Giới thiệu ngắn: kinh nghiệm, dự án đã làm…",
+  fee_includes: "VD: Máy chủ 1 năm, tài liệu, hỗ trợ 1 tháng sau khóa…",
+  audience: "VD: Bất kỳ ai dùng Zalo cá nhân cho công việc; dùng máy tính cơ bản, không cần biết lập trình.",
+  curriculum: "Các phần sẽ học trong buổi, mỗi phần một dòng.",
+  preparation: "VD: Laptop có Chrome; đăng ký Claude Pro trước buổi học. (In cả trong email xác nhận.)",
+  benefits: "VD: Hỗ trợ 1 tháng, tài liệu, tài khoản thành viên LeadScan…",
+  refund_policy: "VD: Hoàn 100% nếu báo trước 3 ngày; được chuyển sang lớp khác…",
+};
 
 const PLACEHOLDER: Record<EventSectionKey, string> = {
   intro: "Tinh thần chương trình, thông tin chung (thời gian, địa điểm, thành phần, đầu mối), mục tiêu và kết quả mong đợi.",
@@ -40,6 +63,7 @@ function initialValues(e?: EventAdmin): Values {
   v.ends_at = toLocalInput(e?.ends_at);
   v.status ||= "draft";
   v.site ||= "leadscan";
+  v.event_type ||= "trade";
   v.tickets_sold ||= "0";
   return v;
 }
@@ -113,6 +137,24 @@ export function EventForm({
     </Field>
   );
 
+  const course = v.event_type === "course";
+  const testUrl = initial ? eventPublicUrl(meta, initial.site, initial.slug) : "";
+  const rich = (k: string, label: string, placeholder: string) => (
+    <Field key={k} label={label} error={errors[k]} full htmlFor={`e-${k}`}>
+      <RichEditor
+        id={`e-${k}`}
+        value={v[k]}
+        onChange={(html) => {
+          setV((s) => ({ ...s, [k]: html }));
+          if (errors[k]) setErrors(({ [k]: _, ...rest }) => rest);
+        }}
+        placeholder={placeholder}
+        uploadEndpoint="/events/covers"
+        minHeight={160}
+      />
+    </Field>
+  );
+
   const bank = meta?.default_bank;
   const usingDefault = !v.bank_bin && !v.account_no && bank?.bank_bin && bank?.account_no;
 
@@ -124,7 +166,17 @@ export function EventForm({
           <section className="adm-card">
             <div className="hd"><div><h2>Thông tin sự kiện</h2><p className="muted" style={{ fontSize: 12.5 }}>Hiện ở thẻ danh sách và cột “Thông tin chung”</p></div></div>
             <div className="bd adm-form">
-              {input("title", "Tên sự kiện *", { full: true, max: 200, placeholder: "VD: Business Matching CLB CEO1989 × Coolmate" })}
+              <Field label="Loại sự kiện *" error={errors.event_type} full htmlFor="e-event_type">
+                <select id="e-event_type" className="adm-input" value={v.event_type} onChange={set("event_type")}>
+                  {Object.entries(EVENT_TYPES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                </select>
+                <span className="muted" style={{ fontSize: 12.5 }}>
+                  {course
+                    ? "Trang lớp hiện lịch học, giảng viên, học phí, sĩ số, nội dung học… Form hỏi thông tin học viên, không hỏi nhu cầu xúc tiến. Chỉ tạo hồ sơ công ty khi học viên điền tên doanh nghiệp; vé 0đ không được tặng thành viên."
+                    : "Trang sự kiện giao thương: chương trình, kết nối giao thương… Form hỏi nhu cầu xúc tiến hợp tác."}
+                </span>
+              </Field>
+              {input("title", course ? "Tên khóa học *" : "Tên sự kiện *", { full: true, max: 200, placeholder: course ? "VD: Khóa tạo trợ lý ảo cá nhân trên Zalo với Claude Pro – Cầu Giấy" : "VD: Business Matching CLB CEO1989 × Coolmate" })}
               <Field label="Đường dẫn" error={errors.slug} full htmlFor="e-slug">
                 <div className="job-slug">
                   <span>/su-kien/</span>
@@ -135,8 +187,17 @@ export function EventForm({
               <Field label="Tóm tắt trên thẻ danh sách" error={errors.summary} full htmlFor="e-summary">
                 <textarea id="e-summary" className="adm-input" value={v.summary} onChange={set("summary")} maxLength={1000} rows={3} placeholder="1–2 câu mô tả sự kiện." />
               </Field>
-              {input("host", "Đơn vị chủ trì", { max: 200, placeholder: "CLB CEO1989" })}
-              {input("partner", "Đơn vị phối hợp / chủ nhà", { max: 200, placeholder: "Coolmate" })}
+              {course ? (
+                <>
+                  {input("area", "Khu vực", { max: 120, placeholder: "Cầu Giấy, Hà Nội" })}
+                  {input("duration", "Thời lượng", { max: 120, placeholder: "1 buổi 4 tiếng" })}
+                </>
+              ) : (
+                <>
+                  {input("host", "Đơn vị chủ trì", { max: 200, placeholder: "CLB CEO1989" })}
+                  {input("partner", "Đơn vị phối hợp / chủ nhà", { max: 200, placeholder: "Coolmate" })}
+                </>
+              )}
               {input("starts_at", "Bắt đầu (giờ Việt Nam)", { type: "datetime-local" })}
               {input("ends_at", "Kết thúc", { type: "datetime-local" })}
               {input("venue", "Địa điểm", { max: 200, placeholder: "Văn phòng Coolmate" })}
@@ -173,6 +234,7 @@ export function EventForm({
             </div>
             <div className="bd adm-form">
               <TicketTypesField
+                testUrl={testUrl}
                 rows={tickets}
                 errors={errors}
                 onChange={(rows) => {
@@ -205,7 +267,34 @@ export function EventForm({
             </div>
           </section>
 
-          <section className="adm-card">
+          {course ? (
+            <section className="adm-card">
+              <div className="hd">
+                <div>
+                  <h2>Nội dung trang lớp</h2>
+                  <p className="muted" style={{ fontSize: 12.5 }}>Mục để trống thì không hiện. Lịch học lấy từ ô Bắt đầu / Kết thúc (chưa có ngày → “Lịch khai giảng sẽ cập nhật sớm”).</p>
+                </div>
+              </div>
+              <div className="bd adm-form">
+                {input("instructor_name", "Giảng viên", { max: 120, placeholder: "Họ tên giảng viên" })}
+                <CoverImageField
+                    value={v.instructor_photo}
+                    error={errors.instructor_photo}
+                    onChange={(url) => setV((s) => ({ ...s, instructor_photo: url }))}
+                    endpoint="/events/covers"
+                    label="Ảnh giảng viên"
+                    hint="Ảnh vuông, hiện dạng tròn."
+                    id="e-instructor_photo"
+                    placeholder="Hoặc dán đường dẫn ảnh"
+                  />
+                {rich("instructor_bio", "Giới thiệu giảng viên", COURSE_PLACEHOLDER.instructor_bio)}
+                {COURSE_SECTIONS.map(([k, label]) => rich(k, label, COURSE_PLACEHOLDER[k]))}
+                {input("prereq_confirm", "Câu xác nhận điều kiện tham gia (ô tích bắt buộc trên form)", { full: true, max: 300, placeholder: COURSE_PREREQ_DEFAULT })}
+              </div>
+            </section>
+          ) : null}
+
+          {course ? null : <section className="adm-card">
             <div className="hd">
               <div>
                 <h2>Nội dung trang sự kiện</h2>
@@ -229,7 +318,7 @@ export function EventForm({
                 </Field>
               ))}
             </div>
-          </section>
+          </section>}
         </div>
 
         <div className="adm-grid">

@@ -817,20 +817,58 @@ def _ticket_lines(r, indent: str) -> list[str]:
     return [f"{indent}- {x['qty']} × {x['name']}: {_vnd(x['price'] * x['qty'])}" for x in r.items or []]
 
 
+def rich_to_lines(text: str) -> list[str]:
+    """Mục nội dung sự kiện (HTML từ trình soạn thảo hoặc định dạng nhẹ "## / - ") → các dòng chữ thuần cho email."""
+    import html as _html
+    import re
+
+    t = (text or "").replace("\r\n", "\n")
+    if "<" in t and ">" in t:
+        t = re.sub(r"<li[^>]*>", "\n- ", t)
+        t = re.sub(r"<br\s*/?>|</(p|h\d|li|blockquote|div)>", "\n", t)
+        t = _html.unescape(re.sub(r"<[^>]+>", "", t))
+    out = []
+    for line in t.split("\n"):
+        line = re.sub(r"^#{2,3}\s+", "", line.strip()).replace("**", "")
+        line = re.sub(r"^[•*+]\s+", "- ", line)
+        if line:
+            out.append(line)
+    return out
+
+
+def _course_reg_lines(r) -> list[str]:
+    """Thông tin thêm của đăng ký khóa học (EventRegistration.extra)."""
+    from app.models_events import COURSE_CLAUDE_PRO
+
+    x = r.extra or {}
+    return [
+        f"Lĩnh vực          : {x.get('sector') or '—'}",
+        f"Claude Pro        : {COURSE_CLAUDE_PRO.get(x.get('claude_pro') or '', '—')}",
+        f"Biết khóa học qua : {x.get('source') or '—'}",
+        f"Xác nhận điều kiện: {'Có — ' + x['prereq'] if x.get('prereq') else 'Chưa'}",
+        "",
+        "MONG MUỐN TRỢ LÝ ZALO LÀM ĐƯỢC GÌ",
+        x.get("wish") or "—",
+    ]
+
+
 def _reg_lines(cfg: Settings, r) -> list[str]:
     from app.models_events import EVENT_REG_STATUSES
 
     from app import sites
 
     link = f"{sites.url(r.site, cfg)}/su-kien/{r.event.slug}" if r.event else "—"
+    course = bool(r.event and r.event.event_type == "course")
     return [
         f"Trang             : {sites.NAMES.get(r.site, r.site)}",
-        f"Sự kiện           : {r.event_title}",
+        f"{'Khóa học' if course else 'Sự kiện'}           : {r.event_title}",
         f"Mã đăng ký        : {r.code}",
         f"Họ và tên         : {r.full_name}",
         f"Số điện thoại     : {r.phone}",
         f"Email             : {r.email}",
-        f"Doanh nghiệp      : {r.company or '—'}{f' — {r.position}' if r.position else ''}",
+        (f"Công việc / vai trò: {r.position or '—'}" if course else
+         f"Doanh nghiệp      : {r.company or '—'}{f' — {r.position}' if r.position else ''}"),
+        *([f"Doanh nghiệp      : {r.company or '—'}"] if course else []),
         f"Số vé             : {r.quantity}",
         *_ticket_lines(r, "    "),
         f"Phí tham dự       : {_vnd(r.amount)}",
@@ -840,8 +878,7 @@ def _reg_lines(cfg: Settings, r) -> list[str]:
         f"Đối soát OCR      : {r.ocr_message or '—'}",
         f"Đăng ký lúc       : {_vn(r.created_at)}",
         "",
-        "NHU CẦU XÚC TIẾN HỢP TÁC",
-        r.needs or "—",
+        *(_course_reg_lines(r) if course else ["NHU CẦU XÚC TIẾN HỢP TÁC", r.needs or "—"]),
         "",
         f"Trang sự kiện     : {link}",
         f"Quản lý đăng ký   : {sites.admin_url(r.site, cfg)}/su-kien/dang-ky?id={r.id}",
@@ -860,7 +897,7 @@ def send_event_registration(cfg: Settings, r, profile_data: bytes | None = None)
     )
     return send_mail(
         cfg,
-        f"[Sự kiện] {r.event_title} — {r.full_name} ({r.code})",
+        f"[{'Khóa học' if r.event and r.event.event_type == 'course' else 'Sự kiện'}] {r.event_title} — {r.full_name} ({r.code})",
         body + "\n",
         to=to,
         reply_to=r.email,
@@ -941,6 +978,8 @@ def send_event_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
     from app import sites
     from app.services import events as ev, mail_layout as ml
 
+    if r.event and r.event.event_type == "course":
+        return _send_course_receipt(cfg, r, payment)
     paid = r.status == "paid"
     head = [
         f"Chào {r.full_name},",
@@ -999,4 +1038,79 @@ def send_event_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
         )
         inner = ml.text_to_html("\n".join(head)) + block + ml.text_to_html("\n".join(tail))
         html = ml.wrap(subject, inner, preheader=f"Mã QR check-in sự kiện {r.event_title}", cfg=cfg)
+    return send_mail(cfg, subject, body, to=r.email, html=html)
+
+
+def _course_schedule(e) -> str:
+    if not e.starts_at:
+        return "Lịch khai giảng sẽ cập nhật sớm — ban tổ chức sẽ báo bạn qua email / Zalo"
+    wd = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"][e.starts_at.weekday()]
+    out = f"{wd}, {e.starts_at:%d/%m/%Y} · {e.starts_at:%H:%M}"
+    if e.ends_at and e.ends_at.date() == e.starts_at.date():
+        out += f" – {e.ends_at:%H:%M}"
+    if e.duration:
+        out += f" ({e.duration})"
+    return out
+
+
+def _send_course_receipt(cfg: Settings, r, payment: dict | None = None) -> bool:
+    """Email cho học viên của sự kiện loại Khóa học: lịch học, địa điểm, cần chuẩn bị, mã QR check-in (khi đã xác nhận),
+    liên hệ hỗ trợ. Chưa thanh toán → kèm hướng dẫn chuyển khoản học phí."""
+    from app import sites
+    from app.models_events import COURSE_PREREQ_DEFAULT
+    from app.services import events as ev, mail_layout as ml
+
+    e = r.event
+    paid = r.status == "paid"
+    where = " – ".join(x for x in (e.venue, e.address) if x) or "Sẽ thông báo cùng lịch khai giảng"
+    prep = rich_to_lines(e.preparation) or [f"- {e.prereq_confirm or COURSE_PREREQ_DEFAULT}"]
+    contact = " – ".join(x for x in (e.contact_name, e.contact_phone) if x) or event_inbox(cfg, e) or "ban tổ chức"
+    head = [
+        f"Chào {r.full_name},",
+        "",
+        (f"Đăng ký khóa học “{r.event_title}” của bạn đã được xác nhận." if paid
+         else f"Ban tổ chức đã nhận đăng ký khóa học “{r.event_title}”."),
+        "",
+        f"  • Mã đăng ký      : {r.code}",
+        *([f"  • Khu vực         : {e.area}"] if e.area else []),
+        f"  • Lịch học        : {_course_schedule(e)}",
+        f"  • Địa điểm        : {where}",
+        f"  • Hạng vé         : {r.ticket_summary}",
+        f"  • Học phí         : {_vnd(r.amount)}",
+        "",
+    ]
+    if not paid:
+        p = payment or {}
+        head += [
+            "ĐỂ GIỮ CHỖ, VUI LÒNG CHUYỂN KHOẢN HỌC PHÍ:",
+            f"  • Ngân hàng       : {p.get('bank_name') or '—'}",
+            f"  • Số tài khoản    : {p.get('account_no') or '—'}",
+            f"  • Chủ tài khoản   : {p.get('account_name') or '—'}",
+            f"  • Số tiền         : {_vnd(r.amount)}",
+            f"  • Nội dung        : {r.code}",
+            "",
+            "Chuyển khoản xong, mở lại trang khóa học và tải ảnh chụp màn hình giao dịch lên để hệ thống đối soát.",
+            "",
+        ]
+    head += ["CẦN CHUẨN BỊ TRƯỚC BUỔI HỌC:", *prep]
+    qr = ev.checkin_qr_url(r.code, r.site, cfg) if paid else ""
+    qr_text = ["", f"MÃ QR CHECK-IN: đưa mã QR trong email này cho ban tổ chức khi đến lớp (hoặc đọc mã {r.code}). Ảnh mã QR: {qr}"] if paid else []
+    tail = list(_event_member_lines(cfg, r)) if paid else []
+    tail += ["", f"LIÊN HỆ HỖ TRỢ: {contact}"]
+    tail += ["", f"Trang khóa học: {sites.url(r.site, cfg)}/su-kien/{e.slug}?ma={r.code}", "", "Hẹn gặp bạn tại lớp!", "Ban tổ chức"]
+
+    subject = f"[Khóa học] {'Đã xác nhận đăng ký' if paid else 'Đã nhận đăng ký'} {r.event_title} — mã {r.code}"
+    body = "\n".join(head + qr_text + tail) + "\n"
+    html = None
+    if paid:
+        block = (
+            f'<div style="margin:16px 0 8px;padding:18px;border:1px solid {ml.LINE};border-radius:10px;text-align:center">'
+            f'<div style="font-size:12px;font-weight:700;color:{ml.BRAND};letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px">Mã QR check-in</div>'
+            f'<img src="{ml.esc(qr)}" alt="Mã QR check-in {ml.esc(r.code)}" width="220" height="220" '
+            'style="display:block;margin:0 auto;width:220px;height:220px;border:0">'
+            f'<div style="margin-top:10px;font-size:20px;font-weight:700;letter-spacing:.12em;color:{ml.INK}">{ml.esc(r.code)}</div>'
+            f'<div style="margin-top:6px;font-size:13px;color:{ml.MUTED}">Đưa mã này cho ban tổ chức quét khi đến lớp</div></div>'
+        )
+        inner = ml.text_to_html("\n".join(head)) + block + ml.text_to_html("\n".join(tail))
+        html = ml.wrap(subject, inner, preheader=f"Lịch học và mã QR check-in khóa {r.event_title}", cfg=cfg)
     return send_mail(cfg, subject, body, to=r.email, html=html)

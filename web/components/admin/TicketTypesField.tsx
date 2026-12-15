@@ -11,6 +11,7 @@ export interface TicketRow {
   name: string;
   price: string;
   note: string;
+  hidden: boolean;
 }
 
 let seq = 0;
@@ -22,11 +23,11 @@ export function ticketRows(types: TicketType[] | undefined): TicketRow[] {
     { id: "", name: "Vé thành viên CLB", price: 0, note: "" },
     { id: "", name: "Vé khách ngoài CLB", price: 0, note: "" },
   ];
-  return list.map((t) => ({ key: t.id || nextKey(), id: t.id, name: t.name, price: String(t.price), note: t.note ?? "" }));
+  return list.map((t) => ({ key: t.id || nextKey(), id: t.id, name: t.name, price: String(t.price), note: t.note ?? "", hidden: Boolean(t.hidden) }));
 }
 
 export const ticketBody = (rows: TicketRow[]): TicketType[] =>
-  rows.map(({ id, name, price, note }) => ({ id, name: name.trim(), price: Number(price.replace(/\D/g, "") || 0), note: note.trim() }));
+  rows.map(({ id, name, price, note, hidden }) => ({ id, name: name.trim(), price: Number(price.replace(/\D/g, "") || 0), note: note.trim(), hidden }));
 
 /** Soạn danh sách hạng vé: thêm / xoá / đổi thứ tự. Thứ tự ở đây là thứ tự khách thấy trên form đăng ký.
  *  errors dùng khoá của API: "ticket_types" (cả danh sách) và "ticket_types.<dòng>.<ô>". */
@@ -34,10 +35,13 @@ export function TicketTypesField({
   rows,
   errors,
   onChange,
+  testUrl,
 }: {
   rows: TicketRow[];
   errors: Record<string, string>;
   onChange: (rows: TicketRow[]) => void;
+  /** Link trang sự kiện (đã lưu) → hạng vé ẩn hiện link thử đăng ký `?ve=<id>` */
+  testUrl?: string;
 }) {
   const patch = (i: number, p: Partial<TicketRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const move = (i: number, by: -1 | 1) => {
@@ -89,6 +93,15 @@ export function TicketTypesField({
               {cell(i, "price", "Giá (đ/người)", { placeholder: "0 = miễn phí", max: 10, numeric: true })}
               {cell(i, "note", "Mô tả ngắn (không bắt buộc)", { placeholder: "VD: Chỉ dự phiên chiều, 14:00 – 17:00", max: 200 })}
             </div>
+            <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13, marginTop: 8 }}>
+              <input type="checkbox" checked={r.hidden} onChange={(ev) => patch(i, { hidden: ev.target.checked })} style={{ marginTop: 3 }} />
+              <span>
+                <b>Hạng vé ẩn</b> — khách không thấy; chỉ admin dùng để thử đăng ký.
+                {r.hidden && r.id && testUrl ? (
+                  <> Link thử: <a href={`${testUrl}?ve=${r.id}`} target="_blank" rel="noopener">{`${testUrl}?ve=${r.id}`}</a></>
+                ) : r.hidden ? <span className="muted"> Lưu sự kiện để lấy link thử.</span> : null}
+              </span>
+            </label>
           </li>
         ))}
       </ol>
@@ -96,7 +109,7 @@ export function TicketTypesField({
         <button
           type="button"
           className="adm-btn sm"
-          onClick={() => onChange([...rows, { key: nextKey(), id: "", name: "", price: "", note: "" }])}
+          onClick={() => onChange([...rows, { key: nextKey(), id: "", name: "", price: "", note: "", hidden: false }])}
           disabled={rows.length >= MAX_TICKET_TYPES}
         >
           <Icon name="plus" size={14} /> Thêm hạng vé

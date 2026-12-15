@@ -24,9 +24,11 @@ export async function fetchEvents(): Promise<EventCard[] | null> {
   }
 }
 
-/** Chi tiết sự kiện; null = không có (404). Lỗi mạng thì ném lỗi để Next hiện trang lỗi. */
-export function fetchEvent(slug: string): Promise<EventPublic | null> {
-  return get<EventPublic>(`/api/events/${encodeURIComponent(slug)}`);
+/** Chi tiết sự kiện; null = không có (404). Lỗi mạng thì ném lỗi để Next hiện trang lỗi.
+ *  ve = id hạng vé ẩn (link thử đăng ký của admin) → trả kèm hạng vé đó. */
+export function fetchEvent(slug: string, ve = ""): Promise<EventPublic | null> {
+  const q = ve ? `?ve=${encodeURIComponent(ve.slice(0, 20))}` : "";
+  return get<EventPublic>(`/api/events/${encodeURIComponent(slug)}${q}`);
 }
 
 /** Dữ liệu dashboard công khai của sự kiện; null = không có (404). */

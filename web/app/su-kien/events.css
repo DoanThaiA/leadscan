@@ -183,3 +183,18 @@
   .pg-lb-bar .btn{padding:8px 12px;font-size:13.5px}
 }
 @media (prefers-reduced-motion:reduce){.pg-searching i,.pg-skel{animation:none}}
+
+/* Trang lớp (sự kiện loại Khóa học) */
+.ev-course-area{display:flex;align-items:center;gap:8px;margin:6px 0 0;color:var(--muted,#5b6470)}
+.ev-course-area .icon{width:18px;height:18px}
+.ev-course-dl{display:grid;gap:10px;margin:0}
+.ev-course-dl>div{display:grid;grid-template-columns:130px 1fr;gap:12px}
+.ev-course-dl dt{color:var(--muted,#5b6470)}
+.ev-course-dl dd{margin:0;font-weight:600}
+.ev-course-fee{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:6px}
+.ev-course-fee small{display:block;color:var(--muted,#5b6470)}
+.ev-course-h{font-size:16px;margin:16px 0 6px}
+.ev-teacher{display:flex;gap:18px;align-items:flex-start}
+.ev-teacher img{width:96px;height:96px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line)}
+.ev-teacher h3{margin:0 0 6px;font-size:18px}
+@media (max-width:640px){.ev-course-dl>div{grid-template-columns:1fr;gap:2px}.ev-teacher{flex-direction:column}}

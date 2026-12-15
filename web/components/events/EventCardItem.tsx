@@ -27,13 +27,16 @@ export function EventCardItem({ event: e }: { event: EventCard }) {
         <img className="cr-job-cover" src={e.cover_image} alt="" loading="lazy" />
       ) : null}
       <div className="cr-job-top">
-        <span className="pill-tag">{e.host || "Sự kiện"}{e.partner ? ` × ${e.partner}` : ""}</span>
+        <span className="pill-tag">
+          {e.event_type === "course" ? <>Khóa học{e.area ? ` · ${e.area}` : ""}</> : <>{e.host || "Sự kiện"}{e.partner ? ` × ${e.partner}` : ""}</>}
+        </span>
         <Badge e={e} />
       </div>
       <h3>{e.title}</h3>
       {e.summary ? <p>{e.summary}</p> : null}
       <ul className="cr-meta">
-        {when ? <li><svg className="icon"><use href="#i-calc" /></svg>{when.day}{when.time ? ` · ${when.time}` : ""}</li> : null}
+        {when ? <li><svg className="icon"><use href="#i-calc" /></svg>{when.day}{when.time ? ` · ${when.time}` : ""}</li>
+          : e.event_type === "course" && !past ? <li><svg className="icon"><use href="#i-calc" /></svg>Lịch khai giảng sẽ cập nhật sớm</li> : null}
         {e.venue ? <li><svg className="icon"><use href="#i-map" /></svg>{e.venue}</li> : null}
         {registering ? <li><svg className="icon"><use href="#i-ticket" /></svg>{priceRange(e.ticket_types)}</li> : null}
         {registering && e.deadline ? <li><svg className="icon"><use href="#i-clipboard" /></svg>Hạn đăng ký {fmtDay(e.deadline)}</li> : null}

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cache, Fragment } from "react";
 
 import { RichText } from "@/components/careers/RichText";
+import { CourseDetail } from "@/components/events/CourseDetail";
 import RegisterFlow from "@/components/events/RegisterFlow";
 import { TicketChip, TicketMeter } from "@/components/events/TicketMeter";
 import { EVENT_SECTIONS, daysLeft, fmtDay, fmtPrice, fmtRange, parseLocal, priceRange, type EventPublic } from "@/lib/events";
@@ -13,7 +14,7 @@ import { ldJson } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 const getEvent = cache(fetchEvent); // generateMetadata và trang dùng chung 1 lần gọi API
 
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const site = await currentSite();
   const siteName = site.key === "leadscan" ? "LeadScan B2B" : site.name;
   if (!e) return { title: `Không tìm thấy sự kiện – ${siteName}` };
-  const title = `${e.title} – Sự kiện`;
+  const title = `${e.title} – ${e.event_type === "course" ? "Khóa học" : "Sự kiện"}`;
   const description = (e.summary || e.subtitle || plain(e.intro)).slice(0, 200);
   const image = e.cover_image || (site.key === "leadscan" ? "/brand/leadscan-og.jpg" : site.logo);
   return {
@@ -59,7 +60,7 @@ function eventLd(e: EventPublic, base: string, host: string) {
   }));
   return {
     "@context": "https://schema.org",
-    "@type": "BusinessEvent",
+    "@type": e.event_type === "course" ? "EducationEvent" : "BusinessEvent",
     name: e.title,
     description: plain(e.summary || e.intro).slice(0, 500),
     ...(e.starts_at ? { startDate: `${e.starts_at}+07:00` } : {}),
@@ -79,12 +80,26 @@ function eventLd(e: EventPublic, base: string, host: string) {
   };
 }
 
-export default async function EventDetailPage({ params }: Props) {
+export default async function EventDetailPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  // ?ve=<id hạng vé ẩn>: link thử đăng ký của admin → form hiện thêm hạng vé đó
+  const ve = String((await searchParams)?.ve ?? "");
   const site = await currentSite();
-  const e = await getEvent(slug);
-  if (!e) notFound();
-  const others = ((await fetchEvents()) ?? []).filter((x) => x.slug !== e.slug && x.phase !== "past").slice(0, 3);
+  const full = await getEvent(slug, ve);
+  if (!full) notFound();
+  // Hạng vé ẩn (link thử ?ve= của admin) chỉ hiện trong form đăng ký
+  const e = { ...full, ticket_types: full.ticket_types.filter((t) => !t.hidden) };
+  const course = e.event_type === "course";
+  const others = ((await fetchEvents()) ?? [])
+    .filter((x) => x.slug !== e.slug && x.phase !== "past" && (x.event_type === "course") === course)
+    .slice(0, 3);
+  const ld = (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventLd(e, site.url, site.name)).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson([{ "@type": "BreadcrumbList", itemListElement: ([["Trang chủ", "/"], ["Sự kiện", "/su-kien"], [e.title, `/su-kien/${e.slug}`]] as const).map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${site.url}${path}` })) }]) }} />
+    </>
+  );
+  if (course) return <>{ld}<CourseDetail e={full} others={others} /></>;
   const sections = EVENT_SECTIONS.filter(([k]) => e[k]);
   const left = daysLeft(e.deadline);
   const when = parseLocal(e.starts_at);
@@ -110,8 +125,7 @@ export default async function EventDetailPage({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventLd(e, site.url, site.name)).replace(/</g, "\\u003c") }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson([{ "@type": "BreadcrumbList", itemListElement: ([["Trang chủ", "/"], ["Sự kiện", "/su-kien"], [e.title, `/su-kien/${e.slug}`]] as const).map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${site.url}${path}` })) }]) }} />
+      {ld}
 
       <section className="cr-dhero">
         <div className="container">
@@ -235,7 +249,7 @@ export default async function EventDetailPage({ params }: Props) {
               </div>
             </div>
             <div className="form-card">
-              <RegisterFlow event={e} />
+              <RegisterFlow event={full} />
             </div>
           </div>
         </section>

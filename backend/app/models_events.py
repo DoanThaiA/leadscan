@@ -22,6 +22,14 @@ from app.db import Base, utcnow
 
 GENDERS = {"male": "Nam", "female": "Nữ"}  # trống = chưa rõ
 
+# Loại sự kiện: quyết định các mục trên trang, trường của form đăng ký và nội dung email xác nhận.
+EVENT_TYPES = {"trade": "Xúc tiến thương mại", "course": "Khóa học"}
+
+# Form đăng ký khóa học (tùy chọn)
+COURSE_FIELDS_OF_WORK = ["Sản xuất", "Phân phối", "Dịch vụ", "Khác"]  # lĩnh vực
+COURSE_CLAUDE_PRO = {"has": "Đã có", "will": "Sẽ đăng ký trước buổi học"}
+COURSE_PREREQ_DEFAULT = "Tôi có laptop cài Chrome và sẽ đăng ký Claude Pro trước buổi học"
+
 EVENT_STATUSES = {"draft": "Bản nháp", "published": "Đang mở", "closed": "Đã đóng"}
 
 EVENT_REG_STATUSES = {
@@ -57,6 +65,8 @@ class Event(Base):
     site: Mapped[str] = mapped_column(String(20), default="leadscan", server_default="leadscan", index=True)
     slug: Mapped[str] = mapped_column(String(160), unique=True)  # /su-kien/<slug>, duy nhất trên mọi trang
     status: Mapped[str] = mapped_column(String(16), default="draft", index=True)
+    # EVENT_TYPES: trade (mặc định, mọi sự kiện cũ) / course
+    event_type: Mapped[str] = mapped_column(String(16), default="trade", server_default="trade")
 
     title: Mapped[str] = mapped_column(String(200))
     subtitle: Mapped[str] = mapped_column(String(300), default="")
@@ -83,9 +93,25 @@ class Event(Base):
     matching: Mapped[str] = mapped_column(Text, default="")  # kết nối giao thương / nhu cầu hai bên
     notes: Mapped[str] = mapped_column(Text, default="")  # lưu ý, quyền lợi, liên hệ
 
+    # Chỉ dùng với loại Khóa học (event_type = course). Các mục văn bản cùng định dạng với intro / agenda…
+    area: Mapped[str] = mapped_column(String(120), default="", server_default="")  # khu vực, vd "Cầu Giấy, Hà Nội"
+    duration: Mapped[str] = mapped_column(String(120), default="", server_default="")  # thời lượng, vd "1 buổi 4 tiếng"
+    instructor_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    instructor_photo: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    instructor_bio: Mapped[str] = mapped_column(Text, default="", server_default="")
+    fee_includes: Mapped[str] = mapped_column(Text, default="", server_default="")  # học phí bao gồm gì
+    audience: Mapped[str] = mapped_column(Text, default="", server_default="")  # đối tượng & điều kiện đầu vào
+    curriculum: Mapped[str] = mapped_column(Text, default="", server_default="")  # nội dung học
+    preparation: Mapped[str] = mapped_column(Text, default="", server_default="")  # cần chuẩn bị trước buổi học
+    benefits: Mapped[str] = mapped_column(Text, default="", server_default="")  # quyền lợi sau khóa
+    refund_policy: Mapped[str] = mapped_column(Text, default="", server_default="")  # hoàn phí / chuyển lớp
+    # Câu xác nhận điều kiện tham gia (ô tích bắt buộc trên form); trống = COURSE_PREREQ_DEFAULT
+    prereq_confirm: Mapped[str] = mapped_column(String(300), default="", server_default="")
+
     # Hạng vé do ban tổ chức tự tạo, đúng thứ tự hiện trên form đăng ký:
-    # [{"id": "member", "name": "Thành viên CLB", "price": 500000, "note": ""}, …]
+    # [{"id": "member", "name": "Thành viên CLB", "price": 500000, "note": "", "hidden": false}, …]
     # price tính bằng VND; 0 = miễn phí → bỏ qua bước thanh toán. id giữ nguyên khi đổi tên / giá.
+    # hidden = hạng vé ẩn (admin thử đăng ký): không hiện cho khách, chỉ dùng được qua link ?ve=<id>.
     ticket_types: Mapped[list] = mapped_column(JSON, default=list)
     fee_note: Mapped[str] = mapped_column(String(300), default="")
 
@@ -145,6 +171,9 @@ class EventRegistration(Base):
     quantity: Mapped[int] = mapped_column(Integer, default=1, server_default="1")  # tổng số vé (= số người) của đơn
     ticket_summary: Mapped[str] = mapped_column(Text, default="", server_default="")  # "2 × Vé CLB, 1 × Vé chiều"
     needs: Mapped[str] = mapped_column(Text, default="")  # nhu cầu xúc tiến hợp tác
+    # Thông tin thêm của form khóa học: {"field": "Sản xuất", "claude_pro": "has", "wish": "…", "source": "…",
+    # "prereq": "<câu xác nhận đã tích>"}
+    extra: Mapped[dict | None] = mapped_column(JSON)
 
     amount: Mapped[int] = mapped_column(Integer, default=0)  # tổng phí phải nộp của cả đơn (VND)
 

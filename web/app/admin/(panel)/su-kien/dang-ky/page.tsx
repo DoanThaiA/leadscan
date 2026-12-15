@@ -354,10 +354,24 @@ function RegistrationDialog({
         </div>
       </dl>
 
-      <div className="adm-field">
-        <span className="lbl">Nhu cầu xúc tiến hợp tác</span>
-        <div className="job-intro">{r.needs || "—"}</div>
-      </div>
+      {r.extra ? (
+        <div className="adm-field">
+          <span className="lbl">Thông tin học viên (khóa học)</span>
+          <div className="job-intro">
+            <div>Lĩnh vực: <b>{r.extra.sector || "—"}</b></div>
+            <div>Claude Pro: <b>{r.extra.claude_pro === "has" ? "Đã có" : r.extra.claude_pro === "will" ? "Sẽ đăng ký trước buổi học" : "—"}</b></div>
+            <div>Biết khóa học qua: <b>{r.extra.source || "—"}</b></div>
+            <div>Xác nhận điều kiện: <b>{r.extra.prereq ? `✓ ${r.extra.prereq}` : "Chưa"}</b></div>
+            <div style={{ marginTop: 6 }}>Mong muốn trợ lý Zalo làm được gì:</div>
+            <div style={{ whiteSpace: "pre-wrap" }}>{r.extra.wish || "—"}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="adm-field">
+          <span className="lbl">Nhu cầu xúc tiến hợp tác</span>
+          <div className="job-intro">{r.needs || "—"}</div>
+        </div>
+      )}
 
       <div className="adm-field">
         <span className="lbl">Tệp đính kèm</span>

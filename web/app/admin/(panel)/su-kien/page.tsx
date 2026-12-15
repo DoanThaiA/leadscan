@@ -101,7 +101,7 @@ export default function EventsAdminPage() {
                     <tr key={e.id} className="link" onClick={() => router.push(`/admin/su-kien/${e.id}`)}>
                       <td>
                         <Link className="name" href={`/admin/su-kien/${e.id}`} onClick={(ev) => ev.stopPropagation()}>{e.title}</Link>
-                        <div className="sub">{[e.partner, e.venue].filter(Boolean).join(" · ")}</div>
+                        <div className="sub">{[e.event_type === "course" ? "Khóa học" : "", e.partner, e.venue].filter(Boolean).join(" · ")}</div>
                       </td>
                       {all_sites ? <td><SiteBadge site={e.site} /></td> : null}
                       <td><span className={`adm-badge ${EVENT_STATUS_CLASS[e.status] ?? ""}`}>{EVENT_STATUS[e.status] ?? e.status}</span></td>

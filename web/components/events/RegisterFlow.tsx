@@ -3,13 +3,23 @@
 import QRCode from "qrcode";
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
-import { MAX_ORDER_QTY, type EventPublic, type RegistrationState, fmtPrice, fmtSize, fmtVnd } from "@/lib/events";
+import {
+  COURSE_CLAUDE_PRO,
+  COURSE_FIELDS_OF_WORK,
+  COURSE_PREREQ_DEFAULT,
+  MAX_ORDER_QTY,
+  type EventPublic,
+  type RegistrationState,
+  fmtPrice,
+  fmtSize,
+  fmtVnd,
+} from "@/lib/events";
 
 import { OrderLines } from "./OrderLines";
 
 type Errors = Record<string, string>;
 
-const FIELDS = ["full_name", "gender", "phone", "email", "company", "position", "tax_code", "items", "needs", "profile_file", "agree"];
+const FIELDS = ["full_name", "gender", "phone", "email", "company", "position", "tax_code", "sector", "claude_pro", "items", "needs", "wish", "source", "profile_file", "prereq", "agree"];
 const NEEDS_MAX = 5000;
 const PDF_EXT = /\.pdf$/i;
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
@@ -125,6 +135,7 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
   );
   const [needsLen, setNeedsLen] = useState(0);
   const maxMb = e.profile_max_mb || 20;
+  const course = e.event_type === "course";
 
   useEffect(() => {
     startedAt.current = Date.now();
@@ -174,10 +185,11 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
     if (val("full_name").length < 2) er.full_name = "Vui lòng nhập họ và tên.";
     if (!/^(0|\+84)\d{9,10}$/.test(val("phone").replace(/[\s.\-()]/g, ""))) er.phone = "Số điện thoại chưa đúng định dạng.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email"))) er.email = "Email chưa đúng định dạng.";
-    if (val("needs").length < 10) er.needs = "Vui lòng mô tả nhu cầu xúc tiến hợp tác (ít nhất 10 ký tự).";
+    if (!course && val("needs").length < 10) er.needs = "Vui lòng mô tả nhu cầu xúc tiến hợp tác (ít nhất 10 ký tự).";
+    if (course && fd.get("prereq") === null) er.prereq = "Vui lòng xác nhận điều kiện tham gia.";
     if (!lines.length) er.items = "Vui lòng tích chọn ít nhất 1 vé.";
     else if (lines.some((x) => x.qty < 1)) er.items = "Vui lòng nhập số lượng vé.";
-    if (fd.get("agree") === null) er.agree = "Bạn cần đồng ý để ban tổ chức xử lý thông tin đăng ký.";
+    if (fd.get("agree") === null) er.agree = course ? "Bạn cần đồng ý để ban tổ chức lưu trữ và sử dụng thông tin." : "Bạn cần đồng ý để ban tổ chức xử lý thông tin đăng ký.";
     if (showErrors(er)) return;
 
     setBusy(true);
@@ -192,6 +204,12 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
         gender: val("gender"),
         items: lines.map(({ id, qty }) => ({ id, qty })),
         needs: val("needs"),
+        sector: val("sector"),
+        claude_pro: val("claude_pro"),
+        wish: val("wish"),
+        source: val("source"),
+        prereq: fd.get("prereq") !== null,
+        agree: fd.get("agree") !== null,
         profile_file: file ? { name: file.name, data: await readAsDataUrl(file) } : null,
         website_url: val("website_url"),
         elapsed_ms: Date.now() - startedAt.current,
@@ -250,8 +268,11 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
 
   return (
     <form ref={formRef} onSubmit={onSubmit} onInput={clearError} noValidate>
-      <h3 className="cr-form-title">Đăng ký tham dự</h3>
-      <p className="cr-form-sub">Các mục có dấu <span className="req">*</span> là bắt buộc. Nhu cầu bạn điền sẽ được ban tổ chức dùng để ghép cặp kết nối trước sự kiện.</p>
+      <h3 className="cr-form-title">{course ? "Đăng ký học" : "Đăng ký tham dự"}</h3>
+      <p className="cr-form-sub">
+        Các mục có dấu <span className="req">*</span> là bắt buộc.
+        {course ? " Các mục không bắt buộc giúp giảng viên chuẩn bị ví dụ sát với công việc của bạn." : " Nhu cầu bạn điền sẽ được ban tổ chức dùng để ghép cặp kết nối trước sự kiện."}
+      </p>
       {banner ? <div className="form-alert show" role="alert">{banner}</div> : null}
 
       <div className="fgrid">
@@ -260,7 +281,7 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
           <input id="ev-name" name="full_name" type="text" autoComplete="name" maxLength={100} placeholder="Nguyễn Văn A" {...aria("full_name")} />
           {err("full_name")}
         </div>
-        <div className="fld">
+        {course ? null : <div className="fld">
           <label htmlFor="ev-gender">Giới tính <span className="opt-t">(không bắt buộc)</span></label>
           <select id="ev-gender" name="gender" defaultValue="" {...aria("gender")}>
             <option value="">— Chọn —</option>
@@ -268,9 +289,9 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
             <option value="female">Nữ</option>
           </select>
           {err("gender")}
-        </div>
+        </div>}
         <div className="fld">
-          <label htmlFor="ev-phone">Số điện thoại <span className="req">*</span></label>
+          <label htmlFor="ev-phone">Số điện thoại{course ? " (Zalo)" : ""} <span className="req">*</span></label>
           <input id="ev-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={20} placeholder="09xx xxx xxx" {...aria("phone")} />
           {err("phone")}
         </div>
@@ -280,16 +301,36 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
           {err("email")}
         </div>
         <div className="fld">
-          <label htmlFor="ev-company">Doanh nghiệp <span className="opt-t">(không bắt buộc)</span></label>
+          <label htmlFor="ev-company">{course ? "Tên doanh nghiệp" : "Doanh nghiệp"} <span className="opt-t">(không bắt buộc)</span></label>
           <input id="ev-company" name="company" type="text" autoComplete="organization" maxLength={200} placeholder="Công ty TNHH ABC" {...aria("company")} />
           {err("company")}
         </div>
         <div className="fld">
-          <label htmlFor="ev-position">Chức vụ <span className="opt-t">(không bắt buộc)</span></label>
-          <input id="ev-position" name="position" type="text" autoComplete="organization-title" maxLength={120} placeholder="Giám đốc" {...aria("position")} />
+          <label htmlFor="ev-position">{course ? "Công việc / vai trò hiện tại" : "Chức vụ"} <span className="opt-t">(không bắt buộc)</span></label>
+          <input id="ev-position" name="position" type="text" autoComplete="organization-title" maxLength={120} placeholder={course ? "VD: Trưởng phòng kinh doanh" : "Giám đốc"} {...aria("position")} />
           {err("position")}
         </div>
-        <div className="fld full">
+        {course ? (
+          <>
+            <div className="fld">
+              <label htmlFor="ev-sector">Lĩnh vực <span className="opt-t">(không bắt buộc)</span></label>
+              <select id="ev-sector" name="sector" defaultValue="" {...aria("sector")}>
+                <option value="">— Chọn —</option>
+                {COURSE_FIELDS_OF_WORK.map((x) => <option key={x} value={x}>{x}</option>)}
+              </select>
+              {err("sector")}
+            </div>
+            <div className="fld">
+              <label htmlFor="ev-claude">Đã có tài khoản Claude Pro chưa? <span className="opt-t">(không bắt buộc)</span></label>
+              <select id="ev-claude" name="claude_pro" defaultValue="" {...aria("claude_pro")}>
+                <option value="">— Chọn —</option>
+                {Object.entries(COURSE_CLAUDE_PRO).map(([k, x]) => <option key={k} value={k}>{x}</option>)}
+              </select>
+              {err("claude_pro")}
+            </div>
+          </>
+        ) : null}
+        {course ? null : <div className="fld full">
           <label htmlFor="ev-tax">Mã số thuế doanh nghiệp <span className="opt-t">(không bắt buộc)</span></label>
           <input id="ev-tax" name="tax_code" type="text" inputMode="numeric" maxLength={20} placeholder="0101234567" {...aria("tax_code")} />
           {e.grant_membership ? (
@@ -298,10 +339,10 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
             </span>
           ) : null}
           {err("tax_code")}
-        </div>
+        </div>}
 
         <div className="fld full" role="group" aria-labelledby="ev-ticket-lbl" aria-describedby={errors.items ? "items-err" : "ev-ticket-hint"}>
-          <span className="lbl" id="ev-ticket-lbl">Chọn vé <span className="req">*</span></span>
+          <span className="lbl" id="ev-ticket-lbl">{course ? "Chọn hạng vé" : "Chọn vé"} <span className="req">*</span></span>
           <span className="hint" id="ev-ticket-hint">Tích được nhiều loại vé, mỗi loại chọn số lượng.</span>
           <ul className={errors.items ? "ev-tickets bad" : "ev-tickets"}>
             {e.ticket_types.map((t) => {
@@ -351,7 +392,20 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
           {err("items")}
         </div>
 
-        <div className="fld full">
+        {course ? (
+          <>
+            <div className="fld full">
+              <label htmlFor="ev-wish">Bạn mong muốn trợ lý Zalo làm được gì? <span className="opt-t">(không bắt buộc)</span></label>
+              <textarea id="ev-wish" name="wish" rows={4} maxLength={2000} placeholder="VD: nhắc lịch hẹn khách, tóm tắt các nhóm Zalo mỗi tối, soạn nháp trả lời tin nhắn…" {...aria("wish")} />
+              {err("wish")}
+            </div>
+            <div className="fld full">
+              <label htmlFor="ev-source">Bạn biết khóa học qua đâu? <span className="opt-t">(không bắt buộc)</span></label>
+              <input id="ev-source" name="source" type="text" maxLength={200} placeholder="VD: Facebook, bạn bè giới thiệu, nhóm Zalo…" {...aria("source")} />
+              {err("source")}
+            </div>
+          </>
+        ) : <div className="fld full">
           <label htmlFor="ev-needs">Nhu cầu xúc tiến{e.partner ? ` với ${e.partner}` : " hợp tác"} <span className="req">*</span></label>
           <textarea
             id="ev-needs"
@@ -364,9 +418,9 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
           />
           <span className="hint" style={{ textAlign: "right" }}>{needsLen}/{NEEDS_MAX}</span>
           {err("needs")}
-        </div>
+        </div>}
 
-        {e.file_upload ? (
+        {e.file_upload && !course ? (
           <div className="fld full">
             <span className="lbl">Profile doanh nghiệp <span className="opt-t">(PDF – tối đa {maxMb} MB, không bắt buộc)</span></span>
             {file ? (
@@ -391,24 +445,38 @@ function RegisterForm({ event: e, onDone }: { event: EventPublic; onDone: (s: Re
         <label>Website<input type="text" name="website_url" tabIndex={-1} autoComplete="off" /></label>
       </div>
 
+      {course ? (
+        <>
+          <label className="agree">
+            <input type="checkbox" name="prereq" {...aria("prereq")} />
+            <span>{e.prereq_confirm || COURSE_PREREQ_DEFAULT} <span className="req">*</span></span>
+          </label>
+          {err("prereq")}
+        </>
+      ) : null}
       <label className="agree">
         <input type="checkbox" name="agree" {...aria("agree")} />
-        <span>Tôi đồng ý để ban tổ chức lưu trữ và sử dụng thông tin trên cho việc tổ chức và kết nối tại sự kiện.</span>
+        <span>
+          {course
+            ? "Tôi đồng ý cho ban tổ chức lưu trữ và sử dụng thông tin trên để tổ chức lớp học."
+            : "Tôi đồng ý để ban tổ chức lưu trữ và sử dụng thông tin trên cho việc tổ chức và kết nối tại sự kiện."}
+          {course ? <> <span className="req">*</span></> : null}
+        </span>
       </label>
       {err("agree")}
 
       <div className="form-actions">
         <button type="submit" className={busy ? "btn btn-primary loading" : "btn btn-primary"} disabled={busy}>
           <span className="spin" aria-hidden="true" />
-          {busy ? "Đang gửi…" : fee > 0 ? `Đăng ký và lấy mã QR · ${fmtVnd(fee)}` : "Gửi đăng ký"}
+          {busy ? "Đang gửi…" : fee > 0 ? `Đăng ký và lấy mã QR · ${fmtVnd(fee)}` : course ? "Gửi đăng ký học" : "Gửi đăng ký"}
         </button>
         <small>
           {allFree
-            ? "Sự kiện này không thu phí tham dự."
+            ? course ? "Lớp này không thu học phí." : "Sự kiện này không thu phí tham dự."
             : !lines.length
               ? "Tích chọn vé để xem số tiền."
               : fee > 0
-                ? "Bước tiếp theo: quét mã QR để chuyển phí tham dự."
+                ? `Bước tiếp theo: quét mã QR để chuyển ${course ? "học phí" : "phí tham dự"}.`
                 : "Vé bạn chọn miễn phí, không cần chuyển khoản."}
         </small>
       </div>
@@ -521,11 +589,11 @@ function PayPanel({
         <div className="tick"><svg className="icon"><use href="#i-check" /></svg></div>
         <h3>Đã xác nhận đăng ký!</h3>
         <p>
-          Cảm ơn <b>{reg.full_name}</b>. Đăng ký <b>{reg.code}</b> cho sự kiện <b>{e.title}</b> đã được ghi nhận
+          Cảm ơn <b>{reg.full_name}</b>. Đăng ký <b>{reg.code}</b> cho {e.event_type === "course" ? "khóa học" : "sự kiện"} <b>{e.title}</b> đã được ghi nhận
           {reg.amount > 0 ? <> và hệ thống đã đối soát đủ <b>{fmtVnd(reg.amount)}</b></> : null}. Thông tin xác nhận đã gửi tới <b>{reg.email}</b>.
         </p>
         <div className="ev-order"><OrderLines items={reg.items} /></div>
-        <p className="ev-step-note">Hẹn gặp bạn tại {e.venue || "sự kiện"}{e.address ? ` – ${e.address}` : ""}.</p>
+        <p className="ev-step-note">Hẹn gặp bạn tại {e.venue || (e.event_type === "course" ? "lớp học" : "sự kiện")}{e.address ? ` – ${e.address}` : ""}.</p>
         <button type="button" className="btn btn-outline" onClick={onReset}>Đăng ký thêm người khác</button>
       </div>
     );

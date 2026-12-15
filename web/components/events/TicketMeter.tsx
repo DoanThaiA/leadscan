@@ -3,7 +3,7 @@ import { type TicketStats, ticketsLow, ticketsPct } from "@/lib/events";
 const n = (x: number) => x.toLocaleString("vi-VN");
 
 /** Khối "Tổng người tham dự · Đã đăng ký · Còn lại" kèm thanh tiến độ, đặt cạnh nội dung sự kiện. */
-export function TicketMeter({ t, open }: { t: TicketStats; open: boolean }) {
+export function TicketMeter({ t, open, course = false }: { t: TicketStats; open: boolean; course?: boolean }) {
   const low = ticketsLow(t);
   const limited = t.total !== null;
   const cls = ["ev-meter", t.sold_out ? "out" : low ? "low" : ""].filter(Boolean).join(" ");
@@ -11,10 +11,12 @@ export function TicketMeter({ t, open }: { t: TicketStats; open: boolean }) {
     <div className={cls}>
       <div className="ev-meter-hd">
         <span className="ev-live" aria-hidden="true" />
-        {t.sold_out ? "Đã hết vé" : low ? `Sắp hết vé – chỉ còn ${n(t.remaining!)} chỗ` : "Vé tham dự đang mở"}
+        {course
+          ? t.sold_out ? "Lớp đã đủ chỗ" : low ? `Sắp đủ chỗ – chỉ còn ${n(t.remaining!)} chỗ` : "Lớp đang nhận đăng ký"
+          : t.sold_out ? "Đã hết vé" : low ? `Sắp hết vé – chỉ còn ${n(t.remaining!)} chỗ` : "Vé tham dự đang mở"}
       </div>
       <dl className="ev-meter-nums">
-        <div><dt>Tổng người tham dự</dt><dd>{limited ? n(t.total!) : "Không giới hạn"}</dd></div>
+        <div><dt>{course ? "Sĩ số" : "Tổng người tham dự"}</dt><dd>{limited ? n(t.total!) : "Không giới hạn"}</dd></div>
         <div><dt>Đã đăng ký</dt><dd>{n(t.registered)}</dd></div>
         {limited ? <div className="rest"><dt>Còn lại</dt><dd>{n(t.remaining!)}</dd></div> : null}
       </dl>

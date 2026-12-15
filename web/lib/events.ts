@@ -25,6 +25,43 @@ export const OCR_STATUS: Record<string, string> = {
   off: "Chưa bật OCR",
 };
 
+/** Loại sự kiện: quyết định các mục trên trang, form đăng ký và email xác nhận */
+export const EVENT_TYPES: Record<string, string> = { trade: "Xúc tiến thương mại", course: "Khóa học" };
+export type EventType = "trade" | "course";
+
+/** Form khóa học (khớp backend/app/models_events.py) */
+export const COURSE_FIELDS_OF_WORK = ["Sản xuất", "Phân phối", "Dịch vụ", "Khác"];
+export const COURSE_CLAUDE_PRO: Record<string, string> = { has: "Đã có", will: "Sẽ đăng ký trước buổi học" };
+export const COURSE_PREREQ_DEFAULT = "Tôi có laptop cài Chrome và sẽ đăng ký Claude Pro trước buổi học";
+
+/** Mục nội dung (HTML) chỉ của loại Khóa học, theo thứ tự hiển thị trên trang lớp */
+export const COURSE_SECTIONS = [
+  ["fee_includes", "Học phí bao gồm"],
+  ["audience", "Đối tượng và điều kiện đầu vào"],
+  ["curriculum", "Nội dung học"],
+  ["preparation", "Cần chuẩn bị trước buổi học"],
+  ["benefits", "Quyền lợi sau khóa"],
+  ["refund_policy", "Chính sách hoàn phí / chuyển lớp"],
+] as const;
+export type CourseSectionKey = (typeof COURSE_SECTIONS)[number][0];
+
+export interface CourseFields extends Record<CourseSectionKey, string> {
+  area?: string;
+  duration: string;
+  instructor_name: string;
+  instructor_photo: string;
+  instructor_bio: string;
+  prereq_confirm: string;
+}
+
+/** Trạng thái lớp: Sắp khai giảng / Đang nhận đăng ký / Đã đủ chỗ / Đã kết thúc */
+export function courseStatus(e: { is_open?: boolean; tickets?: TicketStats; phase?: EventPhase }): { label: string; cls: string } {
+  if (e.phase === "past") return { label: "Đã kết thúc", cls: "cr-due ev-past" };
+  if (e.tickets?.sold_out) return { label: "Đã đủ chỗ", cls: "cr-due soon" };
+  if (e.is_open) return { label: "Đang nhận đăng ký", cls: "cr-due" };
+  return { label: "Sắp khai giảng", cls: "cr-due" };
+}
+
 /** Các mục nội dung theo thứ tự hiển thị (đánh số 01, 02… trên trang chi tiết) */
 export const EVENT_SECTIONS = [
   ["intro", "Tổng quan chương trình"],
@@ -50,6 +87,8 @@ export interface TicketType {
   name: string;
   price: number;
   note: string;
+  /** Hạng vé ẩn: khách không thấy, admin thử đăng ký qua link /su-kien/<slug>?ve=<id> */
+  hidden?: boolean;
 }
 
 export const MAX_TICKET_TYPES = 20;
@@ -65,6 +104,8 @@ export interface OrderItem {
 
 export interface EventCard {
   slug: string;
+  event_type?: EventType;
+  area?: string;
   title: string;
   subtitle: string;
   summary: string;
@@ -85,7 +126,7 @@ export interface EventCard {
 
 export type EventPhase = "open" | "live" | "past";
 
-export interface EventPublic extends EventCard, Record<EventSectionKey, string> {
+export interface EventPublic extends EventCard, Record<EventSectionKey, string>, CourseFields {
   status: string;
   ends_at: string | null;
   ticket_total: number | null;
@@ -125,6 +166,7 @@ export interface EventAdminListItem {
   site: string;
   slug: string;
   status: string;
+  event_type?: EventType;
   title: string;
   partner: string;
   venue: string;
@@ -225,6 +267,8 @@ export interface EventRegistration {
   quantity: number;
   ticket_summary: string;
   needs: string;
+  /** Form khóa học: lĩnh vực, Claude Pro, mong muốn, nguồn, câu xác nhận điều kiện đã tích */
+  extra: { sector?: string; claude_pro?: string; wish?: string; source?: string; prereq?: string; agree?: boolean } | null;
   amount: number;
   profile_filename: string;
   profile_size: number;

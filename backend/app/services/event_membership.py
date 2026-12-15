@@ -126,7 +126,8 @@ def _credit(db: Session, r: EventRegistration, company: Company, cfg: Settings, 
 
 def grant(db: Session, reg_id: int, *, approver_id: int | None = None, cfg: Settings | None = None) -> str:
     """Tặng tài khoản + thành viên cho 1 đăng ký đã thanh toán (tự commit). Trả về kết quả:
-    "granted" | "already" | "off" (sự kiện tắt / chưa thanh toán) | "blocked" (tài khoản bị khoá — xem member_note).
+    "granted" | "already" | "off" (sự kiện tắt / chưa thanh toán / khóa học vé 0đ) | "blocked" (tài khoản bị khoá — xem
+    member_note) | "no_company" (khóa học, học viên chưa có hồ sơ và không điền tên doanh nghiệp).
 
     Điểm chỉ cộng ngay khi `approver_id` là người có quyền duyệt tiền (can_approve) xác nhận thanh toán; còn lại (OCR
     khớp ảnh khách tự tải lên, nhân viên không có quyền duyệt tiền) → điểm chờ duyệt (member_points_due), xem approve().
@@ -139,8 +140,19 @@ def grant(db: Session, reg_id: int, *, approver_id: int | None = None, cfg: Sett
     if r.member_granted_at:
         db.rollback()
         return "already"
+    course = r.event.event_type == "course"
+    if course and (r.amount or 0) <= 0:
+        # Khóa học: chỉ tặng khi đã đóng học phí > 0 (vé 0đ / vé thử không được tặng)
+        db.rollback()
+        return "off"
 
     u = accounts.user_by_email(db, r.email)
+    if course and not (r.company or "").strip() and not ((u and u.member) or accounts.member_by_email(db, r.email)):
+        # Khóa học: học viên cá nhân (bỏ trống tên doanh nghiệp, chưa có hồ sơ thành viên) → không tự tạo hồ sơ công
+        # ty theo tên người, cũng không tạo tài khoản. Admin gắn doanh nghiệp rồi xử lý tay nếu cần.
+        r.member_note = "Học viên không điền tên doanh nghiệp — không tạo hồ sơ công ty, chưa tặng thành viên / điểm"
+        db.commit()
+        return "no_company"
     new_account = False
     if u is None:
         u, new_account = accounts.get_or_create_user(db, r.email, r.full_name, password_hash=hash_password(r.code))

@@ -92,6 +92,30 @@ def order_items(e: Event, lines) -> list[dict] | None:
     return items if len(items) == len(wanted) else None
 
 
+def hide_tickets(d: dict, keep: str = "") -> dict:
+    """Bản công khai: bỏ hạng vé ẩn (chỉ giữ hạng có id = `keep`, tức link thử của admin)."""
+    d["ticket_types"] = [t for t in d.get("ticket_types") or [] if not t.get("hidden") or (keep and t.get("id") == keep)]
+    return d
+
+
+def course_extra(e: Event, form) -> dict:
+    """Thông tin thêm của form khóa học, lưu ở EventRegistration.extra."""
+    from app.models_events import COURSE_PREREQ_DEFAULT
+
+    return {
+        "sector": form.sector,
+        "claude_pro": form.claude_pro,
+        "wish": form.wish,
+        "source": form.source,
+        "prereq": (e.prereq_confirm or COURSE_PREREQ_DEFAULT) if form.prereq else "",
+        "agree": bool(form.agree),
+    }
+
+
+def is_course(e: Event | None) -> bool:
+    return bool(e) and e.event_type == "course"
+
+
 def ticket_summary(items: list[dict]) -> str:
     return ", ".join(f"{x['qty']} × {x['name']}" for x in items)
 

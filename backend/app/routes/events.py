@@ -88,7 +88,7 @@ def list_events(request: Request):
         return {
             "items": [
                 {
-                    **EventCard.model_validate(e).model_dump(mode="json"),
+                    **ev.hide_tickets(EventCard.model_validate(e).model_dump(mode="json")),
                     "tickets": ev.public_tickets(ev.ticket_stats(e, web.get(e.id, 0))),
                     "phase": p,
                     "is_open": p == "open" and ev.is_open(e),
@@ -111,14 +111,15 @@ def checkin_qr(code: str, request: Request):
 
 
 @router.get("/{slug}")
-def get_event(slug: str, request: Request):
+def get_event(slug: str, request: Request, ve: str = ""):
+    """`ve` = id hạng vé ẩn (link thử đăng ký của admin) → trả kèm hạng vé đó."""
     cfg = get_settings()
     with new_session() as db:
         e = _get_public(db, slug, sites.request_site(request))
         bank = ev.bank_of(e, cfg)
         tickets = ev.stats_for(db, e)
         return {
-            **EventPublic.model_validate(e).model_dump(mode="json"),
+            **ev.hide_tickets(EventPublic.model_validate(e).model_dump(mode="json"), keep=ve.strip()[:20]),
             "tickets": ev.public_tickets(tickets),
             "is_open": ev.is_open(e) and not tickets["sold_out"],
             "phase": ev.phase(e),
@@ -173,6 +174,8 @@ async def register(slug: str, request: Request):
     if elapsed < cfg.min_fill_ms:
         return _fail(429, "Bạn thao tác quá nhanh, vui lòng thử lại.")
 
+    site = sites.request_site(request)
+    etype = await run_in_threadpool(_event_type, slug, site)
     try:
         form = RegisterIn.model_validate(data)
     except ValidationError as e:
@@ -180,7 +183,16 @@ async def register(slug: str, request: Request):
         for err in e.errors():
             key = str(err["loc"][0]) if err.get("loc") else "_"
             fields.setdefault(key, str(err.get("msg", "Không hợp lệ")).removeprefix("Value error, "))
+        # báo cùng lúc cả lỗi riêng theo loại sự kiện (nhu cầu xúc tiến / xác nhận điều kiện khóa học)
+        raw = RegisterIn.model_construct(
+            needs=str(data.get("needs") or "").strip(), prereq=bool(data.get("prereq")), agree=bool(data.get("agree"))
+        )
+        for k, msg in raw.type_errors(etype).items():
+            fields.setdefault(k, msg)
         return _fail(422, "Vui lòng kiểm tra lại thông tin.", fields)
+    type_errors = form.type_errors(etype)
+    if type_errors:
+        return _fail(422, "Vui lòng kiểm tra lại thông tin.", type_errors)
 
     profile: tuple[str, str, bytes] | None = None
     if form.profile_file:
@@ -194,12 +206,18 @@ async def register(slug: str, request: Request):
 
     ip = client_ip(request, cfg)
     ua = request.headers.get("user-agent", "")[:300]
-    result = await run_in_threadpool(_save, slug, sites.request_site(request), form, profile, ip, ua, cfg)
+    result = await run_in_threadpool(_save, slug, site, form, profile, ip, ua, cfg)
     if isinstance(result, JSONResponse):
         return result
     reg_id, state = result
     await run_in_threadpool(enqueue_event_registration, reg_id)
     return _no_store({"ok": True, **state})
+
+
+def _event_type(slug: str, site: str) -> str:
+    with new_session() as db:
+        t = db.scalar(select(Event.event_type).where(Event.slug == slug, Event.site == site, Event.status != "draft"))
+    return t or "trade"
 
 
 def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg: Settings):
@@ -219,6 +237,9 @@ def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg
         if rate_limited(db, rl_key, cfg.event_rate_limit_per_hour, timedelta(hours=1)):
             return _fail(429, "Bạn đã gửi quá nhiều đăng ký. Vui lòng thử lại sau ít phút.")
 
+        type_errors = form.type_errors(e.event_type)
+        if type_errors:
+            return _fail(422, "Vui lòng kiểm tra lại thông tin.", type_errors)
         items = ev.order_items(e, form.items)
         if items is None:
             return _bad_order("Có hạng vé không còn, vui lòng tải lại trang và chọn lại.")
@@ -244,7 +265,8 @@ def _save(slug: str, site: str, form: RegisterIn, profile, ip: str, ua: str, cfg
             items=items,
             quantity=quantity,
             ticket_summary=ev.ticket_summary(items),
-            needs=form.needs,
+            needs=form.needs if e.event_type != "course" else "",
+            extra=ev.course_extra(e, form) if e.event_type == "course" else None,
             amount=amount,
             ocr_status="none",
             paid_at=utcnow() if amount == 0 else None,

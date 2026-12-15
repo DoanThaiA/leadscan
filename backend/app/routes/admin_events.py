@@ -23,7 +23,16 @@ from app.auth import require_perm
 from app.config import get_settings
 from app.db import get_db, utcnow
 from app.models import AdminUser
-from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, OCR_STATUSES, Event, EventRegistration
+from app.models_events import (
+    COURSE_CLAUDE_PRO,
+    COURSE_PREREQ_DEFAULT,
+    EVENT_REG_STATUSES,
+    EVENT_STATUSES,
+    EVENT_TYPES,
+    OCR_STATUSES,
+    Event,
+    EventRegistration,
+)
 from app.schemas_events import EventIn, EventOut, RegistrationAdminIn, RegistrationOut
 from app.schemas_jobs import CoverInitIn
 from app.schemas_jobs import slugify
@@ -92,6 +101,9 @@ def _apply(db: Session, e: Event, body: EventIn, scope: str | None) -> None:
     data = body.model_dump()
     wanted_site = data.pop("site", None)
     grant = data.pop("grant_membership", None)
+    etype = data.pop("event_type", None)
+    if etype or not e.event_type:
+        e.event_type = etype or "trade"
     if scope:
         e.site = scope  # tài khoản cổng / đang ở cổng: luôn đăng vào cổng đó, không đổi được
     elif wanted_site:
@@ -132,6 +144,9 @@ def meta(request: Request, user: AdminUser = Depends(require_perm("events.view",
         "scope": scope,  # None = đang xem tổng hợp mọi trang
         "sites": sites.info(cfg),
         "statuses": EVENT_STATUSES,
+        "event_types": EVENT_TYPES,
+        "claude_pro": COURSE_CLAUDE_PRO,
+        "prereq_default": COURSE_PREREQ_DEFAULT,
         "registration_statuses": EVENT_REG_STATUSES,
         "ocr_statuses": OCR_STATUSES,
         "event_email": event_inbox(cfg),
@@ -193,6 +208,7 @@ def list_events(
                 "site": e.site,
                 "slug": e.slug,
                 "status": e.status,
+                "event_type": e.event_type,
                 "title": e.title,
                 "partner": e.partner,
                 "venue": e.venue,

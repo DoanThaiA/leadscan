@@ -41,7 +41,7 @@ from app.models import (
     ArticleSection,
     Opportunity,
 )
-from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, GENDERS, Event, EventRegistration
+from app.models_events import EVENT_REG_STATUSES, EVENT_STATUSES, EVENT_TYPES, GENDERS, Event, EventRegistration
 from app.permissions import permissions_of
 from app.registration_form import INDUSTRIES, REGIONS
 from app.models_resources import RESOURCE_ACCESS, RESOURCE_KINDS, RESOURCE_STATUSES, Resource
@@ -224,7 +224,8 @@ EVENT_DESC = {
     "deadline": _d("Hạn đăng ký YYYY-MM-DD (hết ngày này tự đóng form)."),
     "ticket_total": _d("Tổng số chỗ (trống = không giới hạn)."),
     "tickets_sold": _d("Vé đã bán ngoài form (nhập tay)."),
-    "ticket_types": _d("Hạng vé theo thứ tự hiện trên form; price = VND, 0 = miễn phí. Khi sửa phải gửi đủ danh sách và giữ nguyên id của hạng vé cũ."),
+    "ticket_types": _d("Hạng vé theo thứ tự hiện trên form; price = VND, 0 = miễn phí; hidden = true → hạng vé ẩn (khách không thấy, "
+                       "admin thử đăng ký qua link /su-kien/<slug>?ve=<id>). Khi sửa phải gửi đủ danh sách và giữ nguyên id của hạng vé cũ."),
     "intro": _d("Tinh thần chương trình. " + _TEXT_FMT),
     "agenda": _d("Chương trình chi tiết. " + _TEXT_FMT),
     "content": _d("Khung nội dung chia sẻ. " + _TEXT_FMT),
@@ -232,6 +233,23 @@ EVENT_DESC = {
     "notes": _d("Lưu ý, quyền lợi, liên hệ. " + _TEXT_FMT),
     "bank_bin": _d("Mã BIN NAPAS tài khoản nhận phí (trống = tài khoản thu chung)."),
     "notify_email": _d("Email nhận báo đăng ký mới."),
+    "event_type": _d("Loại sự kiện: " + "; ".join(f"{k} = {v}" for k, v in EVENT_TYPES.items()) + ". Quyết định các mục trên trang, "
+                     "trường form đăng ký và email xác nhận. course: form hỏi họ tên, SĐT Zalo, email, vé, xác nhận điều kiện "
+                     "(prereq_confirm) + tuỳ chọn công việc, doanh nghiệp, lĩnh vực, Claude Pro, mong muốn, nguồn; không hỏi nhu cầu xúc tiến; "
+                     "chỉ tạo hồ sơ công ty khi điền tên doanh nghiệp, chỉ tặng thành viên khi học phí > 0. Trống khi tạo = trade; khi sửa = giữ nguyên.",
+                     enum=["", *EVENT_TYPES]),
+    "area": _d("Khóa học: khu vực, vd “Cầu Giấy, Hà Nội”."),
+    "duration": _d("Khóa học: thời lượng, vd “1 buổi 4 tiếng”."),
+    "instructor_name": _d("Khóa học: tên giảng viên."),
+    "instructor_photo": _d("Khóa học: ảnh giảng viên (đường dẫn)."),
+    "instructor_bio": _d("Khóa học: giới thiệu ngắn giảng viên. " + _TEXT_FMT),
+    "fee_includes": _d("Khóa học: học phí bao gồm gì. " + _TEXT_FMT),
+    "audience": _d("Khóa học: đối tượng và điều kiện đầu vào. " + _TEXT_FMT),
+    "curriculum": _d("Khóa học: nội dung học (thay mục Kết nối giao thương). " + _TEXT_FMT),
+    "preparation": _d("Khóa học: cần chuẩn bị trước buổi học (cũng in trong email xác nhận). " + _TEXT_FMT),
+    "benefits": _d("Khóa học: quyền lợi sau khóa (hỗ trợ, tài liệu, thành viên LeadScan). " + _TEXT_FMT),
+    "refund_policy": _d("Khóa học: chính sách hoàn phí / chuyển lớp. " + _TEXT_FMT),
+    "prereq_confirm": _d("Khóa học: câu xác nhận điều kiện (ô tích bắt buộc trên form). Trống = “Tôi có laptop cài Chrome và sẽ đăng ký Claude Pro trước buổi học”."),
     "grant_membership": _d("true = đăng ký đã thanh toán được tặng tài khoản thành viên LeadScan 1 năm + điểm ví bằng tiền vé (mật khẩu tài khoản mới = mã đăng ký). Bỏ trống khi tạo: bật cho sự kiện LeadScan, tắt cho c89 / epc."),
 }
 
@@ -557,7 +575,7 @@ def tool_meta(db: Session, user: AdminUser) -> dict:
         "article": {"statuses": ARTICLE_STATUSES},
         "resource": {"kinds": RESOURCE_KINDS, "statuses": RESOURCE_STATUSES, "access": RESOURCE_ACCESS,
                      "default_price": get_settings().resource_default_price},
-        "event": {"statuses": EVENT_STATUSES, "registration_statuses": EVENT_REG_STATUSES, "genders": GENDERS,
+        "event": {"statuses": EVENT_STATUSES, "event_types": EVENT_TYPES, "registration_statuses": EVENT_REG_STATUSES, "genders": GENDERS,
                   "sites": {k: {"name": v, "url": sites.url(k)} for k, v in sites.NAMES.items()}},
         "delete_policy": "Xoá mặc định là ẩn: cơ hội → closed, bài viết → draft, sự kiện → draft, đăng ký → cancelled, "
                          "tài liệu → hidden. Xoá vĩnh viễn cần permanent=true + confirm.",
