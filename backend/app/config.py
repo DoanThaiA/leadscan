@@ -277,6 +277,7 @@ class Settings(BaseSettings):
     attach_max_files: int = 20  # số tệp tối đa mỗi phiếu
     attach_image_max_mb: int = 10
     attach_file_max_mb: int = 25
+    article_video_max_mb: int = 200  # video MP4 / WebM chèn vào thân bài viết (tải thẳng lên R2)
     attach_url_ttl: int = 900  # giây — hạn của link xem/tải
 
     # Thư viện tài nguyên /tai-nguyen (app/resources/): tệp tải về cần đăng nhập, tài liệu trả điểm cần mở khoá

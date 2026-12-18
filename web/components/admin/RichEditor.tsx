@@ -7,6 +7,8 @@ import { articleMdToHtml, cleanPastedHtml, dataUrlToFile, mdToHtml, videoEmbed, 
 import { uploadErr, uploadImage } from "./CoverImageField";
 
 const IMG_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const VIDEO_TYPES = ["video/mp4", "video/webm"];
+const isVideo = (f: File) => VIDEO_TYPES.includes(f.type) || /\.(mp4|webm)$/i.test(f.name);
 const BLOCKS_EVENT = [
   ["p", "Đoạn văn"],
   ["h3", "Tiêu đề"],
@@ -53,6 +55,7 @@ function serialize(root: HTMLElement): string {
  *  là tự tải lên kho ảnh (Cloudflare R2) rồi chèn vào bài. Giá trị là HTML; backend lọc lại trước khi lưu.
  *  Nội dung kiểu cũ (## / - / **) được đổi sang HTML khi mở.
  *  variant="article" (bài viết): thêm tiêu đề mục H2 (mục lục), ảnh có chú thích, chèn video, đường kẻ, toàn màn hình.
+ *  videoEndpoint: cho tải video .mp4 / .webm từ máy lên R2 (nút "Tải video", hoặc kéo-thả / dán tệp video vào bài).
  *  Gõ nhanh đầu dòng: "## " tiêu đề, "- " gạch đầu dòng, "1. " đánh số, "> " trích dẫn. */
 export function RichEditor({
   id,
@@ -60,6 +63,7 @@ export function RichEditor({
   onChange,
   placeholder,
   uploadEndpoint,
+  videoEndpoint,
   minHeight = 220,
   variant = "event",
 }: {
@@ -68,6 +72,7 @@ export function RichEditor({
   onChange: (html: string) => void;
   placeholder?: string;
   uploadEndpoint: string;
+  videoEndpoint?: string;
   minHeight?: number;
   variant?: "event" | "article";
 }) {
@@ -75,9 +80,10 @@ export function RichEditor({
   const BLOCKS = article ? BLOCKS_ARTICLE : BLOCKS_EVENT;
   const ref = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
   const range = useRef<Range | null>(null);
   const [state, setState] = useState<{ block: string; on: Set<string> }>({ block: "p", on: new Set() });
-  const [uploading, setUploading] = useState<{ n: number; p: number } | null>(null);
+  const [uploading, setUploading] = useState<{ n: number; p: number; what?: "ảnh" | "video" } | null>(null);
   const [msg, setMsg] = useState("");
   const [empty, setEmpty] = useState(!value.trim());
   const [sel, setSel] = useState<HTMLElement | null>(null); // ảnh / video đang chọn
@@ -204,6 +210,24 @@ export function RichEditor({
     setUploading(null);
   }
 
+  /** Video .mp4 / .webm từ máy → tải thẳng lên R2 → chèn khung video (có chú thích). */
+  async function insertVideos(files: File[]) {
+    if (!videoEndpoint) return;
+    const ok = files.filter(isVideo);
+    setMsg(ok.length < files.length ? "Chỉ tải lên được video MP4 hoặc WebM." : "");
+    for (const [i, f] of ok.entries()) {
+      setUploading({ n: ok.length - i, p: 0, what: "video" });
+      try {
+        const url = await uploadImage(videoEndpoint, f, (p) => setUploading({ n: ok.length - i, p, what: "video" }));
+        insertBlock(videoHtml({ kind: "file", src: url }));
+      } catch (e) {
+        setMsg(uploadErr(e));
+        break;
+      }
+    }
+    setUploading(null);
+  }
+
   /** Ảnh nhúng sẵn trong HTML vừa dán (data:…) → tải lên kho ảnh, thay src; lỗi thì bỏ ảnh đó. */
   async function uploadPasted(dataImages: string[]) {
     const el = ref.current!;
@@ -225,6 +249,12 @@ export function RichEditor({
 
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
     const cd = e.clipboardData;
+    const vids = article && videoEndpoint ? Array.from(cd.files).filter(isVideo) : [];
+    if (vids.length) {
+      e.preventDefault();
+      void insertVideos(vids);
+      return;
+    }
     const files = Array.from(cd.files).filter((f) => f.type.startsWith("image/"));
     const html = cd.getData("text/html");
     const text = cd.getData("text/plain");
@@ -266,12 +296,15 @@ export function RichEditor({
   };
 
   const onDrop = (e: DragEvent<HTMLDivElement>) => {
-    const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith("image/"));
-    if (!files.length) return;
+    const all = Array.from(e.dataTransfer.files);
+    const files = all.filter((f) => f.type.startsWith("image/"));
+    const vids = article && videoEndpoint ? all.filter(isVideo) : [];
+    if (!files.length && !vids.length) return;
     e.preventDefault();
     const r = document.caretRangeFromPoint?.(e.clientX, e.clientY);
     if (r) range.current = r;
-    void insertImages(files);
+    if (vids.length) void insertVideos(vids);
+    else void insertImages(files);
   };
 
   /** Đặt con trỏ vào đầu một đoạn mới ngay sau khối (ảnh / video). */
@@ -446,6 +479,9 @@ export function RichEditor({
         {btn("link", "Chèn / sửa link (Ctrl+K)", "Link", link)}
         {btn("image", "Chèn ảnh (hoặc dán / kéo-thả ảnh vào bài)", "Ảnh", () => fileRef.current?.click())}
         {article ? btn("video", "Chèn video YouTube, Vimeo, Facebook, .mp4 (hoặc dán link video vào dòng trống)", "Video", video) : null}
+        {article && videoEndpoint
+          ? btn("videoUp", "Tải video MP4 từ máy lên (hoặc kéo-thả tệp video vào bài) · nên xuất MP4 H.264", "⬆ Tải video", () => videoRef.current?.click())
+          : null}
         {article ? btn("hr", "Đường kẻ ngăn cách", "—", () => insertBlock("<hr>")) : null}
         <span className="sep" />
         {btn("removeFormat", "Xoá định dạng chữ", "Tx", () => exec("removeFormat"))}
@@ -467,6 +503,17 @@ export function RichEditor({
             const fs = Array.from(e.target.files ?? []);
             e.target.value = "";
             if (fs.length) void insertImages(fs);
+          }}
+        />
+        <input
+          ref={videoRef}
+          type="file"
+          accept=".mp4,.webm,video/mp4,video/webm"
+          hidden
+          onChange={(e) => {
+            const fs = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            if (fs.length) void insertVideos(fs);
           }}
         />
         {sel ? (
@@ -507,7 +554,8 @@ export function RichEditor({
         onClick={onClick}
         onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
       />
-      {uploading ? <div className="rte-status" role="status">Đang tải ảnh lên… {uploading.p}%{uploading.n > 1 ? ` (còn ${uploading.n} ảnh)` : ""}</div> : null}
+      {uploading ? <div className="rte-status" role="status">Đang tải {uploading.what ?? "ảnh"} lên… {uploading.p}%{uploading.n > 1 ? ` (còn ${uploading.n} ${uploading.what ?? "ảnh"})` : ""}
+          {uploading.what === "video" ? " · đừng đóng trang cho tới khi xong" : ""}</div> : null}
       {msg ? <div className="rte-err" role="alert">{msg}</div> : null}
     </div>
   );

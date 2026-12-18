@@ -10,7 +10,7 @@ import re
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import Response
+from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -20,7 +20,7 @@ from app.db import get_db, utcnow
 from app.models import ARTICLE_CATEGORIES, ARTICLE_STATUSES, DEFAULT_SECTION_SLUG, AdminUser, Article, ArticleSection
 from app.schemas import Line
 from app.schemas_jobs import CoverInitIn, clean_cover, slugify
-from app.services import job_covers
+from app.services import article_videos, job_covers
 from app.services.rich_html import clean_rich, html_text
 from app.services.storage import StorageError
 
@@ -122,6 +122,16 @@ def cover(name: str):
     return Response(data, media_type="image/webp", headers={
         "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'",
     })
+
+
+@public.get("/videos/{name}")
+def video(name: str):
+    """Video chèn trong bài → chuyển hướng sang link R2 ký sẵn (R2 lo Range / tua video)."""
+    try:
+        url = article_videos.video_url(name)
+    except StorageError:
+        raise HTTPException(502, "Kho lưu trữ tạm thời lỗi.") from None
+    return RedirectResponse(url, status_code=302, headers={"Cache-Control": "public, max-age=3600"})
 
 
 @public.get("/{slug}")
@@ -269,6 +279,16 @@ def cover_init(body: CoverInitIn, _: AdminUser = Depends(require_perm("articles.
 @admin.post("/covers/{upload_id}/complete")
 def cover_complete(upload_id: str, _: AdminUser = Depends(require_perm("articles.edit"))):
     return job_covers.complete_upload(upload_id, prefix=COVER_PREFIX, public_path=COVER_PATH)
+
+
+@admin.post("/videos/init", status_code=201)
+def video_init(body: CoverInitIn, _: AdminUser = Depends(require_perm("articles.edit"))):
+    return article_videos.init_upload(body.filename, body.size)
+
+
+@admin.post("/videos/{upload_id}/complete")
+def video_complete(upload_id: str, _: AdminUser = Depends(require_perm("articles.edit"))):
+    return article_videos.complete_upload(upload_id)
 
 
 @admin.get("")

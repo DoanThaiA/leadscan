@@ -3,8 +3,11 @@
 import json
 from datetime import timedelta
 
+import pytest
+
 from app.cli import main as cli
 from app.db import utcnow
+from app.services import storage
 from tests.test_partner import new_client
 
 
@@ -137,3 +140,52 @@ def test_sections_crud_and_public_scope(admin, staff):
     admin.delete(f"/api/admin/articles/{a['id']}")
     assert admin.delete(f"/api/admin/article-sections/{job['id']}").status_code == 204
     assert admin.delete(f"/api/admin/article-sections/{cam['id']}").status_code == 409
+
+
+# ------------------------------------------------------------------ video MP4 trong thân bài
+
+
+@pytest.fixture
+def r2():
+    st = storage.MemoryStorage()
+    storage.set_backend(st)
+    yield st
+    storage.set_backend(None)
+
+
+MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64
+
+
+def test_tai_video_mp4_len_r2_chen_vao_bai_va_xem_cong_khai(admin, r2):
+    init = admin.post("/api/admin/articles/videos/init", json={"filename": "Gioi thieu.MP4", "size": len(MP4)})
+    assert init.status_code == 201, init.text
+    init = init.json()
+    assert init["content_type"] == "video/mp4" and init["upload_url"].startswith("memory://put/article-videos/upload/")
+    r2.put_bytes(f"article-videos/upload/{init['upload_id']}", MP4, "video/mp4")  # thay cho trình duyệt PUT lên R2
+    url = admin.post(f"/api/admin/articles/videos/{init['upload_id']}/complete").json()["url"]
+    assert url == f"/api/articles/videos/{init['upload_id']}"
+    assert f"article-videos/upload/{init['upload_id']}" not in r2.objects
+
+    html = f'<p>Xem video:</p><figure><video src="{url}" controls autoplay onplay="x"></video><figcaption>Giới thiệu</figcaption></figure>'
+    a = admin.post("/api/admin/articles", json=body(body=html)).json()
+    assert f'<video src="{url}" controls preload="metadata" playsinline></video>' in a["body"] and "onplay" not in a["body"]
+
+    anon = new_client()
+    r = anon.get(url, follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"].startswith(f"memory://get/article-videos/{init['upload_id']}")
+    assert anon.get("/api/articles/videos/khong-co.mp4", follow_redirects=False).status_code == 404
+
+
+def test_video_sai_loai_hoac_qua_lon_bi_tu_choi(admin, r2):
+    assert admin.post("/api/admin/articles/videos/init", json={"filename": "clip.mov", "size": 100}).status_code == 400
+    r = admin.post("/api/admin/articles/videos/init", json={"filename": "clip.mp4", "size": 10**10})
+    assert r.status_code == 400 and "MB" in r.json()["detail"]
+    init = admin.post("/api/admin/articles/videos/init", json={"filename": "clip.mp4", "size": 100}).json()
+    r2.put_bytes(f"article-videos/upload/{init['upload_id']}", b"<html>khong phai video</html>", "video/mp4")
+    r = admin.post(f"/api/admin/articles/videos/{init['upload_id']}/complete")
+    assert r.status_code == 400 and r2.objects == {}
+
+
+def test_tai_video_khi_chua_cau_hinh_r2_bao_loi_ro_rang(admin):
+    r = admin.post("/api/admin/articles/videos/init", json={"filename": "clip.mp4", "size": 100})
+    assert r.status_code == 503 and "R2" in r.json()["detail"]

@@ -258,6 +258,7 @@ export function ArticleForm({
                     }}
                     placeholder="Bắt đầu viết bài… (hoặc bấm “Dùng khung bài” để có sẵn bố cục)"
                     uploadEndpoint="/articles/covers"
+                    videoEndpoint="/articles/videos"
                     minHeight={520}
                   />
                   {errors.body ? <span className="adm-err">{errors.body}</span> : null}
