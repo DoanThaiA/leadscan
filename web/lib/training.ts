@@ -26,6 +26,8 @@ export interface TrainingPlan {
   intro: string;
   price: string;
   note: string;
+  /** Thẻ nội dung của phương án (tiêu đề + mô tả) */
+  topics?: { title: string; text: string }[];
 }
 
 export interface TrainingPage {

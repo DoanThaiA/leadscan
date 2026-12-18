@@ -74,7 +74,7 @@ def test_chuong_trinh_lay_tu_bai_viet_dao_tao(admin, client):
     assert done["status"] == "completed" and done["category"] == "Ngân hàng"
     # ảnh bìa trùng ảnh trong bài → đứng đầu với chú thích trong bài; ảnh http bị bỏ
     assert done["images"] == [{"src": "/dao-tao/bidv-1.webp", "caption": "Hội trường BIDV"}, {"src": "/dao-tao/bidv-2.webp", "caption": "Học viên thực hành"}]
-    assert {p["id"] for p in d["plans"]} >= {"lop-lon", "ai-agent", "online-1-1", "offline"} and "Marketing" in d["departments"]
+    assert {p["id"] for p in d["plans"]} >= {"lop-lon", "ai-agent", "online-1-1"} and "Marketing" in d["departments"]
 
 
 def test_dang_ky_luu_va_gui_email(admin, client, monkeypatch):
@@ -87,12 +87,12 @@ def test_dang_ky_luu_va_gui_email(admin, client, monkeypatch):
     sent = [json.loads(c.request.content) for c in route.calls]
     inbox = next(x for x in sent if x["to"] == ["daotao@leadscan.net"])
     assert inbox["reply_to"] == "an@abc.vn" and "Công ty ABC" in inbox["subject"]
-    assert "Đào tạo AI agent" in inbox["text"] and "0912345678" in inbox["text"] and "facebook" in inbox["text"]
+    assert "Đào tạo AI theo chuyên ngành (offline)" in inbox["text"] and "0912345678" in inbox["text"] and "facebook" in inbox["text"]
     receipt = next(x for x in sent if x["to"] == ["an@abc.vn"])
     assert "Đã nhận nhu cầu đào tạo" in receipt["subject"]
 
     t = admin.get(REQS).json()["items"][0]
-    assert t["email_sent_at"] and t["plan_name"] == "Đào tạo AI agent" and t["consent_at"]
+    assert t["email_sent_at"] and t["plan_name"] == "Đào tạo AI theo chuyên ngành (offline)" and t["consent_at"]
     assert t["departments"] == ["Marketing", "Kinh doanh / Sales"]  # phòng ban lạ bị bỏ
 
     r = admin.patch(f"{REQS}/{t['id']}", json={"status": "contacted", "note": "Đã gọi, hẹn thứ 5"})

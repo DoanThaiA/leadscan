@@ -128,6 +128,13 @@ export default function TrainingSignup({ plans, departments }: { plans: Training
                     <span>{p.intro}</span>
                   </div>
                 </div>
+                {p.topics?.length ? (
+                  <ul className="tr-topics">
+                    {p.topics.map((t) => (
+                      <li key={t.title}><b>{t.title}</b><span>{t.text}</span></li>
+                    ))}
+                  </ul>
+                ) : null}
                 <div className="tr-tags">
                   <span className="tr-tag">Đối tượng: {p.who}</span>
                   <span className="tr-tag">Hình thức: {p.fmt}</span>

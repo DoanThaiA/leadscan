@@ -142,7 +142,11 @@
 /* ---------- Phương án + form */
 .tr-two{display:grid;grid-template-columns:55fr 45fr;gap:22px;align-items:start}
 .tr-two .tr-card{margin-bottom:0}
-.tr-plans{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.tr-plans{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+.tr-topics{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tr-topics li{background:#EEF3FA;border-radius:8px;padding:9px 11px}
+.tr-topics b{display:block;font-size:13.5px;color:var(--blue);line-height:1.35}
+.tr-topics span{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);line-height:1.45}
 .tr-plan{display:flex;flex-direction:column;gap:12px;border:1.5px solid var(--line);border-radius:12px;padding:16px;background:#fff;transition:border-color .15s,box-shadow .15s}
 .tr-plan:hover{border-color:var(--blue-100);box-shadow:0 8px 22px -16px rgba(0,75,135,.5)}
 .tr-plan.on{border-color:var(--blue);box-shadow:inset 0 -4px 0 var(--yellow)}
@@ -210,6 +214,7 @@
   .tr-cols{grid-template-columns:1fr}
   .tr-slide{grid-template-columns:1fr;gap:14px}
   .tr-plans{grid-template-columns:1fr}
+  .tr-topics{grid-template-columns:1fr}
   .tr-hero-grid{grid-template-columns:1fr}
   .tr-hero-visual{position:absolute;width:150px;max-width:30%;right:0;bottom:0;opacity:.18;pointer-events:none}
 }

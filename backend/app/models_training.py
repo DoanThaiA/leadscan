@@ -22,28 +22,106 @@ TRAINING_SECTION_DESC = (
     "Các chương trình đào tạo AI thực chiến LeadScan đã và sắp triển khai cho doanh nghiệp, ngân hàng và cộng đồng doanh nhân."
 )
 
-# Phương án đào tạo hiện trên trang (giá chưa gồm VAT). Đổi giá / thêm phương án ở đây — form gửi lên id phương án.
+# Phương án đào tạo hiện trên trang (giá chưa gồm VAT). Đổi giá / thêm phương án ở đây — form gửi lên id phương án;
+# topics = các thẻ nội dung (tiêu đề + mô tả) hiện trong từng phương án.
 TRAINING_PLANS: list[dict] = [
     {
-        "id": "lop-lon", "name": "Lớp lớn cho toàn thể nhân sự", "who": "Trên 100 người", "fmt": "Một buổi 3 giờ",
-        "intro": "Giúp mọi người cùng mặt bằng nhận thức về AI và an toàn thông tin.",
-        "price": "4.000.000 đ/giờ", "note": "Một buổi 3 giờ, tạm tính 12.000.000 đ",
+        "id": "lop-lon",
+        "name": "Lớp Gen AI cho toàn thể cán bộ (Offline)",
+        "who": "Tối đa 100 người",
+        "fmt": "Offline, 3 - 8 giờ, ưu tiên thực hành",
+        "intro": "Lớp lớn cho tối đa 100 người: một buổi 3 - 8 giờ, tinh gọn lý thuyết, ưu tiên thực hành với tình huống gắn trực tiếp công việc tại chi nhánh.",
+        "price": "4.000.000 đ/giờ",
+        "note": "Chưa gồm phụ phí di chuyển",
+        "topics": [
+            {
+                "title": "Tổng quan Gen AI",
+                "text": "Tìm hiểu các trợ lý AI phổ biến và xu hướng ứng dụng trong ngân hàng."
+            },
+            {
+                "title": "Xử lý tài liệu",
+                "text": "Dùng ChatGPT đọc, tóm tắt quy định, hướng dẫn nghiệp vụ và báo cáo dài."
+            },
+            {
+                "title": "Soạn thảo văn bản",
+                "text": "Tạo email, công văn, tờ trình và biên bản họp đúng văn phong."
+            },
+            {
+                "title": "Tư vấn khách hàng",
+                "text": "Soạn nội dung giới thiệu sản phẩm và tin nhắn chăm sóc khách hàng."
+            },
+            {
+                "title": "Kỹ thuật Prompt",
+                "text": "Thực hành các công thức R-T-F, T-A-G, C-A-R-E và xây dựng bộ prompt mẫu dùng chung."
+            },
+            {
+                "title": "Marketing với AI",
+                "text": "Viết bài mạng xã hội, thiết kế poster và banner quảng bá sản phẩm."
+            },
+            {
+                "title": "An toàn thông tin",
+                "text": "Nhận diện dữ liệu không nên đưa lên AI, che thông tin nhạy cảm và cảnh giác lừa đảo bằng deepfake."
+            },
+            {
+                "title": "Thực hành poster, banner",
+                "text": "Thiết kế poster, banner cho sản phẩm của chi nhánh, có sản phẩm ban đầu chỉ trong vài phút."
+            }
+        ]
     },
     {
-        "id": "ai-agent", "name": "Đào tạo AI agent", "who": "Lớp dưới 30 người", "fmt": "Thực hành theo lớp",
-        "intro": "Mỗi học viên tự xây dựng được trợ lý AI phục vụ công việc của mình.",
-        "price": "2.000.000 đ/giờ", "note": "",
+        "id": "ai-agent",
+        "name": "Đào tạo AI theo chuyên ngành (offline)",
+        "who": "Không quá 30 người",
+        "fmt": "Offline, tại địa điểm được chỉ định",
+        "intro": "Lớp thực hành không quá 30 người theo chuyên ngành, đào tạo trực tiếp tại địa điểm được chỉ định.",
+        "price": "2.000.000 đ/giờ",
+        "note": "Chưa gồm phụ phí di chuyển",
+        "topics": [
+            {
+                "title": "Khái niệm & ứng dụng",
+                "text": "Khái niệm AI agent và các trường hợp ứng dụng tại chi nhánh."
+            },
+            {
+                "title": "Tự động hóa quy trình",
+                "text": "Thiết kế quy trình tự động hóa: tổng hợp báo cáo, soạn thảo văn bản, tra cứu quy định."
+            },
+            {
+                "title": "Thực hành xây dựng agent",
+                "text": "Mỗi học viên thực hành xây dựng agent ngay trên máy của mình."
+            },
+            {
+                "title": "Kiểm soát rủi ro",
+                "text": "Kiểm soát rủi ro và giới hạn dữ liệu khi dùng agent."
+            }
+        ]
     },
     {
-        "id": "online-1-1", "name": "Đào tạo online 1-1", "who": "Lãnh đạo, nhân sự bận lịch", "fmt": "Trực tuyến, 1 giảng viên với 1 học viên",
-        "intro": "Kèm cặp một thầy một trò, thiết kế theo nhu cầu cá nhân và học đúng vào công việc đang làm.",
-        "price": "500.000 đ/giờ", "note": "",
-    },
-    {
-        "id": "offline", "name": "Đào tạo trực tiếp (offline)", "who": "Theo nhu cầu đơn vị", "fmt": "Giảng viên đến trực tiếp đơn vị",
-        "intro": "Đào tạo theo nội dung đã thống nhất, phù hợp khi cần thực hành trực tiếp và trao đổi sâu.",
-        "price": "2.000.000 đ/giờ", "note": "",
-    },
+        "id": "online-1-1",
+        "name": "Đào tạo online 1-1",
+        "who": "Lãnh đạo, nhân sự chủ chốt có lịch bận",
+        "fmt": "Online, 1 giảng viên với 1 học viên",
+        "intro": "Kèm cặp trực tuyến một giảng viên kèm một học viên, hợp với lãnh đạo hoặc nhân sự bận lịch.",
+        "price": "500.000 đ/giờ",
+        "note": "",
+        "topics": [
+            {
+                "title": "Hình thức",
+                "text": "Học trực tuyến, 1 giảng viên với 1 học viên."
+            },
+            {
+                "title": "Nội dung theo nhu cầu",
+                "text": "Thiết kế theo nhu cầu cá nhân của từng học viên."
+            },
+            {
+                "title": "Thực hành trên công việc",
+                "text": "Học đúng vào công việc đang làm, áp dụng được ngay."
+            },
+            {
+                "title": "Đối tượng phù hợp",
+                "text": "Lãnh đạo và nhân sự chủ chốt có lịch bận."
+            }
+        ]
+    }
 ]
 TRAINING_PLAN_NAMES = {p["id"]: p["name"] for p in TRAINING_PLANS}
 
